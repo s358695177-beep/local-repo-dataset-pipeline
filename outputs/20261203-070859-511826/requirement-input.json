@@ -1,0 +1,7 @@
+{
+  "requirement": "Add an optional response envelope to `CatalogResource.getAvailableBasePlans` so callers can read the items and the number returned in one response. Describe the API, where the change goes, compatibility, and acceptance criteria. The existing trigger is `(catalog == null || catalog.getAvailableBasePlanListings() == null)` is true.",
+  "input_language": "en",
+  "output_languages": [
+    "en"
+  ]
+}

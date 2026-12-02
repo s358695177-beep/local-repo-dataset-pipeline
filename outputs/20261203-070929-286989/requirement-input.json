@@ -1,0 +1,7 @@
+{
+  "requirement": "For invoice item custom-field updates, support `dryRun=true`. Validate the same fields as the normal request and return HTTP 204 for valid input without calling the persistence operation. With the flag omitted, preserve the usual write and response. Show an invalid field still follows the existing error path.",
+  "input_language": "en",
+  "output_languages": [
+    "en"
+  ]
+}

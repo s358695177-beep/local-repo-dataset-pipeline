@@ -1,0 +1,76 @@
+{
+  "requested_revision": "5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9",
+  "output": "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\outputs\\20261203-070957-469740",
+  "commit": "5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9",
+  "repository": "https://github.com/killbill/killbill.git",
+  "mode": "requirement_file",
+  "requirement_input": "requirement-input.json",
+  "source_scan": {
+    "scanned_files": 2079,
+    "fragment_count": 4187
+  },
+  "flow_discovery": {
+    "entries": {
+      "event_bus": 42,
+      "notification_queue": 6,
+      "http": 285
+    },
+    "traced_states": 1174
+  },
+  "model_backend": {
+    "backend": "local_transformers",
+    "model_dir": "D:\\Helltravel\\HSBCDREAM\\models\\Qwen2.5-1.5B-Instruct",
+    "python": "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\.train-venv\\Scripts\\python.exe",
+    "status": "failed",
+    "calls": [],
+    "stderr_file": "requirement-model.stderr.log",
+    "device": "cuda",
+    "torch": "2.9.1+cu128",
+    "transformers": "5.17.0",
+    "failed_phase": "ready"
+  },
+  "requirement_phase": "source_retrieval",
+  "requirement_candidates": [
+    {
+      "entry": "CatalogResource.getPhaseForSubscriptionAndDate",
+      "file_path": "jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/CatalogResource.java",
+      "line": 417,
+      "category": "diagnostics",
+      "score": 10
+    },
+    {
+      "entry": "CatalogResource.getPlanForSubscriptionAndDate",
+      "file_path": "jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/CatalogResource.java",
+      "line": 391,
+      "category": "diagnostics",
+      "score": 10
+    },
+    {
+      "entry": "CatalogResource.getPriceListForSubscriptionAndDate",
+      "file_path": "jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/CatalogResource.java",
+      "line": 469,
+      "category": "diagnostics",
+      "score": 10
+    },
+    {
+      "entry": "CatalogResource.getProductForSubscriptionAndDate",
+      "file_path": "jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/CatalogResource.java",
+      "line": 443,
+      "category": "diagnostics",
+      "score": 10
+    },
+    {
+      "entry": "CatalogResource.getPhaseForSubscriptionAndDate",
+      "file_path": "jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/CatalogResource.java",
+      "line": 422,
+      "category": "diagnostics",
+      "score": 5
+    }
+  ],
+  "model_called": false,
+  "status": "failed",
+  "failure": {
+    "stage": "source_retrieval",
+    "reason": "Ambiguous source location. Describe the specific object, trigger or identifier. CatalogResource.getPhaseForSubscriptionAndDate jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/CatalogResource.java:417 | CatalogResource.getPlanForSubscriptionAndDate jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/CatalogResource.java:391 | CatalogResource.getPriceListForSubscriptionAndDate jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/CatalogResource.java:469 | CatalogResource.getProductForSubscriptionAndDate jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/CatalogResource.java:443"
+  }
+}

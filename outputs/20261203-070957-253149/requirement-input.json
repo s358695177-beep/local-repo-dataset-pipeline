@@ -1,0 +1,9 @@
+{
+  "requirement": "When reading a single tag definition by its ID, let `includeNameHeader=true` expose its existing name in the response header `X-Tag-Definition-Name`. Keep the existing JSON body and error responses. Do not add the header by default.",
+  "input_language": "en",
+  "output_languages": [
+    "en",
+    "zh-CN",
+    "hi"
+  ]
+}

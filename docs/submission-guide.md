@@ -91,7 +91,9 @@ $rules.rules | Where-Object { $_.rule_id -eq 'design.3842832ce6a366b93b25' } | C
 | `design_trace` | 由成功组装位置、既有 404 与外部键变体，推导出开关的位置和原有错误路径的保留方式。 |
 | `acceptance_checks` | 用已有 ID 比较启用和缺省请求，分别观察 `FOUND` 和原结构。模拟依赖失败，比较原错误状态及响应体。启用后查询缺失 ID，断言原未找到错误。用同一业务对象的外部键重复命中、依赖失败和缺失用例。 |
 
-本题走的是正式批次自动生成路径。要演示给定需求的独立入口，运行前文标签定义响应头的命令。新运行在 `requirement-plan.json` 中保存统一方案及证据。`generation-report.json` 的 `requirement_match` 给出选中的入口和未确认的绑定。用 `architecture-design.jsonl` 的 `acceptance_checks` 核对应当在启用、缺省和失败时观察到的行为。随附材料提供外部需求输入与历史验证记录，历史单次运行的原始 JSONL 和报告可按文档中的缺档标记识别。[标签响应头输入](requirements/tag-definition-name-header.json) · [历史外部需求验证](requirement-validation.md)
+本题走的是正式批次自动生成路径。要演示给定需求的独立入口，运行前文标签定义响应头的命令，或直接阅读本次随附的三语结果。`generation-report.json` 的 `requirement_match` 给出选中的入口和未确认的绑定。用 `architecture-design.jsonl` 的 `acceptance_checks` 核对启用、缺省和失败时的预期。[标签响应头输入快照](../outputs/20261203-070957-253149/requirement-input.json) · [三语方案](../outputs/20261203-070957-253149/architecture-design.jsonl) · [运行报告](../outputs/20261203-070957-253149/generation-report.json)
+
+同一目录分支的方案可对照 Accept 和查询参数两种触发约束。定位能力可对照插件指纹、套餐封装的原题与改写，也可读取歧义候选的实际报告。[本次复跑的三语证据](requirement-validation.md#本次复跑-自然语言与三语覆盖) · [本次复跑的定位证据](requirement-validation.md#本次复跑-外部需求定位范围)
 
 ## 工具操作总览
 

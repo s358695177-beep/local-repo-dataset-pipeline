@@ -1,0 +1,7 @@
+{
+  "requirement": "查询目录中某个订阅在指定日期的套餐时，如果找不到匹配事件，允许调用方选择获取结构化诊断。默认响应保持兼容。",
+  "input_language": "zh-CN",
+  "output_languages": [
+    "zh-CN"
+  ]
+}
