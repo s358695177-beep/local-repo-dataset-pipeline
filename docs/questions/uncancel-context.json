@@ -1,0 +1,3 @@
+{
+  "question": "For SubscriptionResource.uncancelSubscriptionPlan, which existing call withdraws a subscription cancellation, and which inputs does it receive? Include the two call-context creations, their order, and the success status."
+}

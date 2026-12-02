@@ -1,0 +1,2 @@
+# The released reports store SHA-256 of original artifact bytes.
+outputs/** -text -filter -ident

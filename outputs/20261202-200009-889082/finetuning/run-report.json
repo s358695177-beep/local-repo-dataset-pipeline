@@ -1,0 +1,1436 @@
+{
+  "status": "succeeded",
+  "stage": "complete",
+  "command": "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\.train-venv\\Scripts\\python.exe -B -u finetuning/train_and_evaluate.py --model-dir D:/Helltravel/HSBCDREAM/models/Qwen2.5-1.5B-Instruct --dataset-dir outputs/20261202-200009-889082/dataset --smoke-report outputs/20261202-200009-889082/finetuning-smoke/smoke-report.json --output-dir outputs/20261202-200009-889082/finetuning",
+  "model_dir": "D:\\Helltravel\\HSBCDREAM\\models\\Qwen2.5-1.5B-Instruct",
+  "training": {
+    "lora": {
+      "method": "lora",
+      "status": "succeeded",
+      "stages": {
+        "load_base": {
+          "seconds": 2.287,
+          "peak_allocated_mib": 2944.402,
+          "peak_reserved_mib": 3002.0
+        },
+        "inject_adapter": {
+          "seconds": 0.0652,
+          "peak_allocated_mib": 2946.49,
+          "peak_reserved_mib": 3002.0
+        },
+        "train_epoch_1": {
+          "seconds": 346.2688,
+          "peak_allocated_mib": 4664.333,
+          "peak_reserved_mib": 6710.0
+        },
+        "train_epoch_2": {
+          "seconds": 379.3705,
+          "peak_allocated_mib": 4664.332,
+          "peak_reserved_mib": 6710.0
+        },
+        "export_adapter": {
+          "seconds": 0.0943,
+          "peak_allocated_mib": 2966.809,
+          "peak_reserved_mib": 6710.0
+        }
+      },
+      "training_rank": 4,
+      "stage": "complete",
+      "optimizer_steps": 96,
+      "examples_processed": 768,
+      "epochs": [
+        {
+          "epoch": 1,
+          "examples": 384,
+          "supervised_tokens_by_language": {
+            "hi": 114629,
+            "en": 51289,
+            "zh-CN": 53807
+          },
+          "mean_token_loss": 0.8745005342260211
+        },
+        {
+          "epoch": 2,
+          "examples": 384,
+          "supervised_tokens_by_language": {
+            "zh-CN": 53807,
+            "en": 51289,
+            "hi": 114629
+          },
+          "mean_token_loss": 0.5359928476158052
+        }
+      ],
+      "trainable_parameters": 544768,
+      "trainable_tensors": 112,
+      "parameter_dtypes": [
+        "torch.float32"
+      ],
+      "masked_loss_check": {
+        "record_id": "repo.qa.ec0264a61a85a959b184.en",
+        "native": 1.4532827138900757,
+        "chunked": 1.4532827603614937
+      },
+      "progress": {
+        "epoch": 2,
+        "completed_in_epoch": 384,
+        "epoch_running_loss": 0.5359928476158052
+      },
+      "records_processed_by_language": {
+        "hi": 256,
+        "en": 256,
+        "zh-CN": 256
+      },
+      "supervised_tokens_by_language": {
+        "hi": 229258,
+        "en": 102578,
+        "zh-CN": 107614
+      },
+      "changed_tensors": 112,
+      "max_abs_delta": 0.023865506052970886,
+      "exported_rank": 4,
+      "adapter_path": "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\outputs\\20261202-200009-889082\\finetuning\\lora-adapter",
+      "adapter_sha256": "9198ad289a26592584779f3c86884087a038794dad8eb366ee13a7098359fb0d",
+      "total_seconds": 728.2671,
+      "peak_allocated_mib": 4664.333,
+      "peak_reserved_mib": 6710.0,
+      "allocated_after_release_mib": 18.25
+    },
+    "astra": {
+      "method": "astra",
+      "status": "succeeded",
+      "stages": {
+        "load_base": {
+          "seconds": 4.4465,
+          "peak_allocated_mib": 2963.492,
+          "peak_reserved_mib": 3028.0
+        },
+        "astra_calibration": {
+          "seconds": 3.3526,
+          "peak_allocated_mib": 3374.006,
+          "peak_reserved_mib": 3552.0
+        },
+        "inject_adapter": {
+          "seconds": 0.0975,
+          "peak_allocated_mib": 2996.092,
+          "peak_reserved_mib": 3552.0
+        },
+        "save_initial_astra": {
+          "seconds": 0.0855,
+          "peak_allocated_mib": 2965.57,
+          "peak_reserved_mib": 3552.0
+        },
+        "train_epoch_1": {
+          "seconds": 379.0662,
+          "peak_allocated_mib": 4664.818,
+          "peak_reserved_mib": 7050.0
+        },
+        "train_epoch_2": {
+          "seconds": 438.1234,
+          "peak_allocated_mib": 4664.817,
+          "peak_reserved_mib": 7050.0
+        },
+        "export_adapter": {
+          "seconds": 0.336,
+          "peak_allocated_mib": 2973.887,
+          "peak_reserved_mib": 7050.0
+        }
+      },
+      "training_rank": 4,
+      "stage": "complete",
+      "calibration": {
+        "examples": [
+          {
+            "record_id": "repo.qa.da4b156f3fbba20b664b.hi",
+            "question_id": "repo.qa.da4b156f3fbba20b664b",
+            "task_type": "business_qa",
+            "language": "hi",
+            "prompt_tokens": 452,
+            "sequence_tokens": 993,
+            "supervised_tokens": 539
+          },
+          {
+            "record_id": "repo.qa.478ca0b6c8417d5ea3b5.zh-cn",
+            "question_id": "repo.qa.478ca0b6c8417d5ea3b5",
+            "task_type": "business_qa",
+            "language": "zh-CN",
+            "prompt_tokens": 428,
+            "sequence_tokens": 711,
+            "supervised_tokens": 281
+          },
+          {
+            "record_id": "repo.qa.883c1f2d79757b092347.zh-cn",
+            "question_id": "repo.qa.883c1f2d79757b092347",
+            "task_type": "architecture_design",
+            "language": "zh-CN",
+            "prompt_tokens": 365,
+            "sequence_tokens": 982,
+            "supervised_tokens": 615
+          },
+          {
+            "record_id": "repo.qa.64566462432b24ef2697.en",
+            "question_id": "repo.qa.64566462432b24ef2697",
+            "task_type": "architecture_design",
+            "language": "en",
+            "prompt_tokens": 240,
+            "sequence_tokens": 647,
+            "supervised_tokens": 405
+          },
+          {
+            "record_id": "repo.qa.cf4f0bef68fda6f2e72d.zh-cn",
+            "question_id": "repo.qa.cf4f0bef68fda6f2e72d",
+            "task_type": "business_qa",
+            "language": "zh-CN",
+            "prompt_tokens": 365,
+            "sequence_tokens": 674,
+            "supervised_tokens": 307
+          },
+          {
+            "record_id": "repo.qa.de71401386eb2a4401c8.zh-cn",
+            "question_id": "repo.qa.de71401386eb2a4401c8",
+            "task_type": "business_qa",
+            "language": "zh-CN",
+            "prompt_tokens": 362,
+            "sequence_tokens": 734,
+            "supervised_tokens": 370
+          },
+          {
+            "record_id": "repo.qa.44b7c0171fdfbfa1de93.hi",
+            "question_id": "repo.qa.44b7c0171fdfbfa1de93",
+            "task_type": "business_qa",
+            "language": "hi",
+            "prompt_tokens": 445,
+            "sequence_tokens": 1023,
+            "supervised_tokens": 576
+          },
+          {
+            "record_id": "repo.qa.5ff613bda99bd1b926e8.en",
+            "question_id": "repo.qa.5ff613bda99bd1b926e8",
+            "task_type": "business_qa",
+            "language": "en",
+            "prompt_tokens": 442,
+            "sequence_tokens": 747,
+            "supervised_tokens": 303
+          }
+        ],
+        "covariance_dtype": "float32"
+      },
+      "initial_adapter_path": "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\outputs\\20261202-200009-889082\\finetuning\\astra-initial-adapter",
+      "initial_adapter_sha256": "a7759a3ac4e9e4cd4da75b5566f866a2ab86ecc8c5e4b66555b288685f0e6881",
+      "optimizer_steps": 96,
+      "examples_processed": 768,
+      "epochs": [
+        {
+          "epoch": 1,
+          "examples": 384,
+          "supervised_tokens_by_language": {
+            "hi": 114629,
+            "en": 51289,
+            "zh-CN": 53807
+          },
+          "mean_token_loss": 0.6182510364518148
+        },
+        {
+          "epoch": 2,
+          "examples": 384,
+          "supervised_tokens_by_language": {
+            "zh-CN": 53807,
+            "en": 51289,
+            "hi": 114629
+          },
+          "mean_token_loss": 0.3509198493189285
+        }
+      ],
+      "trainable_parameters": 544768,
+      "trainable_tensors": 112,
+      "parameter_dtypes": [
+        "torch.float32"
+      ],
+      "masked_loss_check": {
+        "record_id": "repo.qa.ec0264a61a85a959b184.en",
+        "native": 1.4580800533294678,
+        "chunked": 1.4580800977803894
+      },
+      "progress": {
+        "epoch": 2,
+        "completed_in_epoch": 384,
+        "epoch_running_loss": 0.3509198493189285
+      },
+      "records_processed_by_language": {
+        "hi": 256,
+        "en": 256,
+        "zh-CN": 256
+      },
+      "supervised_tokens_by_language": {
+        "hi": 229258,
+        "en": 102578,
+        "zh-CN": 107614
+      },
+      "changed_tensors": 112,
+      "max_abs_delta": 0.01763381063938141,
+      "exported_rank": 8,
+      "adapter_path": "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\outputs\\20261202-200009-889082\\finetuning\\astra-converted-adapter",
+      "adapter_sha256": "943ceddea600856367df2cc3ae6ef3ebe936d59a9934aa69fa3af560e65ffe83",
+      "total_seconds": 825.7768,
+      "peak_allocated_mib": 4664.818,
+      "peak_reserved_mib": 7050.0,
+      "allocated_after_release_mib": 18.25
+    }
+  },
+  "evaluation": {
+    "base": {
+      "method": "base",
+      "status": "succeeded",
+      "stages": {
+        "load_original": {
+          "seconds": 4.7132,
+          "peak_allocated_mib": 2963.492,
+          "peak_reserved_mib": 3028.0
+        },
+        "generate_and_check": {
+          "seconds": 361.3638,
+          "peak_allocated_mib": 3571.479,
+          "peak_reserved_mib": 4834.0
+        }
+      },
+      "stage": "complete",
+      "answers_path": "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\outputs\\20261202-200009-889082\\finetuning\\base-test-answers.jsonl",
+      "decode": {
+        "max_new_tokens": 768,
+        "do_sample": false,
+        "num_beams": 1,
+        "use_cache": true,
+        "eos_token_ids": [
+          151643,
+          151645
+        ],
+        "pad_token_id": 151643,
+        "padding_side": "left",
+        "batch_size": 8
+      },
+      "records_generated": 96,
+      "counts_and_automatic_scores": {
+        "overall": {
+          "records": 96,
+          "generated_tokens": 27437,
+          "hit_token_limit": 7,
+          "hit_token_limit_without_eos": 7,
+          "stopped_on_eos": 89,
+          "nonempty": 96,
+          "parseable_json_objects": 0,
+          "all_reference_fields_populated": 0,
+          "valid_evidence_id_references": 0,
+          "at_least_one_matching_file_line": 0,
+          "reference_field_populated_counts": {},
+          "business_answer_literals_all_matched": 13,
+          "business_answer_literals_applicable": 66,
+          "design_current_fact_literals_all_matched": 4,
+          "design_current_fact_literals_applicable": 30,
+          "design_has_structured_acceptance_case": 0,
+          "human_pending": 96
+        },
+        "by_language": {
+          "en": {
+            "records": 32,
+            "generated_tokens": 9620,
+            "hit_token_limit": 2,
+            "hit_token_limit_without_eos": 2,
+            "stopped_on_eos": 30,
+            "nonempty": 32,
+            "parseable_json_objects": 0,
+            "all_reference_fields_populated": 0,
+            "valid_evidence_id_references": 0,
+            "at_least_one_matching_file_line": 0,
+            "reference_field_populated_counts": {},
+            "business_answer_literals_all_matched": 4,
+            "business_answer_literals_applicable": 22,
+            "design_current_fact_literals_all_matched": 2,
+            "design_current_fact_literals_applicable": 10,
+            "design_has_structured_acceptance_case": 0,
+            "human_pending": 32
+          },
+          "hi": {
+            "records": 32,
+            "generated_tokens": 7492,
+            "hit_token_limit": 2,
+            "hit_token_limit_without_eos": 2,
+            "stopped_on_eos": 30,
+            "nonempty": 32,
+            "parseable_json_objects": 0,
+            "all_reference_fields_populated": 0,
+            "valid_evidence_id_references": 0,
+            "at_least_one_matching_file_line": 0,
+            "reference_field_populated_counts": {},
+            "business_answer_literals_all_matched": 0,
+            "business_answer_literals_applicable": 22,
+            "design_current_fact_literals_all_matched": 1,
+            "design_current_fact_literals_applicable": 10,
+            "design_has_structured_acceptance_case": 0,
+            "human_pending": 32
+          },
+          "zh-CN": {
+            "records": 32,
+            "generated_tokens": 10325,
+            "hit_token_limit": 3,
+            "hit_token_limit_without_eos": 3,
+            "stopped_on_eos": 29,
+            "nonempty": 32,
+            "parseable_json_objects": 0,
+            "all_reference_fields_populated": 0,
+            "valid_evidence_id_references": 0,
+            "at_least_one_matching_file_line": 0,
+            "reference_field_populated_counts": {},
+            "business_answer_literals_all_matched": 9,
+            "business_answer_literals_applicable": 22,
+            "design_current_fact_literals_all_matched": 1,
+            "design_current_fact_literals_applicable": 10,
+            "design_has_structured_acceptance_case": 0,
+            "human_pending": 32
+          }
+        },
+        "by_task_type": {
+          "architecture_design": {
+            "records": 30,
+            "generated_tokens": 15509,
+            "hit_token_limit": 7,
+            "hit_token_limit_without_eos": 7,
+            "stopped_on_eos": 23,
+            "nonempty": 30,
+            "parseable_json_objects": 0,
+            "all_reference_fields_populated": 0,
+            "valid_evidence_id_references": 0,
+            "at_least_one_matching_file_line": 0,
+            "reference_field_populated_counts": {},
+            "business_answer_literals_all_matched": 0,
+            "business_answer_literals_applicable": 0,
+            "design_current_fact_literals_all_matched": 4,
+            "design_current_fact_literals_applicable": 30,
+            "design_has_structured_acceptance_case": 0,
+            "human_pending": 30
+          },
+          "business_qa": {
+            "records": 66,
+            "generated_tokens": 11928,
+            "hit_token_limit": 0,
+            "hit_token_limit_without_eos": 0,
+            "stopped_on_eos": 66,
+            "nonempty": 66,
+            "parseable_json_objects": 0,
+            "all_reference_fields_populated": 0,
+            "valid_evidence_id_references": 0,
+            "at_least_one_matching_file_line": 0,
+            "reference_field_populated_counts": {},
+            "business_answer_literals_all_matched": 13,
+            "business_answer_literals_applicable": 66,
+            "design_current_fact_literals_all_matched": 0,
+            "design_current_fact_literals_applicable": 0,
+            "design_has_structured_acceptance_case": 0,
+            "human_pending": 66
+          }
+        },
+        "by_language_and_task_type": {
+          "en": {
+            "architecture_design": {
+              "records": 10,
+              "generated_tokens": 5263,
+              "hit_token_limit": 2,
+              "hit_token_limit_without_eos": 2,
+              "stopped_on_eos": 8,
+              "nonempty": 10,
+              "parseable_json_objects": 0,
+              "all_reference_fields_populated": 0,
+              "valid_evidence_id_references": 0,
+              "at_least_one_matching_file_line": 0,
+              "reference_field_populated_counts": {},
+              "business_answer_literals_all_matched": 0,
+              "business_answer_literals_applicable": 0,
+              "design_current_fact_literals_all_matched": 2,
+              "design_current_fact_literals_applicable": 10,
+              "design_has_structured_acceptance_case": 0,
+              "human_pending": 10
+            },
+            "business_qa": {
+              "records": 22,
+              "generated_tokens": 4357,
+              "hit_token_limit": 0,
+              "hit_token_limit_without_eos": 0,
+              "stopped_on_eos": 22,
+              "nonempty": 22,
+              "parseable_json_objects": 0,
+              "all_reference_fields_populated": 0,
+              "valid_evidence_id_references": 0,
+              "at_least_one_matching_file_line": 0,
+              "reference_field_populated_counts": {},
+              "business_answer_literals_all_matched": 4,
+              "business_answer_literals_applicable": 22,
+              "design_current_fact_literals_all_matched": 0,
+              "design_current_fact_literals_applicable": 0,
+              "design_has_structured_acceptance_case": 0,
+              "human_pending": 22
+            }
+          },
+          "hi": {
+            "architecture_design": {
+              "records": 10,
+              "generated_tokens": 4183,
+              "hit_token_limit": 2,
+              "hit_token_limit_without_eos": 2,
+              "stopped_on_eos": 8,
+              "nonempty": 10,
+              "parseable_json_objects": 0,
+              "all_reference_fields_populated": 0,
+              "valid_evidence_id_references": 0,
+              "at_least_one_matching_file_line": 0,
+              "reference_field_populated_counts": {},
+              "business_answer_literals_all_matched": 0,
+              "business_answer_literals_applicable": 0,
+              "design_current_fact_literals_all_matched": 1,
+              "design_current_fact_literals_applicable": 10,
+              "design_has_structured_acceptance_case": 0,
+              "human_pending": 10
+            },
+            "business_qa": {
+              "records": 22,
+              "generated_tokens": 3309,
+              "hit_token_limit": 0,
+              "hit_token_limit_without_eos": 0,
+              "stopped_on_eos": 22,
+              "nonempty": 22,
+              "parseable_json_objects": 0,
+              "all_reference_fields_populated": 0,
+              "valid_evidence_id_references": 0,
+              "at_least_one_matching_file_line": 0,
+              "reference_field_populated_counts": {},
+              "business_answer_literals_all_matched": 0,
+              "business_answer_literals_applicable": 22,
+              "design_current_fact_literals_all_matched": 0,
+              "design_current_fact_literals_applicable": 0,
+              "design_has_structured_acceptance_case": 0,
+              "human_pending": 22
+            }
+          },
+          "zh-CN": {
+            "architecture_design": {
+              "records": 10,
+              "generated_tokens": 6063,
+              "hit_token_limit": 3,
+              "hit_token_limit_without_eos": 3,
+              "stopped_on_eos": 7,
+              "nonempty": 10,
+              "parseable_json_objects": 0,
+              "all_reference_fields_populated": 0,
+              "valid_evidence_id_references": 0,
+              "at_least_one_matching_file_line": 0,
+              "reference_field_populated_counts": {},
+              "business_answer_literals_all_matched": 0,
+              "business_answer_literals_applicable": 0,
+              "design_current_fact_literals_all_matched": 1,
+              "design_current_fact_literals_applicable": 10,
+              "design_has_structured_acceptance_case": 0,
+              "human_pending": 10
+            },
+            "business_qa": {
+              "records": 22,
+              "generated_tokens": 4262,
+              "hit_token_limit": 0,
+              "hit_token_limit_without_eos": 0,
+              "stopped_on_eos": 22,
+              "nonempty": 22,
+              "parseable_json_objects": 0,
+              "all_reference_fields_populated": 0,
+              "valid_evidence_id_references": 0,
+              "at_least_one_matching_file_line": 0,
+              "reference_field_populated_counts": {},
+              "business_answer_literals_all_matched": 9,
+              "business_answer_literals_applicable": 22,
+              "design_current_fact_literals_all_matched": 0,
+              "design_current_fact_literals_applicable": 0,
+              "design_has_structured_acceptance_case": 0,
+              "human_pending": 22
+            }
+          }
+        }
+      },
+      "total_seconds": 366.2741,
+      "peak_allocated_mib": 3571.479,
+      "peak_reserved_mib": 4834.0,
+      "allocated_after_release_mib": 18.25
+    },
+    "lora": {
+      "method": "lora",
+      "status": "succeeded",
+      "stages": {
+        "load_original": {
+          "seconds": 5.0128,
+          "peak_allocated_mib": 2963.492,
+          "peak_reserved_mib": 3028.0
+        },
+        "attach_and_verify_adapter": {
+          "seconds": 0.1887,
+          "peak_allocated_mib": 2967.648,
+          "peak_reserved_mib": 3028.0
+        },
+        "generate_and_check": {
+          "seconds": 625.3036,
+          "peak_allocated_mib": 3573.557,
+          "peak_reserved_mib": 4850.0
+        }
+      },
+      "stage": "complete",
+      "verified_adapter_tensors": 112,
+      "adapter_path": "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\outputs\\20261202-200009-889082\\finetuning\\lora-adapter",
+      "answers_path": "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\outputs\\20261202-200009-889082\\finetuning\\lora-test-answers.jsonl",
+      "decode": {
+        "max_new_tokens": 768,
+        "do_sample": false,
+        "num_beams": 1,
+        "use_cache": true,
+        "eos_token_ids": [
+          151643,
+          151645
+        ],
+        "pad_token_id": 151643,
+        "padding_side": "left",
+        "batch_size": 8
+      },
+      "records_generated": 96,
+      "counts_and_automatic_scores": {
+        "overall": {
+          "records": 96,
+          "generated_tokens": 43049,
+          "hit_token_limit": 18,
+          "hit_token_limit_without_eos": 18,
+          "stopped_on_eos": 78,
+          "nonempty": 96,
+          "parseable_json_objects": 58,
+          "all_reference_fields_populated": 55,
+          "valid_evidence_id_references": 58,
+          "at_least_one_matching_file_line": 0,
+          "reference_field_populated_counts": {
+            "answer": 47,
+            "facts": 47,
+            "reasoning_trace": 47,
+            "summary": 11,
+            "current_facts": 11,
+            "proposed_changes": 11,
+            "constraints": 10,
+            "acceptance_checks": 10,
+            "design_trace": 9
+          },
+          "business_answer_literals_all_matched": 15,
+          "business_answer_literals_applicable": 66,
+          "design_current_fact_literals_all_matched": 8,
+          "design_current_fact_literals_applicable": 30,
+          "design_has_structured_acceptance_case": 8,
+          "human_pending": 96
+        },
+        "by_language": {
+          "en": {
+            "records": 32,
+            "generated_tokens": 11156,
+            "hit_token_limit": 1,
+            "hit_token_limit_without_eos": 1,
+            "stopped_on_eos": 31,
+            "nonempty": 32,
+            "parseable_json_objects": 25,
+            "all_reference_fields_populated": 22,
+            "valid_evidence_id_references": 25,
+            "at_least_one_matching_file_line": 0,
+            "reference_field_populated_counts": {
+              "answer": 19,
+              "facts": 19,
+              "reasoning_trace": 19,
+              "summary": 6,
+              "current_facts": 6,
+              "proposed_changes": 6,
+              "constraints": 5,
+              "acceptance_checks": 5,
+              "design_trace": 4
+            },
+            "business_answer_literals_all_matched": 5,
+            "business_answer_literals_applicable": 22,
+            "design_current_fact_literals_all_matched": 2,
+            "design_current_fact_literals_applicable": 10,
+            "design_has_structured_acceptance_case": 3,
+            "human_pending": 32
+          },
+          "hi": {
+            "records": 32,
+            "generated_tokens": 20377,
+            "hit_token_limit": 15,
+            "hit_token_limit_without_eos": 15,
+            "stopped_on_eos": 17,
+            "nonempty": 32,
+            "parseable_json_objects": 10,
+            "all_reference_fields_populated": 10,
+            "valid_evidence_id_references": 10,
+            "at_least_one_matching_file_line": 0,
+            "reference_field_populated_counts": {
+              "answer": 10,
+              "facts": 10,
+              "reasoning_trace": 10
+            },
+            "business_answer_literals_all_matched": 2,
+            "business_answer_literals_applicable": 22,
+            "design_current_fact_literals_all_matched": 2,
+            "design_current_fact_literals_applicable": 10,
+            "design_has_structured_acceptance_case": 0,
+            "human_pending": 32
+          },
+          "zh-CN": {
+            "records": 32,
+            "generated_tokens": 11516,
+            "hit_token_limit": 2,
+            "hit_token_limit_without_eos": 2,
+            "stopped_on_eos": 30,
+            "nonempty": 32,
+            "parseable_json_objects": 23,
+            "all_reference_fields_populated": 23,
+            "valid_evidence_id_references": 23,
+            "at_least_one_matching_file_line": 0,
+            "reference_field_populated_counts": {
+              "answer": 18,
+              "facts": 18,
+              "reasoning_trace": 18,
+              "summary": 5,
+              "current_facts": 5,
+              "proposed_changes": 5,
+              "constraints": 5,
+              "acceptance_checks": 5,
+              "design_trace": 5
+            },
+            "business_answer_literals_all_matched": 8,
+            "business_answer_literals_applicable": 22,
+            "design_current_fact_literals_all_matched": 4,
+            "design_current_fact_literals_applicable": 10,
+            "design_has_structured_acceptance_case": 5,
+            "human_pending": 32
+          }
+        },
+        "by_task_type": {
+          "architecture_design": {
+            "records": 30,
+            "generated_tokens": 15776,
+            "hit_token_limit": 12,
+            "hit_token_limit_without_eos": 12,
+            "stopped_on_eos": 18,
+            "nonempty": 30,
+            "parseable_json_objects": 11,
+            "all_reference_fields_populated": 8,
+            "valid_evidence_id_references": 11,
+            "at_least_one_matching_file_line": 0,
+            "reference_field_populated_counts": {
+              "summary": 11,
+              "current_facts": 11,
+              "proposed_changes": 11,
+              "constraints": 10,
+              "acceptance_checks": 10,
+              "design_trace": 9
+            },
+            "business_answer_literals_all_matched": 0,
+            "business_answer_literals_applicable": 0,
+            "design_current_fact_literals_all_matched": 8,
+            "design_current_fact_literals_applicable": 30,
+            "design_has_structured_acceptance_case": 8,
+            "human_pending": 30
+          },
+          "business_qa": {
+            "records": 66,
+            "generated_tokens": 27273,
+            "hit_token_limit": 6,
+            "hit_token_limit_without_eos": 6,
+            "stopped_on_eos": 60,
+            "nonempty": 66,
+            "parseable_json_objects": 47,
+            "all_reference_fields_populated": 47,
+            "valid_evidence_id_references": 47,
+            "at_least_one_matching_file_line": 0,
+            "reference_field_populated_counts": {
+              "answer": 47,
+              "facts": 47,
+              "reasoning_trace": 47
+            },
+            "business_answer_literals_all_matched": 15,
+            "business_answer_literals_applicable": 66,
+            "design_current_fact_literals_all_matched": 0,
+            "design_current_fact_literals_applicable": 0,
+            "design_has_structured_acceptance_case": 0,
+            "human_pending": 66
+          }
+        },
+        "by_language_and_task_type": {
+          "en": {
+            "architecture_design": {
+              "records": 10,
+              "generated_tokens": 3901,
+              "hit_token_limit": 1,
+              "hit_token_limit_without_eos": 1,
+              "stopped_on_eos": 9,
+              "nonempty": 10,
+              "parseable_json_objects": 6,
+              "all_reference_fields_populated": 3,
+              "valid_evidence_id_references": 6,
+              "at_least_one_matching_file_line": 0,
+              "reference_field_populated_counts": {
+                "summary": 6,
+                "current_facts": 6,
+                "proposed_changes": 6,
+                "constraints": 5,
+                "acceptance_checks": 5,
+                "design_trace": 4
+              },
+              "business_answer_literals_all_matched": 0,
+              "business_answer_literals_applicable": 0,
+              "design_current_fact_literals_all_matched": 2,
+              "design_current_fact_literals_applicable": 10,
+              "design_has_structured_acceptance_case": 3,
+              "human_pending": 10
+            },
+            "business_qa": {
+              "records": 22,
+              "generated_tokens": 7255,
+              "hit_token_limit": 0,
+              "hit_token_limit_without_eos": 0,
+              "stopped_on_eos": 22,
+              "nonempty": 22,
+              "parseable_json_objects": 19,
+              "all_reference_fields_populated": 19,
+              "valid_evidence_id_references": 19,
+              "at_least_one_matching_file_line": 0,
+              "reference_field_populated_counts": {
+                "answer": 19,
+                "facts": 19,
+                "reasoning_trace": 19
+              },
+              "business_answer_literals_all_matched": 5,
+              "business_answer_literals_applicable": 22,
+              "design_current_fact_literals_all_matched": 0,
+              "design_current_fact_literals_applicable": 0,
+              "design_has_structured_acceptance_case": 0,
+              "human_pending": 22
+            }
+          },
+          "hi": {
+            "architecture_design": {
+              "records": 10,
+              "generated_tokens": 7680,
+              "hit_token_limit": 10,
+              "hit_token_limit_without_eos": 10,
+              "stopped_on_eos": 0,
+              "nonempty": 10,
+              "parseable_json_objects": 0,
+              "all_reference_fields_populated": 0,
+              "valid_evidence_id_references": 0,
+              "at_least_one_matching_file_line": 0,
+              "reference_field_populated_counts": {},
+              "business_answer_literals_all_matched": 0,
+              "business_answer_literals_applicable": 0,
+              "design_current_fact_literals_all_matched": 2,
+              "design_current_fact_literals_applicable": 10,
+              "design_has_structured_acceptance_case": 0,
+              "human_pending": 10
+            },
+            "business_qa": {
+              "records": 22,
+              "generated_tokens": 12697,
+              "hit_token_limit": 5,
+              "hit_token_limit_without_eos": 5,
+              "stopped_on_eos": 17,
+              "nonempty": 22,
+              "parseable_json_objects": 10,
+              "all_reference_fields_populated": 10,
+              "valid_evidence_id_references": 10,
+              "at_least_one_matching_file_line": 0,
+              "reference_field_populated_counts": {
+                "answer": 10,
+                "facts": 10,
+                "reasoning_trace": 10
+              },
+              "business_answer_literals_all_matched": 2,
+              "business_answer_literals_applicable": 22,
+              "design_current_fact_literals_all_matched": 0,
+              "design_current_fact_literals_applicable": 0,
+              "design_has_structured_acceptance_case": 0,
+              "human_pending": 22
+            }
+          },
+          "zh-CN": {
+            "architecture_design": {
+              "records": 10,
+              "generated_tokens": 4195,
+              "hit_token_limit": 1,
+              "hit_token_limit_without_eos": 1,
+              "stopped_on_eos": 9,
+              "nonempty": 10,
+              "parseable_json_objects": 5,
+              "all_reference_fields_populated": 5,
+              "valid_evidence_id_references": 5,
+              "at_least_one_matching_file_line": 0,
+              "reference_field_populated_counts": {
+                "summary": 5,
+                "current_facts": 5,
+                "proposed_changes": 5,
+                "constraints": 5,
+                "acceptance_checks": 5,
+                "design_trace": 5
+              },
+              "business_answer_literals_all_matched": 0,
+              "business_answer_literals_applicable": 0,
+              "design_current_fact_literals_all_matched": 4,
+              "design_current_fact_literals_applicable": 10,
+              "design_has_structured_acceptance_case": 5,
+              "human_pending": 10
+            },
+            "business_qa": {
+              "records": 22,
+              "generated_tokens": 7321,
+              "hit_token_limit": 1,
+              "hit_token_limit_without_eos": 1,
+              "stopped_on_eos": 21,
+              "nonempty": 22,
+              "parseable_json_objects": 18,
+              "all_reference_fields_populated": 18,
+              "valid_evidence_id_references": 18,
+              "at_least_one_matching_file_line": 0,
+              "reference_field_populated_counts": {
+                "answer": 18,
+                "facts": 18,
+                "reasoning_trace": 18
+              },
+              "business_answer_literals_all_matched": 8,
+              "business_answer_literals_applicable": 22,
+              "design_current_fact_literals_all_matched": 0,
+              "design_current_fact_literals_applicable": 0,
+              "design_has_structured_acceptance_case": 0,
+              "human_pending": 22
+            }
+          }
+        }
+      },
+      "total_seconds": 630.6851,
+      "peak_allocated_mib": 3573.557,
+      "peak_reserved_mib": 4850.0,
+      "allocated_after_release_mib": 18.25
+    },
+    "astra": {
+      "method": "astra",
+      "status": "succeeded",
+      "stages": {
+        "load_original": {
+          "seconds": 4.4465,
+          "peak_allocated_mib": 2963.492,
+          "peak_reserved_mib": 3028.0
+        },
+        "attach_and_verify_adapter": {
+          "seconds": 0.2161,
+          "peak_allocated_mib": 2971.805,
+          "peak_reserved_mib": 3028.0
+        },
+        "generate_and_check": {
+          "seconds": 649.6966,
+          "peak_allocated_mib": 3575.635,
+          "peak_reserved_mib": 4850.0
+        }
+      },
+      "stage": "complete",
+      "verified_adapter_tensors": 112,
+      "adapter_path": "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\outputs\\20261202-200009-889082\\finetuning\\astra-converted-adapter",
+      "answers_path": "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\outputs\\20261202-200009-889082\\finetuning\\astra-test-answers.jsonl",
+      "decode": {
+        "max_new_tokens": 768,
+        "do_sample": false,
+        "num_beams": 1,
+        "use_cache": true,
+        "eos_token_ids": [
+          151643,
+          151645
+        ],
+        "pad_token_id": 151643,
+        "padding_side": "left",
+        "batch_size": 8
+      },
+      "records_generated": 96,
+      "counts_and_automatic_scores": {
+        "overall": {
+          "records": 96,
+          "generated_tokens": 49459,
+          "hit_token_limit": 24,
+          "hit_token_limit_without_eos": 24,
+          "stopped_on_eos": 72,
+          "nonempty": 96,
+          "parseable_json_objects": 45,
+          "all_reference_fields_populated": 44,
+          "valid_evidence_id_references": 45,
+          "at_least_one_matching_file_line": 0,
+          "reference_field_populated_counts": {
+            "answer": 30,
+            "facts": 30,
+            "reasoning_trace": 30,
+            "summary": 15,
+            "current_facts": 15,
+            "proposed_changes": 15,
+            "constraints": 14,
+            "acceptance_checks": 15,
+            "design_trace": 14
+          },
+          "business_answer_literals_all_matched": 24,
+          "business_answer_literals_applicable": 66,
+          "design_current_fact_literals_all_matched": 10,
+          "design_current_fact_literals_applicable": 30,
+          "design_has_structured_acceptance_case": 8,
+          "human_pending": 96
+        },
+        "by_language": {
+          "en": {
+            "records": 32,
+            "generated_tokens": 13577,
+            "hit_token_limit": 2,
+            "hit_token_limit_without_eos": 2,
+            "stopped_on_eos": 30,
+            "nonempty": 32,
+            "parseable_json_objects": 20,
+            "all_reference_fields_populated": 20,
+            "valid_evidence_id_references": 20,
+            "at_least_one_matching_file_line": 0,
+            "reference_field_populated_counts": {
+              "answer": 14,
+              "facts": 14,
+              "reasoning_trace": 14,
+              "summary": 6,
+              "current_facts": 6,
+              "proposed_changes": 6,
+              "constraints": 6,
+              "acceptance_checks": 6,
+              "design_trace": 6
+            },
+            "business_answer_literals_all_matched": 8,
+            "business_answer_literals_applicable": 22,
+            "design_current_fact_literals_all_matched": 4,
+            "design_current_fact_literals_applicable": 10,
+            "design_has_structured_acceptance_case": 2,
+            "human_pending": 32
+          },
+          "hi": {
+            "records": 32,
+            "generated_tokens": 21320,
+            "hit_token_limit": 18,
+            "hit_token_limit_without_eos": 18,
+            "stopped_on_eos": 14,
+            "nonempty": 32,
+            "parseable_json_objects": 7,
+            "all_reference_fields_populated": 6,
+            "valid_evidence_id_references": 7,
+            "at_least_one_matching_file_line": 0,
+            "reference_field_populated_counts": {
+              "answer": 6,
+              "facts": 6,
+              "reasoning_trace": 6,
+              "summary": 1,
+              "current_facts": 1,
+              "proposed_changes": 1,
+              "acceptance_checks": 1
+            },
+            "business_answer_literals_all_matched": 7,
+            "business_answer_literals_applicable": 22,
+            "design_current_fact_literals_all_matched": 2,
+            "design_current_fact_literals_applicable": 10,
+            "design_has_structured_acceptance_case": 1,
+            "human_pending": 32
+          },
+          "zh-CN": {
+            "records": 32,
+            "generated_tokens": 14562,
+            "hit_token_limit": 4,
+            "hit_token_limit_without_eos": 4,
+            "stopped_on_eos": 28,
+            "nonempty": 32,
+            "parseable_json_objects": 18,
+            "all_reference_fields_populated": 18,
+            "valid_evidence_id_references": 18,
+            "at_least_one_matching_file_line": 0,
+            "reference_field_populated_counts": {
+              "answer": 10,
+              "facts": 10,
+              "reasoning_trace": 10,
+              "summary": 8,
+              "current_facts": 8,
+              "proposed_changes": 8,
+              "constraints": 8,
+              "acceptance_checks": 8,
+              "design_trace": 8
+            },
+            "business_answer_literals_all_matched": 9,
+            "business_answer_literals_applicable": 22,
+            "design_current_fact_literals_all_matched": 4,
+            "design_current_fact_literals_applicable": 10,
+            "design_has_structured_acceptance_case": 5,
+            "human_pending": 32
+          }
+        },
+        "by_task_type": {
+          "architecture_design": {
+            "records": 30,
+            "generated_tokens": 16816,
+            "hit_token_limit": 11,
+            "hit_token_limit_without_eos": 11,
+            "stopped_on_eos": 19,
+            "nonempty": 30,
+            "parseable_json_objects": 15,
+            "all_reference_fields_populated": 14,
+            "valid_evidence_id_references": 15,
+            "at_least_one_matching_file_line": 0,
+            "reference_field_populated_counts": {
+              "summary": 15,
+              "current_facts": 15,
+              "proposed_changes": 15,
+              "constraints": 14,
+              "acceptance_checks": 15,
+              "design_trace": 14
+            },
+            "business_answer_literals_all_matched": 0,
+            "business_answer_literals_applicable": 0,
+            "design_current_fact_literals_all_matched": 10,
+            "design_current_fact_literals_applicable": 30,
+            "design_has_structured_acceptance_case": 8,
+            "human_pending": 30
+          },
+          "business_qa": {
+            "records": 66,
+            "generated_tokens": 32643,
+            "hit_token_limit": 13,
+            "hit_token_limit_without_eos": 13,
+            "stopped_on_eos": 53,
+            "nonempty": 66,
+            "parseable_json_objects": 30,
+            "all_reference_fields_populated": 30,
+            "valid_evidence_id_references": 30,
+            "at_least_one_matching_file_line": 0,
+            "reference_field_populated_counts": {
+              "answer": 30,
+              "facts": 30,
+              "reasoning_trace": 30
+            },
+            "business_answer_literals_all_matched": 24,
+            "business_answer_literals_applicable": 66,
+            "design_current_fact_literals_all_matched": 0,
+            "design_current_fact_literals_applicable": 0,
+            "design_has_structured_acceptance_case": 0,
+            "human_pending": 66
+          }
+        },
+        "by_language_and_task_type": {
+          "en": {
+            "architecture_design": {
+              "records": 10,
+              "generated_tokens": 4584,
+              "hit_token_limit": 1,
+              "hit_token_limit_without_eos": 1,
+              "stopped_on_eos": 9,
+              "nonempty": 10,
+              "parseable_json_objects": 6,
+              "all_reference_fields_populated": 6,
+              "valid_evidence_id_references": 6,
+              "at_least_one_matching_file_line": 0,
+              "reference_field_populated_counts": {
+                "summary": 6,
+                "current_facts": 6,
+                "proposed_changes": 6,
+                "constraints": 6,
+                "acceptance_checks": 6,
+                "design_trace": 6
+              },
+              "business_answer_literals_all_matched": 0,
+              "business_answer_literals_applicable": 0,
+              "design_current_fact_literals_all_matched": 4,
+              "design_current_fact_literals_applicable": 10,
+              "design_has_structured_acceptance_case": 2,
+              "human_pending": 10
+            },
+            "business_qa": {
+              "records": 22,
+              "generated_tokens": 8993,
+              "hit_token_limit": 1,
+              "hit_token_limit_without_eos": 1,
+              "stopped_on_eos": 21,
+              "nonempty": 22,
+              "parseable_json_objects": 14,
+              "all_reference_fields_populated": 14,
+              "valid_evidence_id_references": 14,
+              "at_least_one_matching_file_line": 0,
+              "reference_field_populated_counts": {
+                "answer": 14,
+                "facts": 14,
+                "reasoning_trace": 14
+              },
+              "business_answer_literals_all_matched": 8,
+              "business_answer_literals_applicable": 22,
+              "design_current_fact_literals_all_matched": 0,
+              "design_current_fact_literals_applicable": 0,
+              "design_has_structured_acceptance_case": 0,
+              "human_pending": 22
+            }
+          },
+          "hi": {
+            "architecture_design": {
+              "records": 10,
+              "generated_tokens": 7558,
+              "hit_token_limit": 9,
+              "hit_token_limit_without_eos": 9,
+              "stopped_on_eos": 1,
+              "nonempty": 10,
+              "parseable_json_objects": 1,
+              "all_reference_fields_populated": 0,
+              "valid_evidence_id_references": 1,
+              "at_least_one_matching_file_line": 0,
+              "reference_field_populated_counts": {
+                "summary": 1,
+                "current_facts": 1,
+                "proposed_changes": 1,
+                "acceptance_checks": 1
+              },
+              "business_answer_literals_all_matched": 0,
+              "business_answer_literals_applicable": 0,
+              "design_current_fact_literals_all_matched": 2,
+              "design_current_fact_literals_applicable": 10,
+              "design_has_structured_acceptance_case": 1,
+              "human_pending": 10
+            },
+            "business_qa": {
+              "records": 22,
+              "generated_tokens": 13762,
+              "hit_token_limit": 9,
+              "hit_token_limit_without_eos": 9,
+              "stopped_on_eos": 13,
+              "nonempty": 22,
+              "parseable_json_objects": 6,
+              "all_reference_fields_populated": 6,
+              "valid_evidence_id_references": 6,
+              "at_least_one_matching_file_line": 0,
+              "reference_field_populated_counts": {
+                "answer": 6,
+                "facts": 6,
+                "reasoning_trace": 6
+              },
+              "business_answer_literals_all_matched": 7,
+              "business_answer_literals_applicable": 22,
+              "design_current_fact_literals_all_matched": 0,
+              "design_current_fact_literals_applicable": 0,
+              "design_has_structured_acceptance_case": 0,
+              "human_pending": 22
+            }
+          },
+          "zh-CN": {
+            "architecture_design": {
+              "records": 10,
+              "generated_tokens": 4674,
+              "hit_token_limit": 1,
+              "hit_token_limit_without_eos": 1,
+              "stopped_on_eos": 9,
+              "nonempty": 10,
+              "parseable_json_objects": 8,
+              "all_reference_fields_populated": 8,
+              "valid_evidence_id_references": 8,
+              "at_least_one_matching_file_line": 0,
+              "reference_field_populated_counts": {
+                "summary": 8,
+                "current_facts": 8,
+                "proposed_changes": 8,
+                "constraints": 8,
+                "acceptance_checks": 8,
+                "design_trace": 8
+              },
+              "business_answer_literals_all_matched": 0,
+              "business_answer_literals_applicable": 0,
+              "design_current_fact_literals_all_matched": 4,
+              "design_current_fact_literals_applicable": 10,
+              "design_has_structured_acceptance_case": 5,
+              "human_pending": 10
+            },
+            "business_qa": {
+              "records": 22,
+              "generated_tokens": 9888,
+              "hit_token_limit": 3,
+              "hit_token_limit_without_eos": 3,
+              "stopped_on_eos": 19,
+              "nonempty": 22,
+              "parseable_json_objects": 10,
+              "all_reference_fields_populated": 10,
+              "valid_evidence_id_references": 10,
+              "at_least_one_matching_file_line": 0,
+              "reference_field_populated_counts": {
+                "answer": 10,
+                "facts": 10,
+                "reasoning_trace": 10
+              },
+              "business_answer_literals_all_matched": 9,
+              "business_answer_literals_applicable": 22,
+              "design_current_fact_literals_all_matched": 0,
+              "design_current_fact_literals_applicable": 0,
+              "design_has_structured_acceptance_case": 0,
+              "human_pending": 22
+            }
+          }
+        }
+      },
+      "total_seconds": 654.6169,
+      "peak_allocated_mib": 3575.635,
+      "peak_reserved_mib": 4850.0,
+      "allocated_after_release_mib": 18.25
+    }
+  },
+  "versions": {
+    "python": "3.12.10",
+    "cuda_runtime": "12.8",
+    "torch": "2.9.1+cu128",
+    "transformers": "5.17.0",
+    "peft": "0.22.0",
+    "accelerate": "1.16.0",
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3"
+  },
+  "config": {
+    "seed": 20261202,
+    "epochs": 2,
+    "batch_size": 1,
+    "gradient_accumulation": 8,
+    "training_rank": 4,
+    "target_modules": [
+      "q_proj",
+      "v_proj"
+    ],
+    "lora_alpha": 8,
+    "lora_dropout": 0.0,
+    "base_dtype": "bfloat16",
+    "optimizer": "AdamW",
+    "learning_rate": 0.0002,
+    "weight_decay": 0.0,
+    "gradient_checkpointing": "non-reentrant",
+    "vocabulary_loss_chunk": 256,
+    "loss": "causally shifted answer content only; token-weighted across each accumulation group",
+    "eval_batch_size": 8,
+    "generation": {
+      "max_new_tokens": 768,
+      "do_sample": false,
+      "num_beams": 1,
+      "use_cache": true
+    },
+    "eval_prompt": "identical Qwen chat template with question and source evidence only"
+  },
+  "memory_metrics": "PyTorch CUDA allocated and reserved peaks in MiB, reset per stage and including resident weights",
+  "gpu": {
+    "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+    "total_mib": 8187.5,
+    "free_before_model_mib": 7054.0
+  },
+  "dataset": {
+    "batch": "20261202-200009-889082",
+    "source": {
+      "repo_url": "https://github.com/killbill/killbill.git",
+      "commit_sha": "5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9"
+    },
+    "paths_and_sha256": {
+      "train.jsonl": {
+        "path": "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\outputs\\20261202-200009-889082\\dataset\\train.jsonl",
+        "sha256": "21f266e7f65cb67c1b3d745c0f4a771d5b921659a05921f710710b4e03183fde"
+      },
+      "test.jsonl": {
+        "path": "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\outputs\\20261202-200009-889082\\dataset\\test.jsonl",
+        "sha256": "2a19f5b72d4222df627e9deebd9a9f8108152947deab4f80fa5ee47e9849ceb4"
+      },
+      "split-manifest.json": {
+        "path": "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\outputs\\20261202-200009-889082\\dataset\\split-manifest.json",
+        "sha256": "d59f4ffee699ac9f1d53c19a74c5b9970342a056dab74905d12349477d59d3f6"
+      }
+    },
+    "records_by_language": {
+      "train": {
+        "zh-CN": 128,
+        "en": 128,
+        "hi": 128
+      },
+      "test": {
+        "zh-CN": 32,
+        "en": 32,
+        "hi": 32
+      }
+    }
+  },
+  "tokenization": {
+    "train_length": {
+      "records": 384,
+      "min": 402,
+      "median": 953.0,
+      "max": 2729,
+      "over_1024": 157
+    },
+    "train_length_by_language": {
+      "zh-CN": {
+        "records": 128,
+        "min": 411,
+        "median": 771.0,
+        "max": 1530,
+        "over_1024": 30
+      },
+      "en": {
+        "records": 128,
+        "min": 402,
+        "median": 747.0,
+        "max": 1474,
+        "over_1024": 27
+      },
+      "hi": {
+        "records": 128,
+        "min": 651,
+        "median": 1422.5,
+        "max": 2729,
+        "over_1024": 100
+      }
+    },
+    "test_max_prompt_tokens": 826,
+    "sequence_limit": 2729,
+    "longest_record": {
+      "record_id": "repo.qa.3c072531438af21309df.hi",
+      "question_id": "repo.qa.3c072531438af21309df",
+      "task_type": "architecture_design",
+      "language": "hi",
+      "prompt_tokens": 807,
+      "sequence_tokens": 2729,
+      "supervised_tokens": 1920
+    },
+    "truncation_rule": "none; complete prompt, evidence and reference answer retained",
+    "affected_record_ids": [],
+    "supervised_tokens_per_train_epoch_by_language": {
+      "zh-CN": 53807,
+      "en": 51289,
+      "hi": 114629
+    }
+  },
+  "calibration_source": {
+    "smoke_report": "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\outputs\\20261202-200009-889082\\finetuning-smoke\\smoke-report.json",
+    "sha256": "d4479769a3a93a6704496023404de61cf22870a6fff0e3d60e522bc92bcb50db",
+    "record_ids": [
+      "repo.qa.da4b156f3fbba20b664b.hi",
+      "repo.qa.478ca0b6c8417d5ea3b5.zh-cn",
+      "repo.qa.883c1f2d79757b092347.zh-cn",
+      "repo.qa.64566462432b24ef2697.en",
+      "repo.qa.cf4f0bef68fda6f2e72d.zh-cn",
+      "repo.qa.de71401386eb2a4401c8.zh-cn",
+      "repo.qa.44b7c0171fdfbfa1de93.hi",
+      "repo.qa.5ff613bda99bd1b926e8.en"
+    ]
+  },
+  "training_order": {
+    "path": "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\outputs\\20261202-200009-889082\\finetuning\\training-order.json",
+    "sha256": "331ac843774b5873c815c99b6f2f1f6ffb2876284ebeda5d2bdb1ea9fbcfc782"
+  },
+  "preparation_seconds": 1.1861,
+  "expected_training_steps_per_method": 96,
+  "scoring": {
+    "automatic_status": "complete for generated rows",
+    "human_status": "pending",
+    "human_review_rows": 288,
+    "human_review_path": "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\outputs\\20261202-200009-889082\\finetuning\\human-review.csv",
+    "rubric_path": "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\outputs\\20261202-200009-889082\\finetuning\\scoring-rubric.json"
+  },
+  "inputs_unchanged": true,
+  "total_seconds": 3207.0704
+}

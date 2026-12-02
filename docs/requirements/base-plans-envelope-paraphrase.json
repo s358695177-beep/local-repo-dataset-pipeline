@@ -1,0 +1,3 @@
+{
+  "requirement": "When callers list available base plans, let them ask for an object containing the items and the number of returned plans. Keep the normal array when they do not opt in, and count zero when the list is empty."
+}

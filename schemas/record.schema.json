@@ -1,0 +1,322 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Repository dataset record",
+  "description": "One repository-grounded sample in one language.",
+  "type": "object",
+  "additionalProperties": false,
+  "if": {
+    "properties": {
+      "schema_version": { "const": "1.0.0" }
+    }
+  },
+  "then": {
+    "properties": {
+      "language": { "enum": ["zh-CN", "en"] }
+    }
+  },
+  "required": [
+    "schema_version",
+    "record_id",
+    "group_id",
+    "workflow_id",
+    "task_type",
+    "language",
+    "usage",
+    "source",
+    "input",
+    "evidence",
+    "output"
+  ],
+  "properties": {
+    "schema_version": {
+      "enum": ["1.0.0", "1.1.0", "1.2.0"]
+    },
+    "record_id": {
+      "$ref": "#/$defs/id"
+    },
+    "question_id": {
+      "$ref": "#/$defs/id",
+      "description": "Shared identifier for all language versions of one question."
+    },
+    "group_id": {
+      "$ref": "#/$defs/id"
+    },
+    "workflow_id": {
+      "$ref": "#/$defs/id"
+    },
+    "task_type": {
+      "enum": [
+        "business_qa",
+        "architecture_design"
+      ]
+    },
+    "language": {
+      "enum": [
+        "zh-CN",
+        "en",
+        "hi"
+      ]
+    },
+    "usage": {
+      "enum": [
+        "reference_evaluation",
+        "generated_candidate"
+      ]
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repo_url",
+        "commit_sha"
+      ],
+      "properties": {
+        "repo_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "commit_sha": {
+          "type": "string",
+          "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
+        }
+      }
+    },
+    "input": {
+      "$ref": "#/$defs/text"
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/evidence"
+      }
+    },
+    "output": {
+      "type": "object"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "schema_version": { "const": "1.2.0" },
+          "task_type": { "const": "business_qa" }
+        }
+      },
+      "then": {
+        "properties": {
+          "output": { "required": ["reasoning_trace"] }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema_version": { "const": "1.2.0" },
+          "task_type": { "const": "architecture_design" }
+        }
+      },
+      "then": {
+        "properties": {
+          "output": { "required": ["design_trace"] }
+        }
+      }
+    }
+  ],
+  "oneOf": [
+    {
+      "properties": {
+        "task_type": {
+          "const": "business_qa"
+        },
+        "output": {
+          "$ref": "#/$defs/businessOutput"
+        }
+      }
+    },
+    {
+      "properties": {
+        "task_type": {
+          "const": "architecture_design"
+        },
+        "output": {
+          "$ref": "#/$defs/designOutput"
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "evidenceIds": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/id"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "evidence_id",
+        "file_path",
+        "start_line",
+        "end_line",
+        "code"
+      ],
+      "properties": {
+        "evidence_id": {
+          "$ref": "#/$defs/id"
+        },
+        "file_path": {
+          "$ref": "#/$defs/text"
+        },
+        "start_line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "end_line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "code": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "statement",
+        "evidence_ids"
+      ],
+      "properties": {
+        "statement": {
+          "$ref": "#/$defs/text"
+        },
+        "evidence_ids": {
+          "$ref": "#/$defs/evidenceIds"
+        }
+      }
+    },
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scenario",
+        "expected"
+      ],
+      "properties": {
+        "scenario": {
+          "$ref": "#/$defs/text"
+        },
+        "expected": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "businessOutput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "answer",
+        "facts"
+      ],
+      "properties": {
+        "answer": {
+          "$ref": "#/$defs/text"
+        },
+        "reasoning_trace": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["condition_or_call", "conclusion", "evidence_ids"],
+            "properties": {
+              "condition_or_call": { "$ref": "#/$defs/text" },
+              "conclusion": { "$ref": "#/$defs/text" },
+              "evidence_ids": { "$ref": "#/$defs/evidenceIds" }
+            }
+          }
+        },
+        "facts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/claim"
+          }
+        }
+      }
+    },
+    "designOutput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "summary",
+        "current_facts",
+        "proposed_changes",
+        "constraints",
+        "acceptance_checks"
+      ],
+      "properties": {
+        "design_trace": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["observation", "constraint", "decision", "evidence_ids"],
+            "properties": {
+              "observation": { "$ref": "#/$defs/text" },
+              "constraint": { "$ref": "#/$defs/text" },
+              "decision": { "$ref": "#/$defs/text" },
+              "evidence_ids": { "$ref": "#/$defs/evidenceIds" }
+            }
+          }
+        },
+        "summary": {
+          "$ref": "#/$defs/text"
+        },
+        "current_facts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/claim"
+          }
+        },
+        "proposed_changes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/claim"
+          }
+        },
+        "constraints": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "acceptance_checks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/check"
+          }
+        }
+      }
+    }
+  }
+}

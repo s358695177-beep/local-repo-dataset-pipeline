@@ -1,0 +1,942 @@
+{
+  "sample_seed": 20261202,
+  "sampling": "Python random.Random(seed).sample of ascending question_id pools, business then design; only question_id and task_type used.",
+  "shuffling": "Per-record independent PRNG from SHA-256 of seed:answer-presentation:record_id; displayed as A/B/C. Model mapping sealed until blind scores are locked.",
+  "review_unit": "12 independent questions / 36 translations / 108 model answers",
+  "source_paths_sha256": {
+    "outputs\\20261202-200009-889082\\dataset\\test.jsonl": "2a19f5b72d4222df627e9deebd9a9f8108152947deab4f80fa5ee47e9849ceb4",
+    "outputs\\20261202-200009-889082\\finetuning\\scoring-rubric.json": "697e27819bae51df69fddf27b12071a0f6a0536d15c7cb89126f7476ecb7278e",
+    "outputs\\20261202-200009-889082\\finetuning\\run-report.json": "05af1538b120ea9694ad5035bcc12a90d3f2350c34f766f564835864694dbf6b",
+    "outputs\\20261202-200009-889082\\finetuning\\base-test-answers.jsonl": "c1432e99dd52053017b51bab01fcd45bc9e1ee8bad9819b546b1f46cf1ed18f2",
+    "outputs\\20261202-200009-889082\\finetuning\\lora-test-answers.jsonl": "9bad496d7982fa7f6e57c10633773ae6400c42b6b129183c0503efa0917d6f4b",
+    "outputs\\20261202-200009-889082\\finetuning\\astra-test-answers.jsonl": "8d02e9eb68cf891432397052dc8f1c6c172de975643cbd95aec0f146b336a14b"
+  },
+  "eligible_questions_by_task": {
+    "business_qa": 22,
+    "architecture_design": 10
+  },
+  "blind_key_sha256": "554ed30a67e5bbeb3b91003ec57fb9b4cbb2f0b92162f50aec655dc001f587fa",
+  "questions": [
+    {
+      "slot": "B1",
+      "question_id": "repo.qa.350f564639a6369d21a3",
+      "task_type": "business_qa",
+      "records": [
+        {
+          "record_id": "repo.qa.350f564639a6369d21a3.zh-cn",
+          "language": "zh-CN",
+          "presentation": [
+            {
+              "alias": "A",
+              "text_sha256": "7af910a2d665041a2935534ea8c6254055252efb63cc134f70c8163b2e9494bf"
+            },
+            {
+              "alias": "B",
+              "text_sha256": "f57dda75043ac31ac696e4a8b157e91a49b0757054c7671998e6dfee185038a3"
+            },
+            {
+              "alias": "C",
+              "text_sha256": "7c87d24c87de5a6d10458f38ce5e863291568bfe6d820cfb43129a710d78f993"
+            }
+          ]
+        },
+        {
+          "record_id": "repo.qa.350f564639a6369d21a3.en",
+          "language": "en",
+          "presentation": [
+            {
+              "alias": "A",
+              "text_sha256": "c2c8005ee05e00e9319978ef5ae1b9b8450fed154934b65e0fa374d795769bbf"
+            },
+            {
+              "alias": "B",
+              "text_sha256": "d8e4e405648eb4eb54215e6d89c7ab035a78799efeef712ad08f575dfff96840"
+            },
+            {
+              "alias": "C",
+              "text_sha256": "99a2ea860ce62c4332fc8ee43bd85f7f68bb6ecf68d74a50b66dbfdd0e7d4f42"
+            }
+          ]
+        },
+        {
+          "record_id": "repo.qa.350f564639a6369d21a3.hi",
+          "language": "hi",
+          "presentation": [
+            {
+              "alias": "A",
+              "text_sha256": "2a1c6cba4479331a7037cfec79e5500a02dc0485326132aea2cefef8e89d5395"
+            },
+            {
+              "alias": "B",
+              "text_sha256": "7019ca53778b2bd884915213dab8b64a7c90e0afc4280e240198d105034891ef"
+            },
+            {
+              "alias": "C",
+              "text_sha256": "265c18c8a1740e83a751858d94cd2822ec90af181bf7cf312924520d8ef21551"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slot": "B2",
+      "question_id": "repo.qa.d8e95a334b836d297fbb",
+      "task_type": "business_qa",
+      "records": [
+        {
+          "record_id": "repo.qa.d8e95a334b836d297fbb.zh-cn",
+          "language": "zh-CN",
+          "presentation": [
+            {
+              "alias": "A",
+              "text_sha256": "8631c6e7c00c9b8aca73ad9266ff58f27e3af72a8ac7f1fee9f33ea4fd36f525"
+            },
+            {
+              "alias": "B",
+              "text_sha256": "5dabc2ba156bba76a56c92056fa963a8c97e9f5fd01477d7005abf5cdfb08c18"
+            },
+            {
+              "alias": "C",
+              "text_sha256": "d8dc81b37f799ffdff84929714f3fd89e53a88bd3811fd237d5ac018f664a4f1"
+            }
+          ]
+        },
+        {
+          "record_id": "repo.qa.d8e95a334b836d297fbb.en",
+          "language": "en",
+          "presentation": [
+            {
+              "alias": "A",
+              "text_sha256": "e8505649d7f44f7c93a020c252d59194b3ffb04406fb725cdb19a1702f27d0af"
+            },
+            {
+              "alias": "B",
+              "text_sha256": "83d289e378788137f174b27c07ecd754d986c0765b2ad4bd518a18614866a03c"
+            },
+            {
+              "alias": "C",
+              "text_sha256": "3d0f76f01d7cbe4f8a5e882e474bbf6ad7eea8073217b4f409db670d9c9301c7"
+            }
+          ]
+        },
+        {
+          "record_id": "repo.qa.d8e95a334b836d297fbb.hi",
+          "language": "hi",
+          "presentation": [
+            {
+              "alias": "A",
+              "text_sha256": "6efa1051e4b94bcf6eb3a211fa0fded6526e03fc3ef17edf7bbe51f40fa9fdb6"
+            },
+            {
+              "alias": "B",
+              "text_sha256": "3b714447a2ef102955929a63dd6b58a71ed1dbd4e4435171678f1013221f92cf"
+            },
+            {
+              "alias": "C",
+              "text_sha256": "11fba78e414c2778598b1ef5f9f5774e1b4e93667e07f3c0cce4b8d212f5e2da"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slot": "B3",
+      "question_id": "repo.qa.7ab025bbe1a39b3bc097",
+      "task_type": "business_qa",
+      "records": [
+        {
+          "record_id": "repo.qa.7ab025bbe1a39b3bc097.zh-cn",
+          "language": "zh-CN",
+          "presentation": [
+            {
+              "alias": "A",
+              "text_sha256": "f56854fe3339fc7fa6d4321b2a5c46d1d6957c56a4c4aca846e11169d55a11e1"
+            },
+            {
+              "alias": "B",
+              "text_sha256": "e1fac6ac4ac1876eeb9b008988de5963dd0f5f915d847ca6fac5fd4a74218312"
+            },
+            {
+              "alias": "C",
+              "text_sha256": "fddb4db5f420cd23734d6a106abad51c7bef87a25c5de7cde85940a4203e0e2c"
+            }
+          ]
+        },
+        {
+          "record_id": "repo.qa.7ab025bbe1a39b3bc097.en",
+          "language": "en",
+          "presentation": [
+            {
+              "alias": "A",
+              "text_sha256": "046516ffcc741940dcdcb0470a4ccbfcfbd24dbee00380f9163d39b7f7a65912"
+            },
+            {
+              "alias": "B",
+              "text_sha256": "5289bf4dd8e36ea805051d288a22c951f8307e217d7abe26bc33ff239ffe21ff"
+            },
+            {
+              "alias": "C",
+              "text_sha256": "756990ea4d7f3ca53376f9e225768a9cd39662e70b758abef8a44248503161e6"
+            }
+          ]
+        },
+        {
+          "record_id": "repo.qa.7ab025bbe1a39b3bc097.hi",
+          "language": "hi",
+          "presentation": [
+            {
+              "alias": "A",
+              "text_sha256": "0b7a0cc0b8feb9696e5deda8efbc9062a0e31af8db587c5b9c9e51d6f26afc38"
+            },
+            {
+              "alias": "B",
+              "text_sha256": "658b2a1e8ef262dc0e128e45622e7d39eb28baa7a6ac6b37642a78bfb609467e"
+            },
+            {
+              "alias": "C",
+              "text_sha256": "1474d53ed5edd1f1d382a27ab6e05cb6349b7ffa2452a01ebee7fbaf571d2cbd"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slot": "B4",
+      "question_id": "repo.qa.00380e59616928ff2b3e",
+      "task_type": "business_qa",
+      "records": [
+        {
+          "record_id": "repo.qa.00380e59616928ff2b3e.zh-cn",
+          "language": "zh-CN",
+          "presentation": [
+            {
+              "alias": "A",
+              "text_sha256": "ffe55c75aad60e0517750480d3b363dd7c2ebdd7959dd804d53669286121a45e"
+            },
+            {
+              "alias": "B",
+              "text_sha256": "04c3a51ed9a2470cfb630f473910524749758a74328de98793c0ba6c9f539f35"
+            },
+            {
+              "alias": "C",
+              "text_sha256": "d70c2c4fbbbf98a51c89f5bc51984d33a56ee8ff3302651d060a416f988c0aae"
+            }
+          ]
+        },
+        {
+          "record_id": "repo.qa.00380e59616928ff2b3e.en",
+          "language": "en",
+          "presentation": [
+            {
+              "alias": "A",
+              "text_sha256": "7fb090296707b936d7f1cee44ed78ca2451ccee2366ca6b17ab670b217d540eb"
+            },
+            {
+              "alias": "B",
+              "text_sha256": "9afa076ea03f3cd3da819af20256d365a73d32ee0155fb4a489ddfff23a1e4e4"
+            },
+            {
+              "alias": "C",
+              "text_sha256": "d1cbd53af4a41b972f80b8917ad726bdc350391ab1852cdefe4bd466ab8051cd"
+            }
+          ]
+        },
+        {
+          "record_id": "repo.qa.00380e59616928ff2b3e.hi",
+          "language": "hi",
+          "presentation": [
+            {
+              "alias": "A",
+              "text_sha256": "18440826a8998f9ca7554456c5e98990cec01ff94baa008a647fac837b3e17d7"
+            },
+            {
+              "alias": "B",
+              "text_sha256": "96fff1e8c0534f4c6adf55cbb0acc24d7fd8e9cab64b5302f1ad800a96928eee"
+            },
+            {
+              "alias": "C",
+              "text_sha256": "fc76353886e204f738936155720e064845a00887dbc011ae361445a4030e52e1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slot": "B5",
+      "question_id": "repo.qa.2fe517730646721589c6",
+      "task_type": "business_qa",
+      "records": [
+        {
+          "record_id": "repo.qa.2fe517730646721589c6.zh-cn",
+          "language": "zh-CN",
+          "presentation": [
+            {
+              "alias": "A",
+              "text_sha256": "8cfbdd2f07a897cb3ce2033b4582b717e8d8b18ef9225be0971d96285fa4e94b"
+            },
+            {
+              "alias": "B",
+              "text_sha256": "71d3d06e68ce5360399d5658f1844b1b3aba4dee23297a67dc4e8e9fb2eff43f"
+            },
+            {
+              "alias": "C",
+              "text_sha256": "129e104f97d9226e40019874f9d7d446214b0f2a2d9f2c21d9480481c8ba68e4"
+            }
+          ]
+        },
+        {
+          "record_id": "repo.qa.2fe517730646721589c6.en",
+          "language": "en",
+          "presentation": [
+            {
+              "alias": "A",
+              "text_sha256": "7f96cf920911ba93447088746bd5bf26c3cd8e855d8bd003ea07a69f111cef6e"
+            },
+            {
+              "alias": "B",
+              "text_sha256": "e07b640051106a87c2b5ae41318cc9e5037fe2b4dde16fe65a803beaefdb43e4"
+            },
+            {
+              "alias": "C",
+              "text_sha256": "1b061685ca66b857ef21eb023e500d2235ade2a5a9bec6901cae0d6cdf7c756e"
+            }
+          ]
+        },
+        {
+          "record_id": "repo.qa.2fe517730646721589c6.hi",
+          "language": "hi",
+          "presentation": [
+            {
+              "alias": "A",
+              "text_sha256": "538bf9b37f31dbc7c324a2d5eb9d1b1bd3f5c25cac68e177d8b996359f019114"
+            },
+            {
+              "alias": "B",
+              "text_sha256": "759b5c8f50b9ab3278dd6333825b9161919ff5e71f0d35aa0704da474258e3b0"
+            },
+            {
+              "alias": "C",
+              "text_sha256": "5118a76be8211a02bf8a59e7ee3d360d426df5881cb17689df646877da350de2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slot": "B6",
+      "question_id": "repo.qa.abd0279bf397f1f02f36",
+      "task_type": "business_qa",
+      "records": [
+        {
+          "record_id": "repo.qa.abd0279bf397f1f02f36.zh-cn",
+          "language": "zh-CN",
+          "presentation": [
+            {
+              "alias": "A",
+              "text_sha256": "8481713f88767ca5fb9988b3dc69f0b47ce20128bde28ac1c0da5f9e4554cf7e"
+            },
+            {
+              "alias": "B",
+              "text_sha256": "4b77d5fc0e19b3c964f9cd1d7039641946af84efc021a6a3082fbcb033cf9a75"
+            },
+            {
+              "alias": "C",
+              "text_sha256": "e5cd1fc561750769a9ad7078d6103f68239193d53a5709664068c5cacade3cc7"
+            }
+          ]
+        },
+        {
+          "record_id": "repo.qa.abd0279bf397f1f02f36.en",
+          "language": "en",
+          "presentation": [
+            {
+              "alias": "A",
+              "text_sha256": "0d5cab1f3f9784741195b7ff5d66b94a81a565e016c7bb1f0cc8846d975fc9fc"
+            },
+            {
+              "alias": "B",
+              "text_sha256": "66f882487a918fcfb50d0385f687347b3b4dedd4e276749a1615a36080ce27a5"
+            },
+            {
+              "alias": "C",
+              "text_sha256": "cede874550dcf0e8483abe369dcfd27baf8b6378c88abb3ee69b06dd292dac21"
+            }
+          ]
+        },
+        {
+          "record_id": "repo.qa.abd0279bf397f1f02f36.hi",
+          "language": "hi",
+          "presentation": [
+            {
+              "alias": "A",
+              "text_sha256": "62c261cdb3341459ace7c08c2860aed5ddb0dd24269249ff93b0e1ba9d45cb36"
+            },
+            {
+              "alias": "B",
+              "text_sha256": "5d3d221ccaa97f9b4d89c97e026912a69898f017ae6fd97696e1aa80528b2aad"
+            },
+            {
+              "alias": "C",
+              "text_sha256": "c0ac648dbb7256880b71ee1df3d6c919b6946a32e4e1ebbb2a2e69edb9c6573f"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slot": "D1",
+      "question_id": "repo.qa.5ac9f1b032f3ef3cf980",
+      "task_type": "architecture_design",
+      "records": [
+        {
+          "record_id": "repo.qa.5ac9f1b032f3ef3cf980.zh-cn",
+          "language": "zh-CN",
+          "presentation": [
+            {
+              "alias": "A",
+              "text_sha256": "8fb7a19e6e08acdcbf3b95cda7f8c824571ad4e63e5ecd3921f20a3a34e3b1f9"
+            },
+            {
+              "alias": "B",
+              "text_sha256": "3392376b6ba8e1387aaeb18a0485d95d2686a629806623955e2c1b579c83cd29"
+            },
+            {
+              "alias": "C",
+              "text_sha256": "873a4af355d5d8d70b820c1acd278f5f87d5018f1af758f31756c7662f74d53f"
+            }
+          ]
+        },
+        {
+          "record_id": "repo.qa.5ac9f1b032f3ef3cf980.en",
+          "language": "en",
+          "presentation": [
+            {
+              "alias": "A",
+              "text_sha256": "74e4e3369324790e7ee7749e529ce1a9cf5ccd970500f3df1ad84b5fce12ff41"
+            },
+            {
+              "alias": "B",
+              "text_sha256": "1347625fe4b514572fe49372d7d4a6421bea834ab29abc2afc66a7e4900fc8e6"
+            },
+            {
+              "alias": "C",
+              "text_sha256": "9b87e6065c89139d1d3f3197e5c70e10372a5413c8452d7ed1ec4e1a156a414a"
+            }
+          ]
+        },
+        {
+          "record_id": "repo.qa.5ac9f1b032f3ef3cf980.hi",
+          "language": "hi",
+          "presentation": [
+            {
+              "alias": "A",
+              "text_sha256": "887a611ca949d27e49a12f06c9e6df68fc066e578dd8ac2f3de51b4e9baf2538"
+            },
+            {
+              "alias": "B",
+              "text_sha256": "ce82ce1d825037b412e103975c64c9544240d4d41c667f588ddb1377a0ecf1a7"
+            },
+            {
+              "alias": "C",
+              "text_sha256": "ab6738056b018230aca12a6f78b3029a6f98242d53b20542b43a2d94247067f9"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slot": "D2",
+      "question_id": "repo.qa.c3a905bb28185391a9fb",
+      "task_type": "architecture_design",
+      "records": [
+        {
+          "record_id": "repo.qa.c3a905bb28185391a9fb.zh-cn",
+          "language": "zh-CN",
+          "presentation": [
+            {
+              "alias": "A",
+              "text_sha256": "8b547b6300c9dca0bba0d380e5935feb20f3aaa91d51b32f992e861f20a5467d"
+            },
+            {
+              "alias": "B",
+              "text_sha256": "4d706754bb2ab6a2c45291eeba794336a8f3705d35d6c4739e4bb95e59afd1c2"
+            },
+            {
+              "alias": "C",
+              "text_sha256": "49ec7b6015d6e6996b2d5db965a4277ae64567595e4cb41c6cb8a4c2f174fb92"
+            }
+          ]
+        },
+        {
+          "record_id": "repo.qa.c3a905bb28185391a9fb.en",
+          "language": "en",
+          "presentation": [
+            {
+              "alias": "A",
+              "text_sha256": "d1efb6e9d7f4945d8f2bc1a2c9e35089b6a39fbac61ca0694c465ef3a530fff1"
+            },
+            {
+              "alias": "B",
+              "text_sha256": "e689054af0e282b0c019f1c747693df77d5e17d74d901e5912f67f697dd82f6b"
+            },
+            {
+              "alias": "C",
+              "text_sha256": "83bd222fc2dfb8b04448ed0d2ebfe54bea97af822816a261b2c83116c5ead084"
+            }
+          ]
+        },
+        {
+          "record_id": "repo.qa.c3a905bb28185391a9fb.hi",
+          "language": "hi",
+          "presentation": [
+            {
+              "alias": "A",
+              "text_sha256": "b8a0d714d573c5c3c8c5b1626ea6dda5f7ec8bf8b5ed4d1baa83081aec41fa50"
+            },
+            {
+              "alias": "B",
+              "text_sha256": "09702522ccd1ebd52ec81ff785e059abffa01eb0b12751d50cd928212f8dcbc9"
+            },
+            {
+              "alias": "C",
+              "text_sha256": "eb2af19126b2ed3b17d935acfbbc1f031f868336f0373f4706f35d3b0d2fb659"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slot": "D3",
+      "question_id": "repo.qa.e6609c2e6d34f73165d8",
+      "task_type": "architecture_design",
+      "records": [
+        {
+          "record_id": "repo.qa.e6609c2e6d34f73165d8.zh-cn",
+          "language": "zh-CN",
+          "presentation": [
+            {
+              "alias": "A",
+              "text_sha256": "dca885771ecde73edb7b0c62279e5788f2f45255c5c5b99cfbee1d071098b5f9"
+            },
+            {
+              "alias": "B",
+              "text_sha256": "2f1791a9cc0e5f1eb77da929d923c7d698a092e248bde7355ac85faa19b2254e"
+            },
+            {
+              "alias": "C",
+              "text_sha256": "934c69c3b0a2a002755c79a6adbf39d0ffa2fdd52f5ab0da63f03cebb4dadd97"
+            }
+          ]
+        },
+        {
+          "record_id": "repo.qa.e6609c2e6d34f73165d8.en",
+          "language": "en",
+          "presentation": [
+            {
+              "alias": "A",
+              "text_sha256": "0640157c8d1666a68075c7370379e75ce3e0d331b1956d780d67c697df7d0f75"
+            },
+            {
+              "alias": "B",
+              "text_sha256": "532e4b53d6ee03b3559c9f19196dc757e453edb3925545e1f7a3b67e9c28f424"
+            },
+            {
+              "alias": "C",
+              "text_sha256": "0a7cbc323fa8aebd8dac5f01e5c59745f4d2929f5a651b71969afa9beedd68fb"
+            }
+          ]
+        },
+        {
+          "record_id": "repo.qa.e6609c2e6d34f73165d8.hi",
+          "language": "hi",
+          "presentation": [
+            {
+              "alias": "A",
+              "text_sha256": "6d529a3eb0d22110fd7b6bc00c86fbdeebc67b7ee9601d08cee4e3bfb03014a7"
+            },
+            {
+              "alias": "B",
+              "text_sha256": "43e61289906290de08037311d88df735515ddd393bb550db052c3b42a47505d8"
+            },
+            {
+              "alias": "C",
+              "text_sha256": "e85d4a1b219a1e0f09a5dc1a918c37c0c6626e30accdf3c01101c1606f8709e2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slot": "D4",
+      "question_id": "repo.qa.356938b8cce294bc82a8",
+      "task_type": "architecture_design",
+      "records": [
+        {
+          "record_id": "repo.qa.356938b8cce294bc82a8.zh-cn",
+          "language": "zh-CN",
+          "presentation": [
+            {
+              "alias": "A",
+              "text_sha256": "b9a07a19f8f6bb58fe21b11d40ea7ba40f0e40914b48545ef812f830536ccbbd"
+            },
+            {
+              "alias": "B",
+              "text_sha256": "5fa6e1ed7a51f316001a021f16dc1f16993310ae483359b2c5d5386643979d2e"
+            },
+            {
+              "alias": "C",
+              "text_sha256": "369bbf72a3786c9889342abdca66f6bef9606068c418e2b06eb760755f687fc6"
+            }
+          ]
+        },
+        {
+          "record_id": "repo.qa.356938b8cce294bc82a8.en",
+          "language": "en",
+          "presentation": [
+            {
+              "alias": "A",
+              "text_sha256": "b731561c3c2eef79a7a750fb88b1c121fc0876cc34958778a9f3ead5b6d876fe"
+            },
+            {
+              "alias": "B",
+              "text_sha256": "a52f27e8c99a3d65d13f20327a1f7924ecc256732e1f3ffc9b46f0f0d033a62a"
+            },
+            {
+              "alias": "C",
+              "text_sha256": "c11a49e416ea65eca9ba2afc7a17977bc15a28f6b2d3c9260875556532eea62c"
+            }
+          ]
+        },
+        {
+          "record_id": "repo.qa.356938b8cce294bc82a8.hi",
+          "language": "hi",
+          "presentation": [
+            {
+              "alias": "A",
+              "text_sha256": "09f538523d1803f6d753068e6a6211945be37d1848e46638cdd0a590938356ab"
+            },
+            {
+              "alias": "B",
+              "text_sha256": "6aa07f84c5e101280abf9f7ef395bfd9a548de1a633a2ea23b14ccbe05745ef5"
+            },
+            {
+              "alias": "C",
+              "text_sha256": "fb0acd2856f1c95ba595512cf1eb5e2a3e7b21e05c5a58e06362b4ce7a86181e"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slot": "D5",
+      "question_id": "repo.qa.5840a6888fbe82d3c227",
+      "task_type": "architecture_design",
+      "records": [
+        {
+          "record_id": "repo.qa.5840a6888fbe82d3c227.zh-cn",
+          "language": "zh-CN",
+          "presentation": [
+            {
+              "alias": "A",
+              "text_sha256": "2bbbf3c6104a9bc95e4835438d68aaa0ae329f62117eb9b415a77986cadfb15a"
+            },
+            {
+              "alias": "B",
+              "text_sha256": "155f34b38af1c475d1607585025583aa131334476f5f969aa9c30d2b9e798168"
+            },
+            {
+              "alias": "C",
+              "text_sha256": "416e7c7c05d7e995f9306815432fa56f21628a085175bbf4a12e70bda2865fe0"
+            }
+          ]
+        },
+        {
+          "record_id": "repo.qa.5840a6888fbe82d3c227.en",
+          "language": "en",
+          "presentation": [
+            {
+              "alias": "A",
+              "text_sha256": "d44da4ae9882b5a5bc9cb6852e45b9d1b8adb3b9e217c5679b5b4288c9016910"
+            },
+            {
+              "alias": "B",
+              "text_sha256": "4e93d1c6e8409a2e729fa1cbab73e75e12d859d76bfb86ccdaedaa2734697e5a"
+            },
+            {
+              "alias": "C",
+              "text_sha256": "59f1e3d29580b2cd28654959fb6c86f0eae65bea84c9c4591606c5bc396739a9"
+            }
+          ]
+        },
+        {
+          "record_id": "repo.qa.5840a6888fbe82d3c227.hi",
+          "language": "hi",
+          "presentation": [
+            {
+              "alias": "A",
+              "text_sha256": "456e13dd396558f3b1ae480af6b943e974dc3040f2021d7c7f40b2fe5d4793b4"
+            },
+            {
+              "alias": "B",
+              "text_sha256": "5951be11685799ba6f244ca4d4f56e386ebcc2fd129696e233ed744183b7bf3b"
+            },
+            {
+              "alias": "C",
+              "text_sha256": "368380e9c9280820ddbe63e9b64beebff2cb1535bafefb6b5ef8e030a6067808"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slot": "D6",
+      "question_id": "repo.qa.a733a0e0bba432581097",
+      "task_type": "architecture_design",
+      "records": [
+        {
+          "record_id": "repo.qa.a733a0e0bba432581097.zh-cn",
+          "language": "zh-CN",
+          "presentation": [
+            {
+              "alias": "A",
+              "text_sha256": "7d33e0f859506c71538845328f836e4962d1d9ce8c502785a2824fe8ba22abb0"
+            },
+            {
+              "alias": "B",
+              "text_sha256": "5b01c17069b7c7ac652624613f87d7498c34318e1b84266fd6f00152ce45b754"
+            },
+            {
+              "alias": "C",
+              "text_sha256": "dc62038206e336ba7f24d374d97c1bb1b6df1378e5980837a6220a6e45443bae"
+            }
+          ]
+        },
+        {
+          "record_id": "repo.qa.a733a0e0bba432581097.en",
+          "language": "en",
+          "presentation": [
+            {
+              "alias": "A",
+              "text_sha256": "94166b123c1dc72a9fe6ae117f20290b8e437185e15f49e86e131ef54476cbf7"
+            },
+            {
+              "alias": "B",
+              "text_sha256": "4798f8f4057520952b7919e1c34c162da0e41d336d6ab8ac8a01e3b2340721a2"
+            },
+            {
+              "alias": "C",
+              "text_sha256": "c666d712d3ae844289f4ac7cf21cb322a0fb858e264865ef00e76b8d210cc84f"
+            }
+          ]
+        },
+        {
+          "record_id": "repo.qa.a733a0e0bba432581097.hi",
+          "language": "hi",
+          "presentation": [
+            {
+              "alias": "A",
+              "text_sha256": "226c48fd7d52bec3206783a323fcffa612b7b5a97c96017a2d8774cca6fd3bd6"
+            },
+            {
+              "alias": "B",
+              "text_sha256": "1b8353e3822ab406023759ce96b15b0531cc8feccc55338fa45cc2578775e72d"
+            },
+            {
+              "alias": "C",
+              "text_sha256": "6190c28590fdc52743423ec9b11b85befc89e5b4a12eb299eb09d93bb7e0e5fb"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "blind_score_lock": {
+    "file": "quality-blind-scores.lock.jsonl",
+    "sha256": "20d2987cb15a84469060a1f14f22915b910405d318c3c479c372081ae98ede66",
+    "locked_answers": 108,
+    "key_opened_after_lock_verification": true
+  },
+  "reveal_key": {
+    "repo.qa.350f564639a6369d21a3.zh-cn": {
+      "A": "lora",
+      "B": "astra",
+      "C": "base"
+    },
+    "repo.qa.350f564639a6369d21a3.en": {
+      "A": "astra",
+      "B": "base",
+      "C": "lora"
+    },
+    "repo.qa.350f564639a6369d21a3.hi": {
+      "A": "astra",
+      "B": "base",
+      "C": "lora"
+    },
+    "repo.qa.d8e95a334b836d297fbb.zh-cn": {
+      "A": "lora",
+      "B": "astra",
+      "C": "base"
+    },
+    "repo.qa.d8e95a334b836d297fbb.en": {
+      "A": "base",
+      "B": "astra",
+      "C": "lora"
+    },
+    "repo.qa.d8e95a334b836d297fbb.hi": {
+      "A": "astra",
+      "B": "lora",
+      "C": "base"
+    },
+    "repo.qa.7ab025bbe1a39b3bc097.zh-cn": {
+      "A": "astra",
+      "B": "base",
+      "C": "lora"
+    },
+    "repo.qa.7ab025bbe1a39b3bc097.en": {
+      "A": "astra",
+      "B": "base",
+      "C": "lora"
+    },
+    "repo.qa.7ab025bbe1a39b3bc097.hi": {
+      "A": "base",
+      "B": "lora",
+      "C": "astra"
+    },
+    "repo.qa.00380e59616928ff2b3e.zh-cn": {
+      "A": "lora",
+      "B": "base",
+      "C": "astra"
+    },
+    "repo.qa.00380e59616928ff2b3e.en": {
+      "A": "base",
+      "B": "lora",
+      "C": "astra"
+    },
+    "repo.qa.00380e59616928ff2b3e.hi": {
+      "A": "astra",
+      "B": "lora",
+      "C": "base"
+    },
+    "repo.qa.2fe517730646721589c6.zh-cn": {
+      "A": "astra",
+      "B": "base",
+      "C": "lora"
+    },
+    "repo.qa.2fe517730646721589c6.en": {
+      "A": "astra",
+      "B": "lora",
+      "C": "base"
+    },
+    "repo.qa.2fe517730646721589c6.hi": {
+      "A": "base",
+      "B": "lora",
+      "C": "astra"
+    },
+    "repo.qa.abd0279bf397f1f02f36.zh-cn": {
+      "A": "base",
+      "B": "astra",
+      "C": "lora"
+    },
+    "repo.qa.abd0279bf397f1f02f36.en": {
+      "A": "astra",
+      "B": "base",
+      "C": "lora"
+    },
+    "repo.qa.abd0279bf397f1f02f36.hi": {
+      "A": "lora",
+      "B": "base",
+      "C": "astra"
+    },
+    "repo.qa.5ac9f1b032f3ef3cf980.zh-cn": {
+      "A": "base",
+      "B": "lora",
+      "C": "astra"
+    },
+    "repo.qa.5ac9f1b032f3ef3cf980.en": {
+      "A": "base",
+      "B": "astra",
+      "C": "lora"
+    },
+    "repo.qa.5ac9f1b032f3ef3cf980.hi": {
+      "A": "astra",
+      "B": "base",
+      "C": "lora"
+    },
+    "repo.qa.c3a905bb28185391a9fb.zh-cn": {
+      "A": "lora",
+      "B": "base",
+      "C": "astra"
+    },
+    "repo.qa.c3a905bb28185391a9fb.en": {
+      "A": "base",
+      "B": "astra",
+      "C": "lora"
+    },
+    "repo.qa.c3a905bb28185391a9fb.hi": {
+      "A": "lora",
+      "B": "astra",
+      "C": "base"
+    },
+    "repo.qa.e6609c2e6d34f73165d8.zh-cn": {
+      "A": "astra",
+      "B": "lora",
+      "C": "base"
+    },
+    "repo.qa.e6609c2e6d34f73165d8.en": {
+      "A": "astra",
+      "B": "base",
+      "C": "lora"
+    },
+    "repo.qa.e6609c2e6d34f73165d8.hi": {
+      "A": "base",
+      "B": "lora",
+      "C": "astra"
+    },
+    "repo.qa.356938b8cce294bc82a8.zh-cn": {
+      "A": "astra",
+      "B": "lora",
+      "C": "base"
+    },
+    "repo.qa.356938b8cce294bc82a8.en": {
+      "A": "base",
+      "B": "astra",
+      "C": "lora"
+    },
+    "repo.qa.356938b8cce294bc82a8.hi": {
+      "A": "base",
+      "B": "lora",
+      "C": "astra"
+    },
+    "repo.qa.5840a6888fbe82d3c227.zh-cn": {
+      "A": "lora",
+      "B": "base",
+      "C": "astra"
+    },
+    "repo.qa.5840a6888fbe82d3c227.en": {
+      "A": "lora",
+      "B": "astra",
+      "C": "base"
+    },
+    "repo.qa.5840a6888fbe82d3c227.hi": {
+      "A": "lora",
+      "B": "astra",
+      "C": "base"
+    },
+    "repo.qa.a733a0e0bba432581097.zh-cn": {
+      "A": "astra",
+      "B": "base",
+      "C": "lora"
+    },
+    "repo.qa.a733a0e0bba432581097.en": {
+      "A": "astra",
+      "B": "lora",
+      "C": "base"
+    },
+    "repo.qa.a733a0e0bba432581097.hi": {
+      "A": "base",
+      "B": "astra",
+      "C": "lora"
+    }
+  },
+  "revealed_scores_file": "quality-scores.jsonl"
+}

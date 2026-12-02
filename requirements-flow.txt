@@ -1,0 +1,4 @@
+# Review and data pipeline environment, Python 3.14.
+jsonschema==4.26.0
+tree-sitter==0.27.0
+tree-sitter-java==0.23.5

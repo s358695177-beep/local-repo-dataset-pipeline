@@ -1,0 +1,86 @@
+{
+  "method": "astra",
+  "status": "succeeded",
+  "stage": "complete",
+  "stages": {
+    "load_and_verify_adapter": {
+      "seconds": 2.6976,
+      "peak_allocated_mib": 2952.715,
+      "peak_reserved_mib": 3002.0
+    }
+  },
+  "command": "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\.train-venv\\Scripts\\python.exe -B -u finetuning/diagnose_astra_length.py --run-dir outputs/20261202-200009-889082",
+  "attempts": [
+    {
+      "command": "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\.train-venv\\Scripts\\python.exe -B -u finetuning/diagnose_astra_length.py --run-dir outputs/20261202-200009-889082",
+      "status": "succeeded",
+      "stage": "complete",
+      "wall_seconds": 283.2884
+    }
+  ],
+  "batch_adjustments": [],
+  "results_path": "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\outputs\\20261202-200009-889082\\finetuning\\astra-length-diagnostic\\length-diagnostic.jsonl",
+  "baseline_decode": {
+    "max_new_tokens": 768,
+    "do_sample": false,
+    "num_beams": 1,
+    "use_cache": true,
+    "eos_token_ids": [
+      151643,
+      151645
+    ],
+    "pad_token_id": 151643,
+    "padding_side": "left",
+    "batch_size": 8
+  },
+  "diagnostic_generation": {
+    "max_new_tokens": 2304,
+    "do_sample": false,
+    "num_beams": 1,
+    "use_cache": true
+  },
+  "source_sha256": {
+    "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\outputs\\20261202-200009-889082\\finetuning\\run-report.json": "05af1538b120ea9694ad5035bcc12a90d3f2350c34f766f564835864694dbf6b",
+    "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\outputs\\20261202-200009-889082\\dataset\\test.jsonl": "2a19f5b72d4222df627e9deebd9a9f8108152947deab4f80fa5ee47e9849ceb4",
+    "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\outputs\\20261202-200009-889082\\finetuning\\astra-test-answers.jsonl": "8d02e9eb68cf891432397052dc8f1c6c172de975643cbd95aec0f146b336a14b",
+    "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\outputs\\20261202-200009-889082\\finetuning\\scoring-rubric.json": "697e27819bae51df69fddf27b12071a0f6a0536d15c7cb89126f7476ecb7278e",
+    "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\outputs\\20261202-200009-889082\\finetuning\\astra-converted-adapter\\adapter_config.json": "be1307e3e7c79eddc9612014cb30628a2633002d3efee91356654a008bedf700",
+    "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\outputs\\20261202-200009-889082\\finetuning\\astra-converted-adapter\\adapter_model.safetensors": "943ceddea600856367df2cc3ae6ef3ebe936d59a9934aa69fa3af560e65ffe83"
+  },
+  "target_record_ids": [
+    "repo.qa.52c6521c6a8a5c9e32a7.hi",
+    "repo.qa.5840a6888fbe82d3c227.hi",
+    "repo.qa.e6609c2e6d34f73165d8.hi",
+    "repo.qa.96ed31c22108f9151ffc.hi",
+    "repo.qa.5ac9f1b032f3ef3cf980.hi",
+    "repo.qa.85b0754f79559b4e472c.hi",
+    "repo.qa.356938b8cce294bc82a8.hi",
+    "repo.qa.a733a0e0bba432581097.hi",
+    "repo.qa.c3a905bb28185391a9fb.hi",
+    "repo.qa.946e33f1ba346e3f004e.hi"
+  ],
+  "adapter_path": "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\outputs\\20261202-200009-889082\\finetuning\\astra-converted-adapter",
+  "base_checkpoint": "D:\\Helltravel\\HSBCDREAM\\models\\Qwen2.5-1.5B-Instruct",
+  "batch_policy": "Reuse the original test batches, original left padding and row positions. Non-target rows emit EOS at the first step. No non-target continuation is scored or written.",
+  "gpu": "NVIDIA GeForce RTX 4070 Laptop GPU",
+  "verified_adapter_tensors": 112,
+  "completed_records": 10,
+  "baseline_inputs_unchanged": true,
+  "end_reasons_by_version": {
+    "768": {
+      "token_limit": 9,
+      "eos": 1
+    },
+    "1536": {
+      "eos": 9,
+      "token_limit": 1
+    },
+    "2304": {
+      "eos": 9,
+      "token_limit": 1
+    }
+  },
+  "baseline_prefix_mismatch_ids": [],
+  "baseline_comparison_basis": "exact decoded text with skip_special_tokens=True and strip(); original IDs were not saved",
+  "wall_seconds": 283.2884
+}

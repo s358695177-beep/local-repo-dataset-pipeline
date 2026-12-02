@@ -1,0 +1,331 @@
+{
+  "command": "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\.train-venv\\Scripts\\python.exe -B -u finetuning/smoke_test.py --model-dir D:/Helltravel/HSBCDREAM/models/Qwen2.5-1.5B-Instruct --train-file outputs/20261202-200009-889082/dataset/train.jsonl --output-dir outputs/20261202-200009-889082/finetuning-smoke",
+  "status": "succeeded",
+  "stage": "complete",
+  "model_dir": "D:\\Helltravel\\HSBCDREAM\\models\\Qwen2.5-1.5B-Instruct",
+  "train_file": "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\outputs\\20261202-200009-889082\\dataset\\train.jsonl",
+  "versions": {
+    "python": "3.12.10",
+    "torch_cuda_runtime": "12.8",
+    "torch": "2.9.1+cu128",
+    "transformers": "5.17.0",
+    "peft": "0.22.0",
+    "accelerate": "1.16.0",
+    "safetensors": "0.8.0",
+    "tokenizers": "0.23.3"
+  },
+  "cuda_available": true,
+  "config": {
+    "seed": 20261202,
+    "batch_size": 1,
+    "max_seq_length": 1024,
+    "rank": 4,
+    "lora_alpha": 8,
+    "target_modules": [
+      "q_proj",
+      "v_proj"
+    ],
+    "model_dtype": "bfloat16",
+    "optimizer": "AdamW",
+    "learning_rate": 0.0002,
+    "weight_decay": 0.0,
+    "gradient_checkpointing": "non-reentrant",
+    "generation_parameters": {
+      "max_new_tokens": 96,
+      "do_sample": false,
+      "use_cache": true
+    },
+    "label_mask": "Only the assistant reference content is supervised. Prompt and template separator tokens use -100."
+  },
+  "memory_metrics": "PyTorch CUDA max_memory_allocated and max_memory_reserved in MiB, reset per stage. Peaks include resident tensors.",
+  "methods": {
+    "lora": {
+      "method": "lora",
+      "stages": {
+        "load_base_for_training": {
+          "seconds": 4.5691,
+          "peak_allocated_mib": 2944.402,
+          "peak_reserved_mib": 3002.0
+        },
+        "inject_adapter": {
+          "seconds": 0.0929,
+          "peak_allocated_mib": 2946.49,
+          "peak_reserved_mib": 3002.0
+        },
+        "forward": {
+          "seconds": 0.5205,
+          "peak_allocated_mib": 3832.098,
+          "peak_reserved_mib": 3904.0
+        },
+        "backward": {
+          "seconds": 0.269,
+          "peak_allocated_mib": 3995.826,
+          "peak_reserved_mib": 4234.0
+        },
+        "optimizer_step": {
+          "seconds": 0.039,
+          "peak_allocated_mib": 2974.377,
+          "peak_reserved_mib": 4234.0
+        },
+        "save_adapter": {
+          "seconds": 0.0986,
+          "peak_allocated_mib": 2966.809,
+          "peak_reserved_mib": 4234.0
+        },
+        "release_trained_model": {
+          "seconds": 0.1295,
+          "peak_allocated_mib": 2966.809,
+          "peak_reserved_mib": 4234.0
+        },
+        "reload_original_and_adapter": {
+          "seconds": 3.1247,
+          "peak_allocated_mib": 2966.809,
+          "peak_reserved_mib": 3024.0
+        },
+        "generate": {
+          "seconds": 5.8885,
+          "peak_allocated_mib": 2998.14,
+          "peak_reserved_mib": 3032.0
+        }
+      },
+      "status": "succeeded",
+      "stage": "complete",
+      "loss": 1.4532827138900757,
+      "update": {
+        "optimizer_steps": 1,
+        "changed_tensors": 56,
+        "trainable_tensors": 112,
+        "trainable_parameters": 544768,
+        "parameter_dtypes": [
+          "torch.float32"
+        ],
+        "max_abs_delta": 0.00019999993673991412
+      },
+      "adapter_path": "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\outputs\\20261202-200009-889082\\finetuning-smoke\\lora-adapter",
+      "exported_rank": 4,
+      "allocated_after_training_release_mib": 18.25,
+      "reload": {
+        "checkpoint": "D:\\Helltravel\\HSBCDREAM\\models\\Qwen2.5-1.5B-Instruct",
+        "verified_adapter_tensors": 112,
+        "active_adapters": [
+          "default"
+        ]
+      },
+      "generation": {
+        "path": "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\outputs\\20261202-200009-889082\\finetuning-smoke\\lora-generation.json",
+        "generated_tokens": 96,
+        "answer": "Based on the provided evidence:\n\n1. **Dependency Call**: The method that handles this operation is `catalog.getAvailableBasePlanListings()`.\n2. **Inputs**:\n   - `accountId`: This parameter is used in the query part of the URL (as indicated by the `@QueryParam` annotation). It's likely passed from the caller's request.\n   - `tenantContext`: This seems to be an implicit context or environment variable that is not explicitly mentioned but inferred from"
+      },
+      "total_seconds": 14.9679,
+      "peak_allocated_mib": 3995.826,
+      "peak_reserved_mib": 4234.0
+    },
+    "astra": {
+      "method": "astra",
+      "stages": {
+        "load_base_for_training": {
+          "seconds": 3.8654,
+          "peak_allocated_mib": 2962.652,
+          "peak_reserved_mib": 3024.0
+        },
+        "astra_calibration": {
+          "seconds": 2.6768,
+          "peak_allocated_mib": 3373.186,
+          "peak_reserved_mib": 3548.0
+        },
+        "inject_adapter": {
+          "seconds": 0.091,
+          "peak_allocated_mib": 2995.252,
+          "peak_reserved_mib": 3548.0
+        },
+        "save_initial_astra": {
+          "seconds": 0.0789,
+          "peak_allocated_mib": 2964.73,
+          "peak_reserved_mib": 3548.0
+        },
+        "forward": {
+          "seconds": 0.1001,
+          "peak_allocated_mib": 3842.16,
+          "peak_reserved_mib": 4374.0
+        },
+        "backward": {
+          "seconds": 0.2059,
+          "peak_allocated_mib": 4005.888,
+          "peak_reserved_mib": 4704.0
+        },
+        "optimizer_step": {
+          "seconds": 0.0171,
+          "peak_allocated_mib": 2974.377,
+          "peak_reserved_mib": 4704.0
+        },
+        "save_adapter": {
+          "seconds": 0.216,
+          "peak_allocated_mib": 2973.047,
+          "peak_reserved_mib": 4704.0
+        },
+        "release_trained_model": {
+          "seconds": 0.0932,
+          "peak_allocated_mib": 2966.809,
+          "peak_reserved_mib": 4704.0
+        },
+        "reload_original_and_adapter": {
+          "seconds": 2.67,
+          "peak_allocated_mib": 2970.965,
+          "peak_reserved_mib": 3024.0
+        },
+        "generate": {
+          "seconds": 4.2158,
+          "peak_allocated_mib": 3000.218,
+          "peak_reserved_mib": 3032.0
+        }
+      },
+      "status": "succeeded",
+      "stage": "complete",
+      "calibration": {
+        "examples": [
+          {
+            "record_id": "repo.qa.da4b156f3fbba20b664b.hi",
+            "question_id": "repo.qa.da4b156f3fbba20b664b",
+            "task_type": "business_qa",
+            "language": "hi",
+            "prompt_tokens": 452,
+            "sequence_tokens": 993,
+            "supervised_tokens": 539
+          },
+          {
+            "record_id": "repo.qa.478ca0b6c8417d5ea3b5.zh-cn",
+            "question_id": "repo.qa.478ca0b6c8417d5ea3b5",
+            "task_type": "business_qa",
+            "language": "zh-CN",
+            "prompt_tokens": 428,
+            "sequence_tokens": 711,
+            "supervised_tokens": 281
+          },
+          {
+            "record_id": "repo.qa.883c1f2d79757b092347.zh-cn",
+            "question_id": "repo.qa.883c1f2d79757b092347",
+            "task_type": "architecture_design",
+            "language": "zh-CN",
+            "prompt_tokens": 365,
+            "sequence_tokens": 982,
+            "supervised_tokens": 615
+          },
+          {
+            "record_id": "repo.qa.64566462432b24ef2697.en",
+            "question_id": "repo.qa.64566462432b24ef2697",
+            "task_type": "architecture_design",
+            "language": "en",
+            "prompt_tokens": 240,
+            "sequence_tokens": 647,
+            "supervised_tokens": 405
+          },
+          {
+            "record_id": "repo.qa.cf4f0bef68fda6f2e72d.zh-cn",
+            "question_id": "repo.qa.cf4f0bef68fda6f2e72d",
+            "task_type": "business_qa",
+            "language": "zh-CN",
+            "prompt_tokens": 365,
+            "sequence_tokens": 674,
+            "supervised_tokens": 307
+          },
+          {
+            "record_id": "repo.qa.de71401386eb2a4401c8.zh-cn",
+            "question_id": "repo.qa.de71401386eb2a4401c8",
+            "task_type": "business_qa",
+            "language": "zh-CN",
+            "prompt_tokens": 362,
+            "sequence_tokens": 734,
+            "supervised_tokens": 370
+          },
+          {
+            "record_id": "repo.qa.44b7c0171fdfbfa1de93.hi",
+            "question_id": "repo.qa.44b7c0171fdfbfa1de93",
+            "task_type": "business_qa",
+            "language": "hi",
+            "prompt_tokens": 445,
+            "sequence_tokens": 1023,
+            "supervised_tokens": 576
+          },
+          {
+            "record_id": "repo.qa.5ff613bda99bd1b926e8.en",
+            "question_id": "repo.qa.5ff613bda99bd1b926e8",
+            "task_type": "business_qa",
+            "language": "en",
+            "prompt_tokens": 442,
+            "sequence_tokens": 747,
+            "supervised_tokens": 303
+          }
+        ],
+        "covariance_dtype": "float32"
+      },
+      "initial_adapter_path": "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\outputs\\20261202-200009-889082\\finetuning-smoke\\astra-initial-adapter",
+      "initial_adapter_sha256": "a7759a3ac4e9e4cd4da75b5566f866a2ab86ecc8c5e4b66555b288685f0e6881",
+      "loss": 1.4580800533294678,
+      "update": {
+        "optimizer_steps": 1,
+        "changed_tensors": 112,
+        "trainable_tensors": 112,
+        "trainable_parameters": 544768,
+        "parameter_dtypes": [
+          "torch.float32"
+        ],
+        "max_abs_delta": 0.00020003318786621094
+      },
+      "path_initial_model_for_weight_conversion": "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\outputs\\20261202-200009-889082\\finetuning-smoke\\astra-initial-adapter",
+      "adapter_path": "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\outputs\\20261202-200009-889082\\finetuning-smoke\\astra-converted-adapter",
+      "exported_rank": 8,
+      "allocated_after_training_release_mib": 18.25,
+      "reload": {
+        "checkpoint": "D:\\Helltravel\\HSBCDREAM\\models\\Qwen2.5-1.5B-Instruct",
+        "verified_adapter_tensors": 112,
+        "active_adapters": [
+          "default"
+        ]
+      },
+      "generation": {
+        "path": "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\outputs\\20261202-200009-889082\\finetuning-smoke\\astra-generation.json",
+        "generated_tokens": 96,
+        "answer": "Based on the evidence provided:\n\n1. **Dependency Call**: The method that handles the operation is `catalog.getAvailableBasePlanListings()`.\n2. **Inputs**:\n   - `accountId`: This parameter is used in the `getAvailableBasePlans` method.\n   - `catalogName`: This parameter is also used in the `getAvailableBasePlanListings` method.\n\nThe `CatalogResource.getAvailableBasePlans` method calls `catalog.getAvailableBasePlanListings"
+      },
+      "total_seconds": 14.329,
+      "peak_allocated_mib": 4005.888,
+      "peak_reserved_mib": 4704.0
+    }
+  },
+  "environment_setup": {
+    "python": "3.12",
+    "environment": ".train-venv",
+    "torch_wheel": "torch-2.9.1+cu128-cp312-cp312-win_amd64.whl",
+    "official_sha256": "3a01f0b64c10a82d444d9fd06b3e8c567b1158b76b2764b8f51bfd8f535064b0",
+    "initial_install_error": "WinError 10013 on connections to the PyTorch index in the restricted environment",
+    "recovery": "Network-approved official 206 range download after the conventional transfer stalled and larger ranges returned short bodies.",
+    "nvidia_driver": "591.74",
+    "commands": [
+      "py -3.12 -m venv .train-venv",
+      ".\\.train-venv\\Scripts\\python.exe -m pip --isolated --disable-pip-version-check --no-cache-dir install torch==2.9.1 --index-url https://download.pytorch.org/whl/cu128",
+      ".\\.train-venv\\Scripts\\python.exe -B -u .train-venv/download_cuda_wheel.py",
+      ".\\.train-venv\\Scripts\\python.exe -m pip --isolated --disable-pip-version-check --no-cache-dir install .train-venv/wheel-download/torch-2.9.1+cu128-cp312-cp312-win_amd64.whl transformers==5.17.0 peft==0.22.0 --index-url https://pypi.org/simple"
+    ]
+  },
+  "gpu": {
+    "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+    "memory_mib": 8187.5,
+    "compute_capability": [
+      8,
+      9
+    ]
+  },
+  "training_example": {
+    "record_id": "repo.qa.ec0264a61a85a959b184.en",
+    "question_id": "repo.qa.ec0264a61a85a959b184",
+    "task_type": "business_qa",
+    "language": "en",
+    "prompt_tokens": 330,
+    "sequence_tokens": 568,
+    "supervised_tokens": 236
+  },
+  "train_sha256": "21f266e7f65cb67c1b3d745c0f4a771d5b921659a05921f710710b4e03183fde",
+  "train_records": 384,
+  "preparation_seconds": 0.4641,
+  "total_seconds": 29.9392
+}

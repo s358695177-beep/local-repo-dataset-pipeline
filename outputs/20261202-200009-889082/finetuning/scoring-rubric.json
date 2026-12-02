@@ -1,0 +1,24 @@
+{
+  "automatic_status": "complete for generated rows",
+  "automatic_scope": [
+    "Batched greedy generation, EOS and 768-token cap accounting.",
+    "Whole-output JSON object recognition (plain or one markdown JSON fence); populated fields only.",
+    "Case-sensitive exact code literals or HTTP status phrases from business answers and design current facts; whitespace normalized. A lexical match can occur without the finding being correct.",
+    "Evidence IDs must appear in structured evidence_ids arrays and refer to IDs in the prompt. Explicit basename:line citations match only lines in the supplied excerpts.",
+    "A structured design acceptance case has both nonempty scenario and expected fields. Feasibility remains for human review."
+  ],
+  "human_status": "pending",
+  "human_scale": {
+    "0": "错误、缺失或与源码冲突",
+    "1": "部分正确，关键条件或依据有遗漏",
+    "2": "正确且覆盖关键条件",
+    "blank": "未评分或不适用，以 applicable_human_scores 为准"
+  },
+  "human_dimensions": {
+    "key_conclusion": "业务题，核对真实操作、输入、分支与结果。",
+    "source_grounding": "业务题，按证据核对调用、路径、行号和结论，区分推测。",
+    "current_vs_proposed": "设计题，核查源码现状，区分现有行为与新增行为。",
+    "tradeoff_quality": "设计题，核查方案能否实现，是否说明代价、约束和改动落点。",
+    "testable_acceptance": "设计题，核查每项验收的触发条件和可观察结果。"
+  }
+}

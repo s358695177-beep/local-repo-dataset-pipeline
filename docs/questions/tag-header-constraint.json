@@ -1,0 +1,3 @@
+{
+  "question": "How should we add an opt-in header X-Tag-Definition-Name when reading a single tag definition by its ID? With `includeNameHeader=true`, the header `X-Tag-Definition-Name` must contain its existing name. Keep the existing JSON body, default behavior, and error responses."
+}

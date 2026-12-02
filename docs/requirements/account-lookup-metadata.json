@@ -1,0 +1,3 @@
+{
+  "requirement": "When fetching an account by ID, let callers opt in with `includeLookupMeta=true` to add `lookupMeta.matchState=FOUND` on successful lookup. Preserve the default response and existing errors."
+}
