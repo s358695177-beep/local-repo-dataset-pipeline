@@ -1,0 +1,341 @@
+{
+  "requested_revision": "6b2ad3e46f086bcafdb102314a605e837f582e1e",
+  "output": "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\outputs\\20261203-072710-575956",
+  "commit": "6b2ad3e46f086bcafdb102314a605e837f582e1e",
+  "repository": "https://github.com/spring-projects/spring-petclinic.git",
+  "source_scan": {
+    "scanned_files": 123,
+    "fragment_count": 339
+  },
+  "flow_discovery": {
+    "entries": {
+      "http": 17
+    },
+    "traced_states": 42
+  },
+  "generation": "deterministic_java_branches_graph_calls_and_workflow_requirements",
+  "acceptance": "pending_human_review",
+  "counts": {
+    "business_qa": {
+      "requested": 2,
+      "generated_candidates": 2,
+      "passed": 2,
+      "rejected": 0,
+      "shortfall": 0,
+      "independent_questions": 2,
+      "language_records": {
+        "zh-CN": 2,
+        "en": 2,
+        "hi": 2
+      },
+      "rejections": []
+    },
+    "architecture_design": {
+      "requested": 2,
+      "generated_candidates": 2,
+      "passed": 2,
+      "rejected": 0,
+      "shortfall": 0,
+      "independent_questions": 2,
+      "language_records": {
+        "zh-CN": 2,
+        "en": 2,
+        "hi": 2
+      },
+      "rejections": []
+    }
+  },
+  "selected": [
+    {
+      "question_id": "repo.qa.b59e0f6c99caccd946a5",
+      "group_id": "repo.group.f6fa9a7b8c3aa87a8e9c",
+      "task_type": "business_qa",
+      "record_ids": {
+        "zh-CN": "repo.qa.b59e0f6c99caccd946a5.zh-cn",
+        "en": "repo.qa.b59e0f6c99caccd946a5.en",
+        "hi": "repo.qa.b59e0f6c99caccd946a5.hi"
+      },
+      "entry": "OwnerController.showOwner",
+      "workflow": "OwnerController.showOwner",
+      "component": "OwnerController",
+      "primary_call": "findById",
+      "module": "src",
+      "entry_kind": "http",
+      "semantic_key": "org.springframework.samples.petclinic.owner.OwnerRepository.findById",
+      "rule": "workflow-call",
+      "evidence": [
+        {
+          "evidence": {
+            "evidence_id": "rule",
+            "file_path": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+            "start_line": 181,
+            "end_line": 181,
+            "code": "\t\tOptional<Owner> optionalOwner = this.owners.findById(ownerId);\n"
+          },
+          "fragment_ids": [
+            "06848ca365e7b2613cfc8370a8a7b8db681249eed4e7dee45f812e2003e14a11"
+          ],
+          "provenance": "fixed_commit_entry_branch",
+          "code_source": "source_index"
+        },
+        {
+          "evidence": {
+            "evidence_id": "entry",
+            "file_path": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+            "start_line": 179,
+            "end_line": 179,
+            "code": "\tpublic ModelAndView showOwner(@PathVariable(\"ownerId\") int ownerId) {\n"
+          },
+          "fragment_ids": [
+            "06848ca365e7b2613cfc8370a8a7b8db681249eed4e7dee45f812e2003e14a11"
+          ],
+          "provenance": "fixed_commit_entry_signature",
+          "code_source": "source_index"
+        }
+      ]
+    },
+    {
+      "question_id": "repo.qa.629e672dea13cc6e8e8e",
+      "group_id": "repo.group.1e379e1bd41744b8326d",
+      "task_type": "business_qa",
+      "record_ids": {
+        "zh-CN": "repo.qa.629e672dea13cc6e8e8e.zh-cn",
+        "en": "repo.qa.629e672dea13cc6e8e8e.en",
+        "hi": "repo.qa.629e672dea13cc6e8e8e.hi"
+      },
+      "entry": "PetController.processCreationForm",
+      "workflow": "PetController.processCreationForm",
+      "component": "PetController",
+      "primary_call": "saveAndFlush",
+      "module": "src",
+      "entry_kind": "http",
+      "semantic_key": "org.springframework.samples.petclinic.owner.OwnerRepository.saveAndFlush",
+      "rule": "workflow-call",
+      "evidence": [
+        {
+          "evidence": {
+            "evidence_id": "rule",
+            "file_path": "src/main/java/org/springframework/samples/petclinic/owner/PetController.java",
+            "start_line": 126,
+            "end_line": 126,
+            "code": "\t\t\tthis.owners.saveAndFlush(owner);\n"
+          },
+          "fragment_ids": [
+            "00f51d5bd429a76e97eb044d5e3054b4a1589d824d9408927ca8520ad0ba25bf"
+          ],
+          "provenance": "fixed_commit_entry_branch",
+          "code_source": "source_index"
+        },
+        {
+          "evidence": {
+            "evidence_id": "entry",
+            "file_path": "src/main/java/org/springframework/samples/petclinic/owner/PetController.java",
+            "start_line": 108,
+            "end_line": 108,
+            "code": "\tpublic String processCreationForm(Owner owner, @Valid Pet pet, BindingResult result,\n"
+          },
+          "fragment_ids": [
+            "92834a121f482f6637c3c92b8247f2c2c606bb4facda55a6fd6de4c60f90a41b"
+          ],
+          "provenance": "fixed_commit_entry_signature",
+          "code_source": "source_index"
+        }
+      ]
+    },
+    {
+      "question_id": "repo.qa.ae96314d17d6265c0850",
+      "group_id": "repo.group.f6fa9a7b8c3aa87a8e9c",
+      "task_type": "architecture_design",
+      "record_ids": {
+        "zh-CN": "repo.qa.ae96314d17d6265c0850.zh-cn",
+        "en": "repo.qa.ae96314d17d6265c0850.en",
+        "hi": "repo.qa.ae96314d17d6265c0850.hi"
+      },
+      "entry": "OwnerController.showOwner",
+      "workflow": "OwnerController.showOwner",
+      "component": "OwnerController",
+      "primary_call": "findById",
+      "module": "src",
+      "entry_kind": "http",
+      "semantic_key": "projection|org.springframework.samples.petclinic.owner.OwnerRepository.find|False",
+      "rule": "projection",
+      "design_rule_id": "design.bfa861e2ae0382ce461f",
+      "evidence": [
+        {
+          "evidence": {
+            "evidence_id": "rule",
+            "file_path": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+            "start_line": 181,
+            "end_line": 181,
+            "code": "\t\tOptional<Owner> optionalOwner = this.owners.findById(ownerId);\n"
+          },
+          "fragment_ids": [
+            "06848ca365e7b2613cfc8370a8a7b8db681249eed4e7dee45f812e2003e14a11"
+          ],
+          "provenance": "fixed_commit_entry_branch",
+          "code_source": "source_index"
+        },
+        {
+          "evidence": {
+            "evidence_id": "entry",
+            "file_path": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+            "start_line": 179,
+            "end_line": 179,
+            "code": "\tpublic ModelAndView showOwner(@PathVariable(\"ownerId\") int ownerId) {\n"
+          },
+          "fragment_ids": [
+            "06848ca365e7b2613cfc8370a8a7b8db681249eed4e7dee45f812e2003e14a11"
+          ],
+          "provenance": "fixed_commit_entry_signature",
+          "code_source": "source_index"
+        },
+        {
+          "evidence": {
+            "evidence_id": "lookup-flow",
+            "file_path": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+            "start_line": 181,
+            "end_line": 185,
+            "code": "\t\tOptional<Owner> optionalOwner = this.owners.findById(ownerId);\n\t\tOwner owner = optionalOwner.orElseThrow(() -> new IllegalArgumentException(\n\t\t\t\t\"Owner not found with id: \" + ownerId + \". Please ensure the ID is correct \"));\n\t\tmav.addObject(owner);\n\t\treturn mav;\n"
+          },
+          "fragment_ids": [
+            "06848ca365e7b2613cfc8370a8a7b8db681249eed4e7dee45f812e2003e14a11"
+          ],
+          "provenance": "fixed_commit_lookup_outcome",
+          "code_source": "source_index"
+        }
+      ]
+    },
+    {
+      "question_id": "repo.qa.90b514156b5878372c1c",
+      "group_id": "repo.group.495f85a63fa152204909",
+      "task_type": "architecture_design",
+      "record_ids": {
+        "zh-CN": "repo.qa.90b514156b5878372c1c.zh-cn",
+        "en": "repo.qa.90b514156b5878372c1c.en",
+        "hi": "repo.qa.90b514156b5878372c1c.hi"
+      },
+      "entry": "OwnerController.processCreationForm",
+      "workflow": "OwnerController.processCreationForm",
+      "component": "OwnerController",
+      "primary_call": "save",
+      "module": "src",
+      "entry_kind": "http",
+      "semantic_key": "retry|org.springframework.samples.petclinic.owner.OwnerRepository.save|False",
+      "rule": "retry",
+      "design_rule_id": "design.2c4fd7a1509ae8fb10ee",
+      "evidence": [
+        {
+          "evidence": {
+            "evidence_id": "rule",
+            "file_path": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+            "start_line": 84,
+            "end_line": 84,
+            "code": "\t\tthis.owners.save(owner);\n"
+          },
+          "fragment_ids": [
+            "e73bb314bc6ed2f665a53e17ca93b4b7b651297863cde5deea463bd5d96f5e6f"
+          ],
+          "provenance": "fixed_commit_entry_branch",
+          "code_source": "source_index"
+        },
+        {
+          "evidence": {
+            "evidence_id": "entry",
+            "file_path": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+            "start_line": 78,
+            "end_line": 78,
+            "code": "\tpublic String processCreationForm(@Valid Owner owner, BindingResult result, RedirectAttributes redirectAttributes) {\n"
+          },
+          "fragment_ids": [
+            "e73bb314bc6ed2f665a53e17ca93b4b7b651297863cde5deea463bd5d96f5e6f"
+          ],
+          "provenance": "fixed_commit_entry_signature",
+          "code_source": "source_index"
+        }
+      ]
+    }
+  ],
+  "model_called": false,
+  "totals": {
+    "independent_questions": 4,
+    "record_count": 12,
+    "language_records": {
+      "zh-CN": 4,
+      "en": 4,
+      "hi": 4
+    }
+  },
+  "verification": {
+    "schema_and_references": 12,
+    "fixed_commit_evidence_spans": 9,
+    "triplets": 4,
+    "design_rule_links": 2
+  },
+  "source_index_opened": true,
+  "scan_skips": {
+    "no_supported_business_branch": 17
+  },
+  "candidate_pool": {
+    "source_topics": 11,
+    "eligible_branches": 0,
+    "graph_call_sites": 11,
+    "normalized_workflows": 9,
+    "design_rules": 4,
+    "design_rules_without_evidence": [],
+    "design_non_primary_calls": 5,
+    "design_semantic_duplicates": 2
+  },
+  "design_rules_file": "design-rules.json",
+  "coverage": {
+    "business_qa": {
+      "module": {
+        "src": 2
+      },
+      "component": {
+        "OwnerController": 1,
+        "PetController": 1
+      },
+      "entry_kind": {
+        "http": 2
+      },
+      "rule": {
+        "workflow-call": 2
+      },
+      "evidence_module": {
+        "src": 2
+      }
+    },
+    "architecture_design": {
+      "module": {
+        "src": 2
+      },
+      "component": {
+        "OwnerController": 2
+      },
+      "entry_kind": {
+        "http": 2
+      },
+      "rule": {
+        "projection": 1,
+        "retry": 1
+      },
+      "evidence_module": {
+        "src": 2
+      }
+    }
+  },
+  "counting": "generated_candidates counts proposals submitted to deduplication and validation",
+  "status": "generated",
+  "dataset_split": {
+    "manifest": "dataset/split-manifest.json",
+    "seed": 20261202,
+    "train": {
+      "questions": 3,
+      "records": 9
+    },
+    "test": {
+      "questions": 1,
+      "records": 3
+    }
+  }
+}

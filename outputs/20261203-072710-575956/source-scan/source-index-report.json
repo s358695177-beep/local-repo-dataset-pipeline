@@ -1,0 +1,56 @@
+{
+  "repository": "https://github.com/spring-projects/spring-petclinic.git",
+  "commit": "6b2ad3e46f086bcafdb102314a605e837f582e1e",
+  "scope": "All nonempty regular UTF-8 text blobs in the commit tree, across all directories",
+  "window_lines": 120,
+  "overlap_lines": 20,
+  "tracked_entries": 134,
+  "scanned_files": 123,
+  "fragment_count": 339,
+  "skipped_files": [
+    {
+      "path": "gradle/wrapper/gradle-wrapper.jar",
+      "reason": "binary_control_bytes"
+    },
+    {
+      "path": "src/main/resources/static/resources/fonts/montserrat-webfont.eot",
+      "reason": "binary_control_bytes"
+    },
+    {
+      "path": "src/main/resources/static/resources/fonts/montserrat-webfont.ttf",
+      "reason": "binary_control_bytes"
+    },
+    {
+      "path": "src/main/resources/static/resources/fonts/montserrat-webfont.woff",
+      "reason": "binary_control_bytes"
+    },
+    {
+      "path": "src/main/resources/static/resources/fonts/varela_round-webfont.eot",
+      "reason": "binary_control_bytes"
+    },
+    {
+      "path": "src/main/resources/static/resources/fonts/varela_round-webfont.ttf",
+      "reason": "binary_control_bytes"
+    },
+    {
+      "path": "src/main/resources/static/resources/fonts/varela_round-webfont.woff",
+      "reason": "binary_control_bytes"
+    },
+    {
+      "path": "src/main/resources/static/resources/images/favicon.png",
+      "reason": "binary_control_bytes"
+    },
+    {
+      "path": "src/main/resources/static/resources/images/pets.png",
+      "reason": "binary_control_bytes"
+    },
+    {
+      "path": "src/main/resources/static/resources/images/spring-logo-dataflow-mobile.png",
+      "reason": "binary_control_bytes"
+    },
+    {
+      "path": "src/main/resources/static/resources/images/spring-logo-dataflow.png",
+      "reason": "binary_control_bytes"
+    }
+  ]
+}

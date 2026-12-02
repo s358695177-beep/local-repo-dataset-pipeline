@@ -12,8 +12,8 @@
 | 场景 2 自然语言需求和三语覆盖 | 已通过，本次复跑产物随附 | 简中、英文、印地语按原语言分别输出。目录同一分支由 Accept 协商改为查询参数开关后，方案以三语输出。[输入、方案与报告](requirement-validation.md#本次复跑-自然语言与三语覆盖) |
 | 外部需求定位范围 | 已通过，本次复跑产物随附 | 插件指纹与套餐封装各有原题和改写的两次结果，另有名称专用约束、发票干跑、标签响应头及歧义候选。[输入与验证记录](requirement-validation.md#本次复跑-外部需求定位范围) |
 | 三语证据、固定提交和分组划分 | 已通过 | 160 组同题三语，579 处源码证据通过 Git 原文复核；训练和测试的来源组、题目和记录标识互斥。[复验报告](../outputs/20261202-200009-889082/delivery-verification.json) · [划分清单](../outputs/20261202-200009-889082/dataset/split-manifest.json) |
-| 模块、入口及规则覆盖 | Kill Bill 已通过，Petclinic 历史输出未随附 | 覆盖数量和局限见下文。Spring Petclinic 独立实跑 2 道业务题和 2 道设计题。[Kill Bill 报告](../outputs/20261202-200009-889082/generation-report.json) · Petclinic 报告 `outputs/20261203-011926-123619/generation-report.json` |
-| 全批语义质量和设计可行性 | 待核实 | 已完成自动校验和本页两道题的源码核对。全部题目的语义、译文和拟议设计仍需逐条评审。 |
+| 模块、入口及规则覆盖 | 已通过，Petclinic 本次复跑产物随附 | Kill Bill 统计见下文。Spring Petclinic 对固定提交复跑 2 道业务题和 2 道设计题，12 条三语记录及 9 处源码证据通过核验。[Kill Bill 报告](../outputs/20261202-200009-889082/generation-report.json) · [Petclinic 生成报告](../outputs/20261203-072710-575956/generation-report.json) · [Petclinic 业务题](../outputs/20261203-072710-575956/business-qa.jsonl) · [Petclinic 设计题](../outputs/20261203-072710-575956/architecture-design.jsonl) |
+| 全批语义质量和设计可行性 | 已逐题静态评审，有待补项 | 覆盖 110 道业务题、50 道设计题及其 480 条三语记录。110 道核心调用有源码支撑，10 道题面动作或对象有偏差或歧义。设计 6 道静态合理，44 道需补契约、证据或验收细节。77 条拟议验收已审阅，实施后测试 0 条已执行。[逐题评审](semantic-review.md) |
 | 生成器回归 | 已通过 | 当前代码的 54 项 Python 测试通过。历史 `--auto-pilot 1 1` 生成两题六条记录，并正常划分。小批报告 `outputs/20261203-013636-138538/generation-report.json` |
 | 可选微调与同集评测 | 已通过 | 两组适配器权重哈希与报告相符。三组答案各 96 条，与原测试记录的 ID 和顺序一致。[微调运行报告](../outputs/20261202-200009-889082/finetuning/run-report.json) · [抽样盲评](../outputs/20261202-200009-889082/finetuning/quality-evaluation.md) |
 
@@ -81,7 +81,7 @@ $commit = '6b2ad3e46f086bcafdb102314a605e837f582e1e'
 .\.flow-venv\Scripts\python.exe -B src/generate_dataset.py --repo $repo --commit $commit --auto-pilot 2 2
 ```
 
-识别 17 个 HTTP 入口和 42 个跟踪状态。业务覆盖 `OwnerController.showOwner` 的读取和 `PetController.processCreationForm` 的写入。设计覆盖所有者查询投影和提交重试。共 12 条三语记录和 9 处 Git 证据，划分 9／3。这是源码生成和证据验证，未启动 Spring 应用或执行 Java 业务测试。生成报告 `outputs/20261203-011926-123619/generation-report.json` · 复验报告 `outputs/20261203-011926-123619/delivery-verification.json`
+原始批次 `outputs/20261203-011926-123619/` 未找到。**本次复跑**识别 17 个 HTTP 入口和 42 个跟踪状态。业务覆盖 `OwnerController.showOwner` 的读取和 `PetController.processCreationForm` 的写入。设计为 `OwnerController.showOwner` 的查询投影及 `OwnerController.processCreationForm` 的提交重试。共 12 条三语记录和 9 处 Git 证据，划分 9／3。这里验证的是源码生成和证据，Spring 应用与 Java 业务测试留作运行验证。[生成报告](../outputs/20261203-072710-575956/generation-report.json) · [业务 JSONL](../outputs/20261203-072710-575956/business-qa.jsonl) · [设计 JSONL](../outputs/20261203-072710-575956/architecture-design.jsonl) · [复验报告](../outputs/20261203-072710-575956/delivery-verification.json)
 
 ## 可选微调与评估
 

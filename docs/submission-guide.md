@@ -46,6 +46,10 @@ $flow = '.\.flow-venv\Scripts\python.exe'
 
 正式批次扫描 2,079 个文件、4,187 个源码片段。发现 285 个 HTTP 入口、42 个事件总线入口和 6 个通知队列入口，共跟踪 1,174 个状态。31 个业务分支和 415 个调用点进入候选，规范化为 209 个候选流程。报告中的 160 条设计候选规则和最终 50 道设计题各有自己的计数。两个题型分别覆盖 20 和 15 个组件，最终入选 HTTP 108／48 道，事件总线 2／2 道，通知队列 0 道。候选阶段用规范化业务操作去重，发布阶段用 `group_id` 保留跨题型的共同核心证据。训练与测试的 86／19 个来源组互斥。[覆盖与去重明细](../outputs/20261202-200009-889082/generation-report.json) · [划分明细](../outputs/20261202-200009-889082/dataset/split-manifest.json)
 
+跨仓验证用 Spring Petclinic 固定提交 `6b2ad3e46f086bcafdb102314a605e837f582e1e` 本次复跑。识别 17 个 Spring MVC HTTP 入口和 42 个跟踪状态，生成两道调用链业务题、一道查询投影设计、一道重试设计，12 条三语记录通过复验。[Petclinic 报告](../outputs/20261203-072710-575956/generation-report.json) · [业务 JSONL](../outputs/20261203-072710-575956/business-qa.jsonl) · [设计 JSONL](../outputs/20261203-072710-575956/architecture-design.jsonl) · [复验报告](../outputs/20261203-072710-575956/delivery-verification.json)
+
+正式 Kill Bill 批次另有 160 道逐题静态评审。可按 ID 查业务结论、分支、三语关键语义和设计落点、兼容性及验收缺口。设计的实施后测试与静态评审分别记录。[逐题语义与可行性评审](semantic-review.md)
+
 ## 业务样题
 
 **创建付款时，按交易类型调用哪一个支付操作？** 在 [业务 JSONL](../outputs/20261202-200009-889082/business-qa.jsonl) 查找 `question_id=repo.qa.509d700084a978c65b0b`，中文记录 ID 为 `repo.qa.509d700084a978c65b0b.zh-cn`。该题所在的[付款分派流程](#f001)同时说明了处理边界。

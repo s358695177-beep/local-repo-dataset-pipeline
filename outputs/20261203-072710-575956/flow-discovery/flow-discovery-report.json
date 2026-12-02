@@ -1,0 +1,37 @@
+{
+  "commit": "6b2ad3e46f086bcafdb102314a605e837f582e1e",
+  "repository": "https://github.com/spring-projects/spring-petclinic.git",
+  "runtime": {
+    "python": "3.14.2",
+    "tree-sitter": "0.27.0",
+    "tree-sitter-java": "0.23.5"
+  },
+  "java_files": 50,
+  "java_files_by_module": {
+    ".": 50
+  },
+  "missing_java_evidence": [],
+  "java_parse_errors": [],
+  "ambiguous_type_names": [],
+  "entries": {
+    "http": 17
+  },
+  "entries_by_source_set": {
+    "production": {
+      "http": 17
+    },
+    "test": {}
+  },
+  "traced_states": 42,
+  "resolved_calls": {
+    "declared_signature": 48,
+    "direct_signature": 7
+  },
+  "unresolved_calls": {
+    "dispatch_body_unconfirmed": 4,
+    "no_source_signature": 5,
+    "no_static_source_signature": 15,
+    "receiver_source_missing": 58,
+    "receiver_type_unknown": 6
+  }
+}

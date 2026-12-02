@@ -1,0 +1,179 @@
+{
+  "schema_version": 1,
+  "source": {
+    "repo_url": "https://github.com/spring-projects/spring-petclinic.git",
+    "commit_sha": "6b2ad3e46f086bcafdb102314a605e837f582e1e"
+  },
+  "rules": [
+    {
+      "rule_id": "design.bfa861e2ae0382ce461f",
+      "category": "projection",
+      "anchor": {
+        "method_id": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java:6217",
+        "entry": "OwnerController.showOwner",
+        "call": "findById",
+        "file_path": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+        "start_line": 181,
+        "end_line": 181,
+        "call_line": 181,
+        "call_column": 47
+      },
+      "scope_fields": [
+        "ownerId"
+      ],
+      "requirement": {
+        "zh-CN": "为 `OwnerController.showOwner` 设计以下改动。查询 `ownerId` 时支持 `includeLookupMeta=true`。查到数据时返回原数据和 `lookupMeta.matchState=FOUND`，保留现有错误响应。",
+        "en": "Design the following change for `OwnerController.showOwner`. Support `includeLookupMeta=true` when looking up `ownerId`. When found, return the original data and `lookupMeta.matchState=FOUND`. Preserve existing error responses.",
+        "hi": "`OwnerController.showOwner` के लिए यह बदलाव डिज़ाइन करें। `ownerId` की क्वेरी में `includeLookupMeta=true` दें। परिणाम मिलने पर मूल डेटा और `lookupMeta.matchState=FOUND` लौटाएँ। मौजूदा त्रुटि जवाब बनाए रखें।"
+      },
+      "evidence": [
+        {
+          "evidence_id": "rule",
+          "file_path": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+          "start_line": 181,
+          "end_line": 181,
+          "code": "\t\tOptional<Owner> optionalOwner = this.owners.findById(ownerId);\n"
+        },
+        {
+          "evidence_id": "entry",
+          "file_path": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+          "start_line": 179,
+          "end_line": 179,
+          "code": "\tpublic ModelAndView showOwner(@PathVariable(\"ownerId\") int ownerId) {\n"
+        },
+        {
+          "evidence_id": "lookup-flow",
+          "file_path": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+          "start_line": 181,
+          "end_line": 185,
+          "code": "\t\tOptional<Owner> optionalOwner = this.owners.findById(ownerId);\n\t\tOwner owner = optionalOwner.orElseThrow(() -> new IllegalArgumentException(\n\t\t\t\t\"Owner not found with id: \" + ownerId + \". Please ensure the ID is correct \"));\n\t\tmav.addObject(owner);\n\t\treturn mav;\n"
+        }
+      ],
+      "empty_success": false,
+      "semantic_key": "projection|org.springframework.samples.petclinic.owner.OwnerRepository.find|False"
+    },
+    {
+      "rule_id": "design.2c4fd7a1509ae8fb10ee",
+      "category": "retry",
+      "anchor": {
+        "method_id": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java:2654",
+        "entry": "OwnerController.processCreationForm",
+        "call": "save",
+        "file_path": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+        "start_line": 84,
+        "end_line": 84,
+        "call_line": 84,
+        "call_column": 15
+      },
+      "scope_fields": [
+        "owner"
+      ],
+      "requirement": {
+        "zh-CN": "为 `OwnerController.processCreationForm` 设计以下改动。对 `owner` 相同的重复提交复用首次成功结果，测试同键内容不同时的冲突。",
+        "en": "Design the following change for `OwnerController.processCreationForm`. Replay the first successful outcome on repeats with the same `owner`, and define the conflict for changed content.",
+        "hi": "`OwnerController.processCreationForm` के लिए यह बदलाव डिज़ाइन करें। समान `owner` दोहरने पर पहले सफल नतीजे का उपयोग करें और बदली सामग्री का टकराव तय करें।"
+      },
+      "evidence": [
+        {
+          "evidence_id": "rule",
+          "file_path": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+          "start_line": 84,
+          "end_line": 84,
+          "code": "\t\tthis.owners.save(owner);\n"
+        },
+        {
+          "evidence_id": "entry",
+          "file_path": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+          "start_line": 78,
+          "end_line": 78,
+          "code": "\tpublic String processCreationForm(@Valid Owner owner, BindingResult result, RedirectAttributes redirectAttributes) {\n"
+        }
+      ],
+      "semantic_key": "retry|org.springframework.samples.petclinic.owner.OwnerRepository.save|False"
+    },
+    {
+      "rule_id": "design.f48bf1c08a3484cfc7a6",
+      "category": "projection",
+      "anchor": {
+        "method_id": "src/main/java/org/springframework/samples/petclinic/vet/VetController.java:2506",
+        "entry": "VetController.showResourcesVetList",
+        "call": "findAll",
+        "file_path": "src/main/java/org/springframework/samples/petclinic/vet/VetController.java",
+        "start_line": 77,
+        "end_line": 77,
+        "call_line": 77,
+        "call_column": 47
+      },
+      "scope_fields": [],
+      "requirement": {
+        "zh-CN": "为 `VetController.showResourcesVetList` 设计以下改动。查询 `findAll` 时支持 `includeLookupMeta=true`。查到数据时返回原数据和 `lookupMeta.matchState=FOUND`，保留现有错误响应。",
+        "en": "Design the following change for `VetController.showResourcesVetList`. Support `includeLookupMeta=true` when looking up `findAll`. When found, return the original data and `lookupMeta.matchState=FOUND`. Preserve existing error responses.",
+        "hi": "`VetController.showResourcesVetList` के लिए यह बदलाव डिज़ाइन करें। `findAll` की क्वेरी में `includeLookupMeta=true` दें। परिणाम मिलने पर मूल डेटा और `lookupMeta.matchState=FOUND` लौटाएँ। मौजूदा त्रुटि जवाब बनाए रखें।"
+      },
+      "evidence": [
+        {
+          "evidence_id": "rule",
+          "file_path": "src/main/java/org/springframework/samples/petclinic/vet/VetController.java",
+          "start_line": 77,
+          "end_line": 77,
+          "code": "\t\tvets.getVetList().addAll(this.vetRepository.findAll());\n"
+        },
+        {
+          "evidence_id": "entry",
+          "file_path": "src/main/java/org/springframework/samples/petclinic/vet/VetController.java",
+          "start_line": 73,
+          "end_line": 73,
+          "code": "\tpublic @ResponseBody Vets showResourcesVetList() {\n"
+        },
+        {
+          "evidence_id": "lookup-flow",
+          "file_path": "src/main/java/org/springframework/samples/petclinic/vet/VetController.java",
+          "start_line": 77,
+          "end_line": 78,
+          "code": "\t\tvets.getVetList().addAll(this.vetRepository.findAll());\n\t\treturn vets;\n"
+        }
+      ],
+      "empty_success": false,
+      "semantic_key": "projection|org.springframework.samples.petclinic.vet.VetRepository.findAll|False"
+    },
+    {
+      "rule_id": "design.3528f278818841cc8482",
+      "category": "retry",
+      "anchor": {
+        "method_id": "src/main/java/org/springframework/samples/petclinic/owner/PetController.java:3516",
+        "entry": "PetController.processCreationForm",
+        "call": "saveAndFlush",
+        "file_path": "src/main/java/org/springframework/samples/petclinic/owner/PetController.java",
+        "start_line": 126,
+        "end_line": 126,
+        "call_line": 126,
+        "call_column": 16
+      },
+      "scope_fields": [
+        "owner"
+      ],
+      "requirement": {
+        "zh-CN": "为 `PetController.processCreationForm` 设计以下改动。对 `owner` 相同的重复提交复用首次成功结果，测试同键内容不同时的冲突。",
+        "en": "Design the following change for `PetController.processCreationForm`. Replay the first successful outcome on repeats with the same `owner`, and define the conflict for changed content.",
+        "hi": "`PetController.processCreationForm` के लिए यह बदलाव डिज़ाइन करें। समान `owner` दोहरने पर पहले सफल नतीजे का उपयोग करें और बदली सामग्री का टकराव तय करें।"
+      },
+      "evidence": [
+        {
+          "evidence_id": "rule",
+          "file_path": "src/main/java/org/springframework/samples/petclinic/owner/PetController.java",
+          "start_line": 126,
+          "end_line": 126,
+          "code": "\t\t\tthis.owners.saveAndFlush(owner);\n"
+        },
+        {
+          "evidence_id": "entry",
+          "file_path": "src/main/java/org/springframework/samples/petclinic/owner/PetController.java",
+          "start_line": 108,
+          "end_line": 108,
+          "code": "\tpublic String processCreationForm(Owner owner, @Valid Pet pet, BindingResult result,\n"
+        }
+      ],
+      "semantic_key": "retry|org.springframework.samples.petclinic.owner.OwnerRepository.saveAndFlush|False"
+    }
+  ]
+}

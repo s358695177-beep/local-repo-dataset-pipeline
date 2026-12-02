@@ -154,7 +154,7 @@ $repo = 'C:/repos/killbill'
 
 `--commit` 省略时解析输入仓库的 `HEAD`。每次运行从同一固定提交重新扫描和构建调用图，各阶段读取本次目录里的上游文件。源码仓保持只读。
 
-Spring Petclinic 在 `6b2ad3e46f086bcafdb102314a605e837f582e1e` 实跑了 `--auto-pilot 2 2`，覆盖 Spring MVC 的读取和写入。实际复跑命令和范围见[验收清单](docs/submission-checklist.md)。历史生成报告路径为 `outputs/20261203-011926-123619/generation-report.json`。
+Spring Petclinic 在 `6b2ad3e46f086bcafdb102314a605e837f582e1e` 本次复跑了 `--auto-pilot 2 2`，覆盖 Spring MVC 的读取和写入。[命令和范围](docs/submission-checklist.md#spring-petclinic) · [本次生成报告](outputs/20261203-072710-575956/generation-report.json)
 
 ## 可选的本地微调
 
