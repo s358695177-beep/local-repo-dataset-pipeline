@@ -1,6 +1,6 @@
 # 代码仓问答数据生成
 
-[English](README.md) · **简体中文**
+[English](README.md) · **简体中文** · [हिन्दी](README.hi.md)
 
 **XML／JSON 首次自动生成验证 `20261203-085409-537854`** · [响应契约与样例](docs/submission-guide.md#xmljson-首次自动生成验证) · [架构设计 JSONL](outputs/20261203-085409-537854/architecture-design.jsonl) · [独立复验报告](outputs/20261203-085409-537854/delivery-verification.json)
 
@@ -12,9 +12,21 @@
 
 首次评审请从[评审操作与交付物指南](docs/submission-guide.md)开始，可按题干查找交付文件、复跑命令、流程图和全量题目索引。
 
+[三语页面对照清单](docs/documentation-languages.json)列出所有说明页和对应的原始报告。
+
 《2025 Interview Homework D》的提交材料见[验收清单](docs/submission-checklist.md)和[系统设计与数据格式](docs/dataset-format.md)。[Kill Bill 验收批次](outputs/20261202-200009-889082/generation-report.json)含 110 道业务题和 50 道设计题，共 480 条三语记录，按来源组划分为 384 条训练记录和 96 条测试记录。
 
 验收清单包含[付款分派业务样题和账户查询设计样题](docs/submission-checklist.md#各核对一道真实题)。[业务数据](outputs/20261202-200009-889082/business-qa.jsonl) · [设计数据](outputs/20261202-200009-889082/architecture-design.jsonl) · [划分清单](outputs/20261202-200009-889082/dataset/split-manifest.json)
+
+## Windows 桌面工具
+
+在项目根目录启动 Tkinter 界面。首次启动默认英文，右上角可切换 English、简体中文和 हिन्दी。程序会记住工作区和语言。
+
+```powershell
+.\.flow-venv\Scripts\python.exe -B src/desktop_app.py
+```
+
+在工作区添加本地 Git 仓库或公开的 GitHub 链接。桌面工具按项目与固定提交生成并复用三语题库。先查题库，未命中时可用匹配的 Astra 适配器，或由用户选择是否准备模型。Windows 上已验证复用现有模型和适配器的推理，以及训练后自动重试。首次下载由模拟测试覆盖。本次交付 Python 源码，暂未打包 EXE。 [桌面端启动、工作区与模型设置](docs/windows-desktop.zh-CN.md)
 
 ## 复跑 Kill Bill 全量数据
 
@@ -166,7 +178,7 @@ Spring Petclinic 在 `6b2ad3e46f086bcafdb102314a605e837f582e1e` 本次复跑了 
 
 ## 可选的本地微调
 
-正式训练和评测使用验收批次 `20261202-200009-889082`。原版 Qwen2.5-1.5B-Instruct、标准 LoRA 和 Astra 分别对同一份测试集生成了 96 条答案。三语 Codex 抽样盲评选取 12 道独立题，平均分分别为 2.50、3.14 和 3.50，满分 6。运行配置、逐条结果、Astra 的验收局限和改写对照详见[验收清单](docs/submission-checklist.md)。[正式运行报告](outputs/20261202-200009-889082/finetuning/run-report.json) · [抽样盲评](outputs/20261202-200009-889082/finetuning/quality-evaluation.md) · [标准 LoRA](outputs/20261202-200009-889082/finetuning/lora-adapter/adapter_model.safetensors) · [Astra 转换权重](outputs/20261202-200009-889082/finetuning/astra-converted-adapter/adapter_model.safetensors)
+正式训练和评测使用验收批次 `20261202-200009-889082`。原版 Qwen2.5-1.5B-Instruct、标准 LoRA 和 Astra 分别对同一份测试集生成了 96 条答案。三语 Codex 抽样盲评选取 12 道独立题，平均分分别为 2.50、3.14 和 3.50，满分 6。运行配置、逐条结果、Astra 的验收局限和改写对照详见[验收清单](docs/submission-checklist.md)。[正式运行报告](outputs/20261202-200009-889082/finetuning/run-report.json) · [抽样盲评](docs/reports/quality-evaluation.zh-CN.md) · [标准 LoRA](outputs/20261202-200009-889082/finetuning/lora-adapter/adapter_model.safetensors) · [Astra 转换权重](outputs/20261202-200009-889082/finetuning/astra-converted-adapter/adapter_model.safetensors)
 
 Astra 的长度诊断、监督与提示诊断及参考答案改写对照使用 `finetuning/experiments/` 下的脚本。[当前复跑命令](docs/submission-checklist.md#astra-实验复跑)
 

@@ -1,5 +1,7 @@
 # 两类代码仓训练样本的数据格式
 
+[English](dataset-format.en.md) · **简体中文** · [हिन्दी](dataset-format.hi.md)
+
 数据使用 UTF-8 JSON Lines（JSONL），每行是一条独立的单语样本。简体中文、英文和印地语各自可评测，共享源码依据的样本归入同一个来源组。
 
 ## 系统流程

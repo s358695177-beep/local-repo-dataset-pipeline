@@ -1,5 +1,7 @@
 # 评审操作与交付物指南
 
+[English](reviewer-guide.en.md) · **简体中文** · [हिन्दी](reviewer-guide.hi.md)
+
 **XML／JSON 首次自动生成验证 `20261203-085409-537854`** · [响应契约与样例](#xmljson-首次自动生成验证) · [架构设计 JSONL](../outputs/20261203-085409-537854/architecture-design.jsonl) · [独立复验报告](../outputs/20261203-085409-537854/delivery-verification.json)
 
 **逐题静态修订版 `20261203-081908-448784`** · [修订与复验说明](data-quality-revision.md) · [业务问答 JSONL](../outputs/20261203-081908-448784/business-qa.jsonl) · [架构设计 JSONL](../outputs/20261203-081908-448784/architecture-design.jsonl) · [修订报告](../outputs/20261203-081908-448784/revision-report.json)
@@ -26,7 +28,7 @@ $flow = '.\.flow-venv\Scripts\python.exe'
 & $flow -B -m unittest discover -s tests -v
 ```
 
-只读复验将结果打印到终端。应看到 `triplets=160`、`design_rule_links=50`、`fixed_commit_evidence_spans=579` 和 `split_exact_source_lines=true`。当前 Python 回归为 57 项通过。[随附复验报告](../outputs/20261202-200009-889082/delivery-verification.json)
+只读复验将结果打印到终端。应看到 `triplets=160`、`design_rule_links=50`、`fixed_commit_evidence_spans=579` 和 `split_exact_source_lines=true`。当前 Python 回归为 65 项通过。[随附复验报告](../outputs/20261202-200009-889082/delivery-verification.json)
 
 如需看新生成的输出，沿用前面的变量，按目的任选一条。第一条自动生成两题共六条记录，将 `1 1` 换成 `110 50` 可全量生成。第二条按标签定义 ID 的响应头需求生成三语设计，需要已装好的本地模型环境。第三条用撤回取消的同义问法演示题库命中。
 
@@ -55,6 +57,8 @@ $flow = '.\.flow-venv\Scripts\python.exe'
 & $flow -B src/verify_release.py --repo $repo --run-dir outputs/20261203-085409-537854
 ```
 
+首次自动生成批次的业务问答和按组划分明细也随附。英文付款分派记录 `repo.qa.509d700084a978c65b0b.en` 可与下文的业务样题对照。[首次生成业务 JSONL](../outputs/20261203-085409-537854/business-qa.jsonl) · [首次生成划分清单](../outputs/20261203-085409-537854/dataset/split-manifest.json)
+
 ## 题干与交付物
 
 | 题干要求 | 交付文件 | 打开后看什么 | 如何验证 |
@@ -65,7 +69,7 @@ $flow = '.\.flow-venv\Scripts\python.exe'
 | 多样性、代表性、去重和分组 | [生成报告](../outputs/20261202-200009-889082/generation-report.json) · [划分清单](../outputs/20261202-200009-889082/dataset/split-manifest.json) | `coverage`、`candidate_pool`、`counts.*.rejections`、`splits` | 检查入选入口、候选拒绝理由、三语证据一致及来源组互斥。 |
 | 使用公开 GitHub 仓库和固定提交核验 | [Kill Bill 固定提交](https://github.com/killbill/killbill/commit/5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9) · [随附复验结果](../outputs/20261202-200009-889082/delivery-verification.json) | 579 处 Git 证据、160 道题、50 条规则映射和 105 个来源组 | 替换本机仓库路径运行 `src/verify_release.py`，对照终端与报告。 |
 | 可选三语支持 | [训练集](../outputs/20261202-200009-889082/dataset/train.jsonl) · [测试集](../outputs/20261202-200009-889082/dataset/test.jsonl) | 每题 `zh-CN`、`en`、`hi` 各一条。训练 128 题、384 条，测试 32 题、96 条 | 按 `question_id` 合并三语，核对相同证据和 `group_id`，对照清单的语言计数。 |
-| 可选小模型微调与评测 | [运行报告](../outputs/20261202-200009-889082/finetuning/run-report.json) · [盲评报告](../outputs/20261202-200009-889082/finetuning/quality-evaluation.md) · [抽样清单](../outputs/20261202-200009-889082/finetuning/quality-sample-manifest.json) | Qwen2.5-1.5B-Instruct 原版、LoRA、Astra 各生成 96 条答案。质量分来自 12 道题的三语盲评，共 36 条测试记录和 108 份答案。 | 对照三份逐题 JSONL 的测试 ID 顺序、模型与适配器记录、抽样锁定分及解盲总分。 |
+| 可选小模型微调与评测 | [运行报告](../outputs/20261202-200009-889082/finetuning/run-report.json) · [盲评报告](reports/quality-evaluation.zh-CN.md) · [抽样清单](../outputs/20261202-200009-889082/finetuning/quality-sample-manifest.json) | Qwen2.5-1.5B-Instruct 原版、LoRA、Astra 各生成 96 条答案。质量分来自 12 道题的三语盲评，共 36 条测试记录和 108 份答案。 | 对照三份逐题 JSONL 的测试 ID 顺序、模型与适配器记录、抽样锁定分及解盲总分。 |
 
 正式批次扫描 2,079 个文件、4,187 个源码片段。发现 285 个 HTTP 入口、42 个事件总线入口和 6 个通知队列入口，共跟踪 1,174 个状态。31 个业务分支和 415 个调用点进入候选，规范化为 209 个候选流程。报告中的 160 条设计候选规则和最终 50 道设计题各有自己的计数。两个题型分别覆盖 20 和 15 个组件，最终入选 HTTP 108／48 道，事件总线 2／2 道，通知队列 0 道。候选阶段用规范化业务操作去重，发布阶段用 `group_id` 保留跨题型的共同核心证据。训练与测试的 86／19 个来源组互斥。[覆盖与去重明细](../outputs/20261202-200009-889082/generation-report.json) · [划分明细](../outputs/20261202-200009-889082/dataset/split-manifest.json)
 
@@ -220,7 +224,7 @@ flowchart TD
     J --> K["锁定抽样 12 题 × 3 语言  盲评与解盲"]
 ```
 
-[verify_release.py](../src/verify_release.py) 的 `verify()` 读取发布文件和固定提交，比较源码、划分哈希及逐条原始 JSONL。`split_dataset.py --run-dir` 可单独重建划分，只读评审用 `verify_release.py`。正式训练由 [train_and_evaluate.py](../finetuning/train_and_evaluate.py) 的 `prepare()`、`train_method()`、`train_epochs()` 完成，LoRA 和 Astra 各 96 次优化器更新。 `evaluate_method()` 重新加载基础模型和对应权重，调用 [evaluation.py](../finetuning/evaluation.py) 的 `generate_test_answers()` 和 `automatic_checks()`。按报告读取 96 条测试答案即可复核，无需训练。盲评平均分为原版 2.50、LoRA 3.14、Astra 3.50，满分 6，样本为 12 道独立题的三语记录。[正式运行报告](../outputs/20261202-200009-889082/finetuning/run-report.json) · [原版答案](../outputs/20261202-200009-889082/finetuning/base-test-answers.jsonl) · [LoRA 答案](../outputs/20261202-200009-889082/finetuning/lora-test-answers.jsonl) · [Astra 答案](../outputs/20261202-200009-889082/finetuning/astra-test-answers.jsonl) · [抽样盲评](../outputs/20261202-200009-889082/finetuning/quality-evaluation.md)
+[verify_release.py](../src/verify_release.py) 的 `verify()` 读取发布文件和固定提交，比较源码、划分哈希及逐条原始 JSONL。`split_dataset.py --run-dir` 可单独重建划分，只读评审用 `verify_release.py`。正式训练由 [train_and_evaluate.py](../finetuning/train_and_evaluate.py) 的 `prepare()`、`train_method()`、`train_epochs()` 完成，LoRA 和 Astra 各 96 次优化器更新。 `evaluate_method()` 重新加载基础模型和对应权重，调用 [evaluation.py](../finetuning/evaluation.py) 的 `generate_test_answers()` 和 `automatic_checks()`。按报告读取 96 条测试答案即可复核，无需训练。盲评平均分为原版 2.50、LoRA 3.14、Astra 3.50，满分 6，样本为 12 道独立题的三语记录。[正式运行报告](../outputs/20261202-200009-889082/finetuning/run-report.json) · [原版答案](../outputs/20261202-200009-889082/finetuning/base-test-answers.jsonl) · [LoRA 答案](../outputs/20261202-200009-889082/finetuning/lora-test-answers.jsonl) · [Astra 答案](../outputs/20261202-200009-889082/finetuning/astra-test-answers.jsonl) · [抽样盲评](reports/quality-evaluation.zh-CN.md)
 
 ## 正式批次业务流程
 

@@ -1,0 +1,72 @@
+[
+  {
+    "zh_CN": "README.zh-CN.md",
+    "en": "README.md",
+    "hi": "README.hi.md"
+  },
+  {
+    "zh_CN": "docs/submission-guide.md",
+    "en": "docs/reviewer-guide.en.md",
+    "hi": "docs/reviewer-guide.hi.md"
+  },
+  {
+    "zh_CN": "docs/windows-desktop.zh-CN.md",
+    "en": "docs/windows-desktop.md",
+    "hi": "docs/windows-desktop.hi.md"
+  },
+  {
+    "zh_CN": "docs/data-quality-revision.md",
+    "en": "docs/data-quality-revision.en.md",
+    "hi": "docs/data-quality-revision.hi.md"
+  },
+  {
+    "zh_CN": "docs/dataset-format.md",
+    "en": "docs/dataset-format.en.md",
+    "hi": "docs/dataset-format.hi.md"
+  },
+  {
+    "zh_CN": "docs/requirement-validation.md",
+    "en": "docs/requirement-validation.en.md",
+    "hi": "docs/requirement-validation.hi.md"
+  },
+  {
+    "zh_CN": "docs/semantic-review.md",
+    "en": "docs/semantic-review.en.md",
+    "hi": "docs/semantic-review.hi.md"
+  },
+  {
+    "zh_CN": "docs/submission-checklist.md",
+    "en": "docs/submission-checklist.en.md",
+    "hi": "docs/submission-checklist.hi.md"
+  },
+  {
+    "zh_CN": "docs/reports/quality-evaluation.zh-CN.md",
+    "en": "docs/reports/quality-evaluation.en.md",
+    "hi": "docs/reports/quality-evaluation.hi.md",
+    "original_report": "outputs/20261202-200009-889082/finetuning/quality-evaluation.md"
+  },
+  {
+    "zh_CN": "docs/reports/astra-length-diagnostic.zh-CN.md",
+    "en": "docs/reports/astra-length-diagnostic.en.md",
+    "hi": "docs/reports/astra-length-diagnostic.hi.md",
+    "original_report": "outputs/20261202-200009-889082/finetuning/astra-length-diagnostic/report.md"
+  },
+  {
+    "zh_CN": "docs/reports/astra-design-diagnostic.zh-CN.md",
+    "en": "docs/reports/astra-design-diagnostic.en.md",
+    "hi": "docs/reports/astra-design-diagnostic.hi.md",
+    "original_report": "outputs/20261202-200009-889082/finetuning/astra-design-diagnostic/report.md"
+  },
+  {
+    "zh_CN": "docs/reports/astra-design-v2-pilot.zh-CN.md",
+    "en": "docs/reports/astra-design-v2-pilot.en.md",
+    "hi": "docs/reports/astra-design-v2-pilot.hi.md",
+    "original_report": "outputs/20261202-200009-889082/finetuning/astra-design-v2-pilot/report.md"
+  },
+  {
+    "zh_CN": "docs/reports/astra-design-v2-scoring.zh-CN.md",
+    "en": "docs/reports/astra-design-v2-scoring.en.md",
+    "hi": "docs/reports/astra-design-v2-scoring.hi.md",
+    "original_report": "outputs/20261202-200009-889082/finetuning/astra-design-v2-pilot/validation-scoring-rubric.md"
+  }
+]

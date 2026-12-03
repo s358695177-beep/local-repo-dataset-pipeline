@@ -1,5 +1,7 @@
 # 正式批次逐题语义与设计可行性评审
 
+[English](semantic-review.en.md) · **简体中文** · [हिन्दी](semantic-review.hi.md)
+
 评审对象为 `outputs/20261202-200009-889082/`。Kill Bill 固定提交为 `5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9`。本轮只读原批次，保留原题、译文、方案、训练和评测结果。[业务 JSONL](../outputs/20261202-200009-889082/business-qa.jsonl) · [设计 JSONL](../outputs/20261202-200009-889082/architecture-design.jsonl) · [生成报告](../outputs/20261202-200009-889082/generation-report.json) · [设计规则](../outputs/20261202-200009-889082/design-rules.json) · [题目索引](submission-guide.md#全量题目索引)
 
 ## 覆盖与结论

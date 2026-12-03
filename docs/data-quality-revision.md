@@ -1,5 +1,7 @@
 # 数据质量修订与复验
 
+[English](data-quality-revision.en.md) · **简体中文** · [हिन्दी](data-quality-revision.hi.md)
+
 修订批次为 `outputs/20261203-081908-448784/`。基于正式批次 `20261202-200009-889082` 和 Kill Bill 固定提交 `5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9`。已核对原批次 84 个文件的修订前后 SHA-256。原来的微调和评测继续使用原批次。 [原始静态评审](semantic-review.md) · [复验报告](../outputs/20261203-081908-448784/revision-report.json)
 
 | 检查项 | 实际结果 | 复验依据 |

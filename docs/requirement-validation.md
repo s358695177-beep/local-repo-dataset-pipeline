@@ -1,5 +1,7 @@
 # 通用外部需求实跑
 
+[English](requirement-validation.en.md) · **简体中文** · [हिन्दी](requirement-validation.hi.md)
+
 Kill Bill 使用提交 `5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9`。参照题来自已验收的 `outputs/20261202-200009-889082/architecture-design.jsonl`。以下方案的验收条目描述拟议功能实现后要执行的测试。
 
 本次复跑使用当前代码、同一固定提交和随附输入。下方的本次复跑表链接实际产物，历史路径另见本页末尾。
