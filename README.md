@@ -1,6 +1,8 @@
 # 代码仓问答数据生成
 
-**最新修订版 `20261203-081908-448784`** · [修订与复验说明](docs/data-quality-revision.md) · [业务问答 JSONL](outputs/20261203-081908-448784/business-qa.jsonl) · [架构设计 JSONL](outputs/20261203-081908-448784/architecture-design.jsonl) · [修订报告](outputs/20261203-081908-448784/revision-report.json)
+**XML／JSON 首次自动生成验证 `20261203-085409-537854`** · [响应契约与样例](docs/submission-guide.md#xmljson-首次自动生成验证) · [架构设计 JSONL](outputs/20261203-085409-537854/architecture-design.jsonl) · [独立复验报告](outputs/20261203-085409-537854/delivery-verification.json)
+
+**逐题静态修订版 `20261203-081908-448784`** · [修订与复验说明](docs/data-quality-revision.md) · [业务问答 JSONL](outputs/20261203-081908-448784/business-qa.jsonl) · [架构设计 JSONL](outputs/20261203-081908-448784/architecture-design.jsonl) · [修订报告](outputs/20261203-081908-448784/revision-report.json)
 
 已有的微调与评测使用原批次 `20261202-200009-889082`。
 

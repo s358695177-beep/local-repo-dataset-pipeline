@@ -1,6 +1,8 @@
 # 评审操作与交付物指南
 
-**最新修订版 `20261203-081908-448784`** · [修订与复验说明](data-quality-revision.md) · [业务问答 JSONL](../outputs/20261203-081908-448784/business-qa.jsonl) · [架构设计 JSONL](../outputs/20261203-081908-448784/architecture-design.jsonl) · [修订报告](../outputs/20261203-081908-448784/revision-report.json)
+**XML／JSON 首次自动生成验证 `20261203-085409-537854`** · [响应契约与样例](#xmljson-首次自动生成验证) · [架构设计 JSONL](../outputs/20261203-085409-537854/architecture-design.jsonl) · [独立复验报告](../outputs/20261203-085409-537854/delivery-verification.json)
+
+**逐题静态修订版 `20261203-081908-448784`** · [修订与复验说明](data-quality-revision.md) · [业务问答 JSONL](../outputs/20261203-081908-448784/business-qa.jsonl) · [架构设计 JSONL](../outputs/20261203-081908-448784/architecture-design.jsonl) · [修订报告](../outputs/20261203-081908-448784/revision-report.json)
 
 已有的微调与评测使用原批次 `20261202-200009-889082`。下文的题目索引、流程图和原批次复跑命令继续对应这份数据。
 
@@ -24,7 +26,7 @@ $flow = '.\.flow-venv\Scripts\python.exe'
 & $flow -B -m unittest discover -s tests -v
 ```
 
-只读复验将结果打印到终端。应看到 `triplets=160`、`design_rule_links=50`、`fixed_commit_evidence_spans=579` 和 `split_exact_source_lines=true`。当前 Python 回归为 55 项通过。[随附复验报告](../outputs/20261202-200009-889082/delivery-verification.json)
+只读复验将结果打印到终端。应看到 `triplets=160`、`design_rule_links=50`、`fixed_commit_evidence_spans=579` 和 `split_exact_source_lines=true`。当前 Python 回归为 57 项通过。[随附复验报告](../outputs/20261202-200009-889082/delivery-verification.json)
 
 如需看新生成的输出，沿用前面的变量，按目的任选一条。第一条自动生成两题共六条记录，将 `1 1` 换成 `110 50` 可全量生成。第二条按标签定义 ID 的响应头需求生成三语设计，需要已装好的本地模型环境。第三条用撤回取消的同义问法演示题库命中。
 
@@ -35,6 +37,23 @@ $flow = '.\.flow-venv\Scripts\python.exe'
 ```
 
 在命令打印的新 `Run directory` 下看结果。自动出题看两份问答 JSONL 及 `generation-report.json`。给定需求先看 `requirement-plan.json` 与同目录报告中的 `requirement_match`，再看 `architecture-design.jsonl`。离线问答看 `question-answer.jsonl` 和报告的 `question_route`。正式报告的绝对路径参与自动适配器匹配，迁移到其他机器可能触发补训。评审可用随附报告和权重核对既有实验。GitHub 对较大的 JSONL 和二进制权重可使用原始文件下载，再按题目 ID 或行号核对。[下载基础模型与配置环境](../README.md#本地模型与适配器准备) · [跨机器直接加载正式 Astra](../README.md#跨机器加载正式-astra)
+
+## XML/JSON 首次自动生成验证
+
+批次 `20261203-085409-537854` 由 `--auto-pilot 110 50` 在上述 Kill Bill 固定提交直接生成，共 160 道题、480 条三语记录。独立复验确认了 627 处 Git 证据和来源组划分。下面的方案及验收条目可用 `question_id` 在设计 JSONL 中查到。[设计 JSONL](../outputs/20261203-085409-537854/architecture-design.jsonl) · [本轮设计规则](../outputs/20261203-085409-537854/design-rules.json) · [生成报告](../outputs/20261203-085409-537854/generation-report.json) · [独立复验报告](../outputs/20261203-085409-537854/delivery-verification.json)
+
+| 题目与入口 | 源码证据 | 启用 `includeLookupMeta=true` 的预期 |
+|---|---|---|
+| `repo.qa.3a784ab8c298c94e8491` · `getCatalogXmlOriginal` | `CatalogResource.java` 第 145 行声明 `TEXT_XML`，第 182–195 行以流式正文返回。 | 原 XML 正文和媒体类型保持一致，响应头为 `X-Lookup-Match: FOUND`。 |
+| 同题 · `getCatalogJson` | 同文件第 267–269 行声明 JSON 数组，第 283 行构造集合，第 293 行返回。 | 原 JSON 顶层数组和媒体类型保持一致，响应头为 `X-Lookup-Match: FOUND`。 |
+| `repo.qa.3c072531438af21309df` · `getAccount` | `AccountResource.java` 第 201–205 行声明 JSON 和错误响应，第 214–215 行返回 `AccountJson`。 | 原 JSON 对象字段保留，正文增加 `lookupMeta.matchState=FOUND`。原 400 和 404 继续适用。 |
+
+沿用上面的 PowerShell 变量。第一条命令打印新生成的批次目录，第二条独立复验随附的首次自动生成批次。要验证自己的复跑结果，将第二条的目录换成第一条打印的目录。
+
+```powershell
+& $flow -B src/generate_dataset.py --repo $repo --commit $commit --auto-pilot 110 50
+& $flow -B src/verify_release.py --repo $repo --run-dir outputs/20261203-085409-537854
+```
 
 ## 题干与交付物
 

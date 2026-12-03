@@ -16,9 +16,10 @@ from tree_sitter import Language, Parser
 from dataset_validation import LANGUAGES, validate_record
 from discover_flows import COMMENTS, TYPE_NODES, annotations, arguments, f, nodes, text
 from design_rules import focus_fields, infer_mechanism
+from lookup_response import response_source
 from compose_automatic_qa import (
     branch_requirement, condition_text, design_content, design_requirements, localized_scenario,
-    qa_content, switch_qa, words, workflow_design, workflow_qa,
+    projection_requirements, qa_content, switch_qa, words, workflow_design, workflow_qa,
 )
 
 
@@ -650,6 +651,77 @@ def allows_empty(topic):
     return bool(topic.handler_outcome and topic.handler_outcome[1])
 
 
+def variant_operation(topic, category):
+    operation = design_operation(topic, category)
+    return operation[:-1] if operation and category == "projection" else operation
+
+
+def projection_evidence(source, topic, prefix=""):
+    """Use the same route analysis for primary and alternate entry points."""
+    method = topic.branch
+    while method.type != "method_declaration":
+        method = method.parent
+    path = topic.method["source"]["path"]
+    http, route, returns, errors = response_source(f(method, "body"))
+    evidence = []
+
+    def cite(key, node):
+        start, end = node.start_point.row + 1, node.end_point.row + 1
+        fragment_ids = source.fragment_ids_for(path, start, end)
+        if not fragment_ids:
+            return None
+        key = prefix + key
+        evidence.append(source.extract(key, path, start, end, fragment_ids, "fixed_commit_lookup_response"))
+        return key
+
+    def guarded(key, node):
+        clauses = []
+        child, parent = node, node.parent
+        while parent != method:
+            if parent.type == "if_statement":
+                guard = f(parent, "condition")
+                anchor = cite(f"{key}-condition-{len(clauses) + 1}", guard)
+                if anchor:
+                    condition = compact(guard)
+                    clauses.append({"condition": f"!{condition}" if child == f(parent, "alternative") else condition,
+                                    "evidence_id": anchor})
+            child, parent = parent, parent.parent
+        return list(reversed(clauses))
+
+    route_id = cite("response-media", route) if route is not None else None
+    shape_anchors = [route_id] if route_id else []
+    shapes, empty = set(), []
+    for index, (shape, node, declaration, schema, is_empty) in enumerate(returns, 1):
+        key = f"response-return-{index}"
+        returned = cite(key, node)
+        if returned and is_empty:
+            empty.append({"evidence_id": returned, "shape": shape if route is None or route_id else "unknown",
+                          "conditions": guarded(key, node)})
+        if is_empty:
+            continue
+        if returned:
+            shape_anchors.append(returned)
+        payload = cite(f"response-payload-{index}", declaration) if declaration is not None else None
+        if payload:
+            shape_anchors.append(payload)
+        doc_ids = [cite(f"response-schema-{index}-{i}", item) for i, item in enumerate(schema, 1)]
+        shape_anchors.extend(key for key in doc_ids if key)
+        complete = (returned and (not route or route_id) and (declaration is None or payload)
+                    and all(doc_ids))
+        shapes.add(shape if complete else "unknown")
+
+    failures = []
+    for index, (status, node, documented) in enumerate(errors, 1):
+        key = f"response-error-{index}"
+        failure_id = cite(key, node)
+        if failure_id:
+            failures.append({"status": status, "documented": documented, "evidence_id": failure_id,
+                             "conditions": [] if documented else guarded(key, node)})
+    shape = next(iter(shapes)) if len(shapes) == 1 else "unknown"
+    return {"shape": shape, "http": http, "shape_evidence": shape_anchors,
+            "empty": empty, "errors": failures}, evidence
+
+
 def variant_evidence(source, variant, index):
     anchor = variant["anchor"]
     location = variant["fragment_ids"]
@@ -684,12 +756,16 @@ def design_rules(graph, source, topics, path):
             continue
         try:
             evidence = verify_candidate(source, topic, start, "architecture_design")
+            response = None
+            if category == "projection":
+                response, additional = projection_evidence(source, topic)
+                evidence.extend(additional)
         except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as error:
             rejected.append({"anchor": anchor, "reason": str(error)})
             continue
         fields = focus_fields(topic.arguments)
         if topic.call:
-            requirement = design_requirements(topic, category, fields, allows_empty(topic))
+            requirement = design_requirements(topic, category, fields)
         else:
             prefixes = (" 现有触发条件为 ", " The existing trigger is ", " मौजूदा शर्त है ")
             requirement = {language: branch_requirement(topic, language) + prefixes[idx]
@@ -698,13 +774,13 @@ def design_rules(graph, source, topics, path):
         rule_id = "design." + hashlib.sha256(f"{graph['commit']}\n{key}\n{category}".encode()).hexdigest()[:20]
         prepared.append((topic, {"rule_id": rule_id, "category": category, "anchor": anchor,
                                  "scope_fields": fields, "requirement": requirement, "evidence": evidence,
-                                 **({"empty_success": allows_empty(topic)} if category == "projection" else {})}))
+                                 **({"lookup_response": response} if response is not None else {})}))
         anchors[key] = (topic, start)
 
     # Merge equivalent entry points before selection. Keep each verified selector as a test case.
     merged, by_operation = [], {}
     for topic, rule in prepared:
-        operation = design_operation(topic, rule["category"])
+        operation = variant_operation(topic, rule["category"])
         representative = by_operation.get(operation) if operation else None
         if representative and topic.label != representative["anchor"]["entry"]:
             variants = representative.setdefault("variants", [])
@@ -715,7 +791,11 @@ def design_rules(graph, source, topics, path):
                 if context:
                     variant["lookup_flow"] = [context["start_line"], context["end_line"]]
                     variant["fragment_ids"] = source.fragment_ids_for(context["file_path"], *variant["lookup_flow"])
-                representative["evidence"].append(variant_evidence(source, variant, len(variants) + 1))
+                index = len(variants) + 1
+                representative["evidence"].append(variant_evidence(source, variant, index))
+                if rule["category"] == "projection":
+                    variant["lookup_response"], additional = projection_evidence(source, topic, f"variant-{index}-")
+                    representative["evidence"].extend(additional)
                 variants.append(variant)
                 continue
         merged.append((topic, rule))
@@ -724,6 +804,8 @@ def design_rules(graph, source, topics, path):
 
     rules, fingerprints, duplicate_count = [], set(), 0
     for topic, rule in merged:
+        if rule["category"] == "projection":
+            rule["requirement"] = projection_requirements(rule)
         fingerprint = design_semantics(topic, rule)
         if fingerprint in fingerprints:
             duplicate_count += 1
@@ -763,8 +845,11 @@ def read_design_rules(path, provenance, anchors, source):
         if rule["semantic_key"] != design_semantics(topic, rule):
             raise ValueError("Design rule semantic key differs from its source operation")
         evidence = verify_candidate(source, topic, start, "architecture_design")
-        if rule["category"] == "projection" and rule.get("empty_success") != allows_empty(topic):
-            raise ValueError("Projection success cases do not match verified source")
+        if rule["category"] == "projection":
+            response, additional = projection_evidence(source, topic)
+            if rule["lookup_response"] != response:
+                raise ValueError("Lookup response contract does not match verified source")
+            evidence.extend(additional)
         for index, variant in enumerate(rule.get("variants", []), 1):
             variant_key = json.dumps(variant["anchor"], sort_keys=True)
             if variant_key not in anchors:
@@ -772,15 +857,22 @@ def read_design_rules(path, provenance, anchors, source):
             other, _ = anchors.pop(variant_key)
             expected_ids = (source.fragment_ids_for(other.method["source"]["path"], *variant["lookup_flow"])
                             if variant.get("lookup_flow") else other.fragment_ids)
-            if (design_operation(other, rule["category"]) != design_operation(topic, rule["category"])
+            if (variant_operation(other, rule["category"]) != variant_operation(topic, rule["category"])
                     or variant["fragment_ids"] != expected_ids
                     or (variant.get("lookup_flow") and tuple(variant["lookup_flow"]) != other.handler_outcome[0])
                     or tuple(variant["scope_fields"]) != focus_fields(other.arguments)):
                 raise ValueError("Design variant has a different underlying operation or selector")
             evidence.append(variant_evidence(source, variant, index))
+            if rule["category"] == "projection":
+                response, additional = projection_evidence(source, other, f"variant-{index}-")
+                if variant["lookup_response"] != response:
+                    raise ValueError("Alternate lookup response contract does not match verified source")
+                evidence.extend(additional)
         if rule["evidence"] != evidence:
             raise ValueError("Design rule evidence differs from the fixed Git source")
         requirements = rule["requirement"]
+        if rule["category"] == "projection" and requirements != projection_requirements(rule):
+            raise ValueError("Lookup requirement does not match the verified response contracts")
         if set(requirements) != set(LANGUAGES) or any(not item.strip() for item in requirements.values()):
             raise ValueError("Design rule is missing a localized requirement")
         verified.append((topic, start, rule))
@@ -862,7 +954,17 @@ def generate_pilot(graph, source, qa_count, design_count, *, topics, scan_reject
                 if workflow in chosen_workflows or semantic_key in seen:
                     raise ValueError("duplicate_workflow_or_operation")
                 evidence = verify_candidate(source, topic, start, task)
-                if rule:
+                if rule and rule["category"] == "projection":
+                    # The rule was rebuilt and verified at load time. Restore its per-entry citations.
+                    known = {item["evidence_id"] for item in evidence}
+                    evidence = [
+                        item if item["evidence_id"] in known else source.extract(
+                            item["evidence_id"], item["file_path"], item["start_line"], item["end_line"],
+                            source.fragment_ids_for(item["file_path"], item["start_line"], item["end_line"]),
+                            "fixed_commit_lookup_response")
+                        for item in rule["evidence"]
+                    ]
+                elif rule:
                     evidence.extend(variant_evidence(source, variant, index)
                                     for index, variant in enumerate(rule.get("variants", []), 1))
                 records = build_records(graph, topic, evidence, task, design_rule=rule)

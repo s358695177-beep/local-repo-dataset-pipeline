@@ -2,6 +2,7 @@ import json
 import sys
 from copy import deepcopy
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import Mock
 
@@ -11,11 +12,12 @@ from tree_sitter import Language, Parser
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from automatic_question_generation import (Topic, ancestry, build_records, business_priority, business_semantics, canonical,
-                           design_operation, design_semantics, identify, lookup_outcome, read_design_rules,
+                           design_operation, design_rules, design_semantics, identify, read_design_rules,
                            switch_dispatch, workflow_calls)
 from dataset_validation import validate_record
 from discover_flows import f, nodes
-from compose_automatic_qa import design_requirements, localized_scenario, switch_qa, workflow_design, workflow_qa
+from compose_automatic_qa import localized_scenario, switch_qa, workflow_design, workflow_qa
+from generate_dataset import SourceEvidence
 
 
 class AutoQAPilotTest(TestCase):
@@ -236,44 +238,127 @@ class AutoQAPilotTest(TestCase):
                 for idx, phrase in enumerate(phrases):
                     self.assertIn(phrase, localized_scenario(topic, idx))
 
-    def test_lookup_projection_requires_an_explicit_empty_success_path(self):
-        for return_on_miss in ("throw new AccountException();",
-                               "return Response.status(Status.OK).entity(Collections.emptyList()).build();"):
-            body, _ = self.branch(f"""
-                class AccountResource {{ Response getAccount() {{
-                    final Account account = accountApi.getAccountById(id);
-                    if (account == null) {{ {return_on_miss} }}
-                    return Response.status(Status.OK).entity(account).build();
-                }} }}
-            """)
-            node = next(item for item in nodes(body) if item.type == "method_invocation")
-            origin = lookup_outcome(body, node)
-            allowed = return_on_miss.startswith("return")
-            self.assertEqual(bool(origin[1]), allowed)
-            topic = Topic({"name": "getAccount"}, "AccountResource", "workflow-call", node, (),
-                          (("delegate", "accountApi.getAccountById(id)"),), "lookup", [],
-                          {"name": "getAccountById"}, result=("bind", "account"), handler_outcome=origin)
-            proof_id = "empty-success" if allowed else "lookup-error-contract"
-            rule = {"category": "projection", "scope_fields": ["id"], "empty_success": allowed,
-                    "evidence": [{"evidence_id": proof_id, "code": return_on_miss if allowed
-                                  else '@ApiResponse(responseCode = "404")'}],
-                    "requirement": design_requirements(topic, "projection", ("id",), allowed)}
-            for language in ("zh-CN", "en", "hi"):
-                prompt, output = workflow_design(topic, language, rule)
-                for content in (prompt, json.dumps(output, ensure_ascii=False)):
-                    self.assertNotIn("???", content)
-                    self.assertIn("FOUND", content)
-                    self.assertEqual("EMPTY" in content, allowed)
-                facts = [fact for fact in output["current_facts"] if proof_id in fact["evidence_ids"]]
-                self.assertEqual(len(facts), 1)
-                checks = output["acceptance_checks"]
-                self.assertIn("includeLookupMeta=true", checks[0]["scenario"])
-                self.assertIn("includeLookupMeta=false", checks[1]["scenario"])
-                self.assertIn("EMPTY" if allowed else "404", checks[2]["expected"])
-                self.assertIn("includeLookupMeta=true", checks[3]["scenario"])
-                self.assertEqual(len(checks), 4)  # Explicit dependent failure is tested separately.
-            with self.assertRaisesRegex(ValueError, "empty-success flag"):
-                workflow_design(topic, "en", dict(rule, empty_success=not allowed))
+    def lookup_rules(self, java):
+        path, repo, commit = "Fixture.java", "https://example.org/java.git", "a" * 40
+        root = Parser(Language(tree_sitter_java.language())).parse(java.encode())
+        self.assertFalse(root.root_node.has_error)
+        fragment = {"fragment_id": "a", "repository": repo, "commit": commit, "path": path,
+                    "start_line": 1, "end_line": len(java.splitlines()), "text": java}
+        source = SourceEvidence([], repo, None, {"a": fragment}, commit=commit)
+        source.files[path] = java.encode().splitlines(keepends=True)
+        graph = {"repository": repo, "commit": commit, "methods": {}}
+        topics = []
+        for method in (node for node in nodes(root.root_node) if node.type == "method_declaration"):
+            name = f(method, "name")
+            body = f(method, "body")
+            anchor = {"path": path, "line": name.start_point.row + 1, "fragment_ids": ["a"]}
+            method_info = {"id": name.text.decode(), "name": name.text.decode(), "owner": "demo.WidgetResource",
+                           "source": anchor}
+            calls = []
+            for node in nodes(body):
+                if node.type != "method_invocation" or f(node, "name").text != b"getWidget":
+                    continue
+                identifier = f(node, "name")
+                calls.append({"name": "getWidget", "receiver_type": "demo.WidgetApi",
+                              "source": anchor | {"line": identifier.start_point.row + 1,
+                                                  "column": identifier.start_point.column + 1}})
+            topics.extend(workflow_calls(graph, {"kind": "http"}, method_info, body, calls))
+        with TemporaryDirectory() as directory:
+            rules, _ = design_rules(graph, source, topics, Path(directory) / "design-rules.json")
+        (topic, _, rule), = rules
+        return build_records(graph, topic, rule["evidence"], "architecture_design", design_rule=rule), rule
+
+    def test_lookup_projection_distinguishes_formats_within_one_rule(self):
+        rows, rule = self.lookup_rules("""
+            class WidgetResource {
+                @Produces(TEXT_XML)
+                Response getWidgetXml(String id) {
+                    final Widget widget = widgetApi.getWidget(id);
+                    return Response.ok(render(widget)).build();
+                }
+                @Produces(APPLICATION_JSON)
+                Response getWidgetJson(String id) {
+                    final Widget widget = widgetApi.getWidget(id);
+                    if (widget == null) {
+                        return Response.ok(Collections.emptyList()).build();
+                    }
+                    final List<WidgetJson> results = List.of(new WidgetJson(widget));
+                    return Response.ok(results).build();
+                }
+                @Produces(MediaType.APPLICATION_JSON)
+                @ApiResponse(content = @Content(schema = @Schema(implementation = WidgetJson.class)), responseCode = "200")
+                Response getWidgetById(String id) {
+                    final Widget widget = widgetApi.getWidget(id);
+                    if (widget == null) {
+                        return Response.status(Status.NOT_FOUND).build();
+                    }
+                    final WidgetJson result = new WidgetJson(widget);
+                    return Response.ok(result).build();
+                }
+            }
+        """)
+        self.assertEqual(len({row["question_id"] for row in rows}), 1)
+        self.assertTrue(all(row["evidence"] == rows[0]["evidence"] for row in rows))
+        contracts = {item["anchor"]["entry"]: item["lookup_response"] for item in (rule, *rule["variants"])}
+        self.assertEqual({entry: contract["shape"] for entry, contract in contracts.items()},
+                         {"WidgetResource.getWidgetXml": "xml", "WidgetResource.getWidgetJson": "json_array",
+                          "WidgetResource.getWidgetById": "json_object"})
+        expected = {"getWidgetXml": "X-Lookup-Match: FOUND", "getWidgetJson": "X-Lookup-Match: FOUND",
+                    "getWidgetById": "lookupMeta.matchState=FOUND"}
+        for row in rows:
+            for entry, token in expected.items():
+                with self.subTest(entry=entry, language=row["language"]):
+                    label = "WidgetResource." + entry
+                    self.assertIn(label, row["input"])
+                    checks = [check for check in row["output"]["acceptance_checks"] if label in check["scenario"]]
+                    self.assertIn(token, checks[0]["expected"])
+                    self.assertIn("`includeLookupMeta`", checks[1]["scenario"])
+                    self.assertIn("includeLookupMeta=false", checks[2]["scenario"])
+                    results = " ".join(check["expected"] for check in checks)
+                    self.assertEqual("X-Lookup-Match: EMPTY" in results, entry == "getWidgetJson")
+                    self.assertEqual("404" in results, entry == "getWidgetById")
+                    self.assertEqual("lookupMeta.matchState=FOUND" in results, entry == "getWidgetById")
+                    self.assertEqual(any("widget == null" in check["scenario"] for check in checks),
+                                     entry != "getWidgetXml")
+        all_evidence = {item["evidence_id"]: item["code"] for item in rows[0]["evidence"]}
+        for entry, fragment in (("getWidgetXml", "@Produces(TEXT_XML)"), ("getWidgetJson", "List<WidgetJson>"),
+                                ("getWidgetById", "implementation = WidgetJson.class")):
+            self.assertTrue(any(fragment in all_evidence[key]
+                                for key in contracts[f"WidgetResource.{entry}"]["shape_evidence"]))
+
+    def test_lookup_projection_uses_header_when_http_shape_is_not_established(self):
+        rows, rule = self.lookup_rules("""
+            class WidgetResource {
+                @Produces(APPLICATION_JSON)
+                Response getWidget(String id) {
+                    final Widget widget = widgetApi.getWidget(id);
+                    return serialize(widget);
+                }
+            }
+        """)
+        contract = rule["lookup_response"]
+        self.assertTrue(contract["http"])
+        self.assertEqual(contract["shape"], "unknown")
+        output = rows[1]["output"]
+        self.assertIn("body shape still needs confirmation", rows[1]["input"])
+        self.assertIn("fixed revision's HTTP status", output["acceptance_checks"][0]["scenario"])
+        self.assertIn("X-Lookup-Match: FOUND", output["acceptance_checks"][0]["expected"])
+        self.assertNotIn("EMPTY", json.dumps(output))
+
+    def test_lookup_projection_does_not_infer_json_from_one_of_multiple_media_types(self):
+        rows, rule = self.lookup_rules("""
+            class WidgetResource {
+                @Produces({APPLICATION_JSON, TEXT_PLAIN})
+                Response getWidget(String id) {
+                    final Widget widget = widgetApi.getWidget(id);
+                    final List<Widget> results = List.of(widget);
+                    return Response.ok(results).build();
+                }
+            }
+        """)
+        self.assertEqual(rule["lookup_response"]["shape"], "unknown")
+        self.assertIn("X-Lookup-Match: FOUND", rows[1]["output"]["acceptance_checks"][0]["expected"])
+
 
     def test_call_answer_composes_the_verified_early_return_before_the_call(self):
         for miss, status in (

@@ -538,16 +538,16 @@ WORKFLOW_RULES = {
            'अगले पृष्ठ पुरानी सीमा मानें और बेमेल कर्सर अस्वीकार हो।')),),
     ),
     'projection': DesignPhrases(
-        goal=('查询 {scope} 时支持 `includeLookupMeta=true`。查到数据时返回原数据和 `lookupMeta.matchState=FOUND`，保留现有错误响应。',
-         'Support `includeLookupMeta=true` when looking up {scope}. When found, return the original data and '
-         '`lookupMeta.matchState=FOUND`. Preserve existing error responses.',
-         '{scope} की क्वेरी में `includeLookupMeta=true` दें। परिणाम मिलने पर मूल डेटा और '
-         '`lookupMeta.matchState=FOUND` लौटाएँ। मौजूदा त्रुटि जवाब बनाए रखें।'),
-        tradeoff=('字段能减少额外查询，但可能暴露更多信息或增加读取成本。仅在选择新表示时查询并返回这些字段。',
-         'Extra fields can save calls but add read cost or exposure. Load and return them only for an opted-in '
-         'representation.',
-         'अतिरिक्त फ़ील्ड कॉल घटा सकते हैं लेकिन लागत या डेटा दिखना बढ़ा सकते हैं। नया प्रारूप चुने जाने पर ही '
-         'फ़ील्ड पढ़ें और लौटाएँ।'),
+        goal=('查询 {scope} 时支持 `includeLookupMeta=true`，按各入口的响应格式返回命中状态。保留默认响应和原错误。',
+         'Support `includeLookupMeta=true` when looking up {scope}. Report the match state according to each '
+         "entry's response format. Preserve default and error responses.",
+         '{scope} की क्वेरी में `includeLookupMeta=true` दें। हर मार्ग के उत्तर प्रारूप के अनुसार मिलान की स्थिति '
+         'बताएँ। डिफ़ॉल्ट और त्रुटि उत्तर बनाए रखें।'),
+        tradeoff=('正文元数据便于对象客户端读取。响应头允许数组和 XML 客户端继续使用现有解析器。命中状态复用本次查询结果。',
+         'Object clients can read metadata in the body. A response header lets array and XML clients keep their '
+         'existing parsers. Reuse the current lookup result to determine the state.',
+         'ऑब्जेक्ट क्लाइंट बॉडी में मेटाडेटा पढ़ सकते हैं। हेडर से ऐरे और XML क्लाइंट पुराने पार्सर रख सकते हैं। '
+         'स्थिति के लिए इसी खोज का परिणाम लें।'),
     ),
     'audit': DesignPhrases(
         goal=('让客服通过 {scope} 关联已提交的业务变更和对应原记录。',
@@ -906,20 +906,12 @@ def design_content(topic, language):
     )
 
 
-EMPTY_GOAL = (
-    " 如果源码已有合法的空结果分支，则返回 `lookupMeta.matchState=EMPTY`。",
-    " For an existing empty-success path, return `lookupMeta.matchState=EMPTY`.",
-    " मौजूदा सफल खाली परिणाम पर `lookupMeta.matchState=EMPTY` लौटाएँ।",
-)
-
-
-def design_requirements(topic, category, fields, empty_success=False):
+def design_requirements(topic, category, fields):
     entry = f"`{topic.label}`"
     scope = ", ".join(f"`{value}`" for value in fields) or f"`{topic.event or topic.call['name']}`"
     prefixes = (f"为 {entry} 设计以下改动。", f"Design the following change for {entry}. ",
                 f"{entry} के लिए यह बदलाव डिज़ाइन करें। ")
     return {language: prefixes[idx] + WORKFLOW_RULES[category].goal[idx].format(scope=scope)
-            + (EMPTY_GOAL[idx] if category == "projection" and empty_success else "")
             for idx, language in enumerate(LANGUAGES)}
 
 
@@ -933,81 +925,170 @@ def query_failure_check(option, idx):
     return acceptance(trigger[idx], expected[idx])
 
 
-LOOKUP_CHECKS = {
-    "match": (
-        ("用 `includeLookupMeta=true` 查询一个存在的标识。",
-         "Look up an existing identifier with `includeLookupMeta=true`.",
-         "मौजूदा पहचानकर्ता को `includeLookupMeta=true` के साथ खोजें।"),
-        ("保留原状态和数据，并包含 `lookupMeta.matchState=FOUND`。",
-         "Keep the existing status and data, and include `lookupMeta.matchState=FOUND`.",
-         "मूल स्टेटस और डेटा रखें और `lookupMeta.matchState=FOUND` दें।"),
-    ),
-    "default": (
-        ("查询同一存在的标识，分别省略开关和使用 `includeLookupMeta=false`。",
-         "Look up the same existing identifier with the option omitted and with `includeLookupMeta=false`.",
-         "उसी मौजूदा पहचानकर्ता को पहले विकल्प के बिना और फिर `includeLookupMeta=false` के साथ खोजें।"),
-        ("两次都保留原状态和响应体，均不包含 `lookupMeta`。",
-         "Both responses keep the original status and body and omit `lookupMeta`.",
-         "दोनों जवाब मूल स्टेटस और जवाब का भाग रखें और `lookupMeta` न दें।"),
-    ),
-    "empty": (
-        ("使用 `includeLookupMeta=true` 触发引用源码中的空结果成功分支。",
-         "Trigger the cited successful empty branch with `includeLookupMeta=true`.",
-         "संदर्भित सफल खाली शाखा को `includeLookupMeta=true` के साथ चलाएँ।"),
-        ("保留原成功状态和空数据，包含 `lookupMeta.matchState=EMPTY`。",
-         "Keep the existing success status and empty data and include `lookupMeta.matchState=EMPTY`.",
-         "मूल सफलता स्टेटस और खाली डेटा रखें, और `lookupMeta.matchState=EMPTY` दें।"),
-    ),
-    "not_found": (
-        ("使用 `includeLookupMeta=true` 查询一个不存在的标识。",
-         "Use a nonexistent identifier with `includeLookupMeta=true`.",
-         "गैर-मौजूद पहचानकर्ता को `includeLookupMeta=true` के साथ खोजें।"),
-        ("保留 HTTP 404 和原错误响应体，不返回成功元数据。",
-         "Keep HTTP 404 and the original error body. Omit success metadata.",
-         "HTTP 404 और मूल त्रुटि जवाब रखें और सफलता मेटाडेटा न दें।"),
-    ),
+def lookup_entries(rule):
+    for endpoint in (rule, *rule.get("variants", [])):
+        anchor = endpoint["anchor"]
+        scope = ", ".join(f"`{field}`" for field in endpoint["scope_fields"]) or f"`{anchor['call']}`"
+        yield f"`{anchor['entry']}`", scope, endpoint["lookup_response"]
+
+
+LOOKUP_SHAPES = {
+    "xml": ("XML 文档", "XML document", "XML दस्तावेज़"),
+    "json_array": ("JSON 顶层数组", "top-level JSON array", "शीर्ष-स्तरीय JSON ऐरे"),
+    "json_object": ("JSON 对象", "JSON object", "JSON ऑब्जेक्ट"),
 }
 
 
-def lookup_design(rule, topic, idx):
-    evidence = {item["evidence_id"]: item for item in rule["evidence"]}
-    has_empty = "empty-success" in evidence
-    if has_empty != rule.get("empty_success", False):
-        raise ValueError("Lookup empty-success flag must agree with its verified evidence")
-    result = f"`{topic.result[1]}`" if topic.result and topic.result[0] == "bind" else f"`{topic.effects[0][1]}`"
-    action = (
-        f"在组装成功响应时，用 {result} 构造可选元数据。",
-        f"Build the optional metadata from {result} during successful response assembly.",
-        f"सफल जवाब बनाते समय {result} से वैकल्पिक मेटाडेटा बनाएँ।",
-    )[idx]
-    option_behavior = (
-        "匹配且 `includeLookupMeta=true` 时，保留原数据并添加 `lookupMeta.matchState=FOUND`。保留默认响应和现有错误。",
-        "On a match with `includeLookupMeta=true`, keep the original data and add `lookupMeta.matchState=FOUND`. "
-        "Preserve the default response and existing errors.",
-        "`includeLookupMeta=true` पर मिलान मिले तो मूल डेटा रखें और `lookupMeta.matchState=FOUND` जोड़ें। "
-        "डिफ़ॉल्ट जवाब और मौजूदा त्रुटियाँ बनाए रखें।",
-    )[idx]
-    action += " " + option_behavior
-    facts = []
-    checks = check_pairs([LOOKUP_CHECKS["match"], LOOKUP_CHECKS["default"]], idx)
-    if has_empty:
-        # This span was located as a successful empty return and verified against Git.
-        empty_code = evidence["empty-success"].get("code", "")
-        if re.search(r"emptyList\s*\(|\bList\.of\s*\(\s*\)", empty_code):
-            observation = effect_text(("empty",), LANGUAGES[idx])
+def lookup_effect(shape, http, state, idx):
+    if shape == "json_object":
+        field = f"`lookupMeta.matchState={state}`"
+        return (f"保留原状态、媒体类型和其他 JSON 字段，在正文加入 {field}。",
+                f"Preserve the status, media type and other JSON fields, and add {field} in the body.",
+                f"मूल स्टेटस, मीडिया प्रकार और बाकी JSON फ़ील्ड रखें तथा बॉडी में {field} जोड़ें।")[idx]
+    if http:
+        field = f"`X-Lookup-Match: {state}`"
+        result = (f"保留原状态、媒体类型和响应体，只在响应头返回 {field}。",
+                  f"Preserve the status, media type and body, and return {field} only as a response header.",
+                  f"मूल स्टेटस, मीडिया प्रकार और बॉडी रखें तथा {field} केवल रिस्पॉन्स हेडर में दें।")[idx]
+        if shape in LOOKUP_SHAPES:
+            label = LOOKUP_SHAPES[shape][idx]
+            result += (f" 正文仍可解析为{label}。", f" The unchanged body still parses as a {label}.",
+                       f" मूल बॉडी अब भी {label} के रूप में पढ़ी जाए।")[idx]
+        return result
+    return ("先核对实际返回及其对外协议，再确定如何携带匹配状态。",
+            "Confirm the actual return and its public contract before choosing where to carry the match state.",
+            "मिलान की स्थिति कहाँ देनी है, यह तय करने से पहले वास्तविक रिटर्न और उसका सार्वजनिक अनुबंध जाँचें।")[idx]
+
+
+def lookup_pending(response, idx):
+    if response["shape"] in LOOKUP_SHAPES:
+        return ""
+    if response["http"]:
+        return ("源码已确认是 HTTP 响应，正文形状仍需确认。",
+                "The source confirms an HTTP response. Its body shape still needs confirmation.",
+                "स्रोत HTTP उत्तर की पुष्टि करता है। बॉडी का आकार अभी जाँचना है।")[idx]
+    return ("源码证据不足以确认响应形状和 HTTP 边界。",
+            "Source evidence is insufficient to establish the response shape and HTTP boundary.",
+            "स्रोत से उत्तर का आकार और HTTP सीमा तय करने के लिए पर्याप्त प्रमाण नहीं है।")[idx]
+
+
+def projection_requirements(rule):
+    prompts = {}
+    for idx, language in enumerate(LANGUAGES):
+        parts = []
+        for entry, scope, response in lookup_entries(rule):
+            lead = (f"为 {entry} 设计以下改动。", f"Design the following change for {entry}. ",
+                    f"{entry} के लिए यह बदलाव डिज़ाइन करें। ")[idx]
+            parts.extend((lead + WORKFLOW_RULES["projection"].goal[idx].format(scope=scope),
+                          lookup_pending(response, idx),
+                          lookup_effect(response["shape"], response["http"], "FOUND", idx)))
+            for empty in response["empty"]:
+                parts.extend((("遇到源码已有的空结果成功分支时。", "For the existing successful empty branch.",
+                               "मौजूदा सफल खाली शाखा के लिए।")[idx],
+                              lookup_effect(empty["shape"], response["http"], "EMPTY", idx)))
+        prompts[language] = " ".join(filter(None, parts))
+    return prompts
+
+
+def lookup_branch_case(branch, idx, fallback):
+    conditions = branch["conditions"]
+    if not conditions:
+        return fallback, [branch["evidence_id"]]
+    guard = condition_text(None, LANGUAGES[idx], (item["condition"] for item in conditions))
+    scenario = (f"用 `includeLookupMeta=true` 并构造满足以下条件的请求：{guard}。",
+                f"Use `includeLookupMeta=true` with input that satisfies these conditions: {guard}.",
+                f"`includeLookupMeta=true` के साथ इन शर्तों वाला इनपुट दें: {guard}।")[idx]
+    return scenario, [branch["evidence_id"], *(item["evidence_id"] for item in conditions)]
+
+
+def lookup_design(rule, idx):
+    facts, checks, actions, cited = [], [], [], []
+    for index, (entry, _, response) in enumerate(lookup_entries(rule)):
+        entry_ids = ["entry", "rule"] if index == 0 else [f"variant-{index}"]
+        proof_ids = list(dict.fromkeys([*entry_ids, *response["shape_evidence"]]))
+        cited.extend(proof_ids)
+        shape = response["shape"]
+        if shape in LOOKUP_SHAPES:
+            label = LOOKUP_SHAPES[shape][idx]
+            observed = (f"{entry} 的成功响应为 {label}。", f"The successful response at {entry} is a {label}.",
+                        f"{entry} का सफल उत्तर {label} है।")[idx]
         else:
-            observation = ("源码有显式的空结果成功分支。", "The source has an explicit successful empty-result branch.",
-                           "स्रोत में सफल खाली परिणाम की स्पष्ट शाखा है।")[idx]
-        facts.append(claim(observation, "empty-success"))
-        checks.extend(check_pairs([LOOKUP_CHECKS["empty"]], idx))
-        action += " " + EMPTY_GOAL[idx].strip()
-    if "lookup-error-contract" in evidence:
-        observation = ("端点声明了 HTTP 404。", "The endpoint documents HTTP 404.",
-                       "एंडपॉइंट के दस्तावेज़ में HTTP 404 दर्ज है।")[idx]
-        facts.append(claim(observation, "lookup-error-contract"))
-        checks.extend(check_pairs([LOOKUP_CHECKS["not_found"]], idx))
-    checks.append(query_failure_check("includeLookupMeta=true", idx))
-    return action, facts, checks
+            observed = f"{entry} · {lookup_pending(response, idx)}"
+        facts.append(claim(observed, *proof_ids))
+        if index:
+            operation = f"`{rule['variants'][index - 1]['anchor']['call']}`"
+            facts.append(claim((
+                f"{entry} 通过 {operation} 执行对应查询。",
+                f"{entry} performs the corresponding lookup through {operation}.",
+                f"{entry} संबंधित खोज के लिए {operation} चलाता है।",
+            )[idx], *entry_ids))
+        prefix = (f"通过 {entry} 发起请求。", f"Call {entry}. ", f"{entry} को कॉल करें। ")[idx]
+        enabled = ("用 `includeLookupMeta=true` 查询有匹配数据的样例。",
+                   "Use `includeLookupMeta=true` for a lookup with a match.",
+                   "मिलान वाली खोज में `includeLookupMeta=true` दें।")[idx]
+        comparable = ("先对照固定提交记录 HTTP 状态、媒体类型和正文顶层形状。再",
+                      "Record the fixed revision's HTTP status, media type and top-level body shape, then ",
+                      "पहले स्थिर कमिट का HTTP स्टेटस, मीडिया प्रकार और शीर्ष-स्तरीय बॉडी आकार दर्ज करें। फिर ")[idx]
+        if shape == "unknown" and response["http"]:
+            enabled = comparable + enabled
+        effect = lookup_effect(shape, response["http"], "FOUND", idx)
+        placement = (
+            f"在 {entry} 的成功响应组装边界读取已有查询结果。匹配且 `includeLookupMeta=true` 时，",
+            f"Use the existing lookup result at the success assembly boundary of {entry}. "
+            "On a match with `includeLookupMeta=true`, apply this contract. ",
+            f"{entry} के सफल उत्तर में मौजूदा खोज परिणाम लें। मिलान और `includeLookupMeta=true` होने पर। ",
+        )[idx]
+        actions.append(placement + lookup_pending(response, idx) + " " + effect)
+        checks.append(acceptance(prefix + enabled, effect))
+        unchanged = ("原状态、媒体类型、正文和响应头与固定提交一致。",
+                     "The original status, media type, body and response headers match the fixed revision.",
+                     "मूल स्टेटस, मीडिया प्रकार, बॉडी और रिस्पॉन्स हेडर स्थिर कमिट जैसे रहें।")[idx]
+        if not response["http"]:
+            unchanged = ("对外结果与固定提交一致。", "The public result matches the fixed revision.",
+                         "सार्वजनिक परिणाम स्थिर कमिट जैसा रहे।")[idx]
+        checks.extend((
+            acceptance(prefix + ("查询同一数据并省略 `includeLookupMeta`。",
+                                 "Look up the same data without `includeLookupMeta`.",
+                                 "वही डेटा `includeLookupMeta` के बिना खोजें।")[idx], unchanged),
+            acceptance(prefix + ("查询同一数据并显式传入 `includeLookupMeta=false`。",
+                                 "Look up the same data with explicit `includeLookupMeta=false`.",
+                                 "वही डेटा स्पष्ट `includeLookupMeta=false` से खोजें।")[idx], unchanged),
+        ))
+        for empty in response["empty"]:
+            fact = ("源码有显式的空结果成功分支。", "The source has an explicit successful empty result.",
+                    "स्रोत में सफल खाली परिणाम की स्पष्ट शाखा है।")[idx]
+            trigger = ("使用 `includeLookupMeta=true` 触发引用源码中的空结果成功分支。",
+                       "Trigger the cited successful empty branch with `includeLookupMeta=true`.",
+                       "संदर्भित सफल खाली शाखा को `includeLookupMeta=true` से चलाएँ।")[idx]
+            trigger, evidence_ids = lookup_branch_case(empty, idx, trigger)
+            facts.append(claim(f"{entry} · {fact}", *evidence_ids))
+            empty_effect = lookup_effect(empty["shape"], response["http"], "EMPTY", idx)
+            actions.append((f"{entry} 的显式空成功分支启用时，",
+                            f"On opt-in for the explicit empty success at {entry}. ",
+                            f"{entry} की स्पष्ट सफल खाली शाखा में विकल्प चालू होने पर। ")[idx] + empty_effect)
+            checks.append(acceptance(prefix + trigger, empty_effect))
+        for error in response["errors"]:
+            code = error["status"]
+            fact = (f"端点声明 HTTP {code}。", f"The endpoint documents HTTP {code}.",
+                    f"एंडपॉइंट HTTP {code} दर्ज करता है।") if error["documented"] else (
+                        f"源码有返回 HTTP {code} 的分支。", f"A source branch returns HTTP {code}.",
+                        f"स्रोत की एक शाखा HTTP {code} लौटाती है।")
+            trigger = (f"使用 `includeLookupMeta=true` 触发所引用的 HTTP {code} 错误。",
+                       f"Trigger the cited HTTP {code} error with `includeLookupMeta=true`.",
+                       f"`includeLookupMeta=true` के साथ संदर्भित HTTP {code} त्रुटि चलाएँ।")[idx]
+            if error["documented"] and code == "404":
+                trigger = ("用 `includeLookupMeta=true` 查询不存在的标识。",
+                           "Look up a nonexistent identifier with `includeLookupMeta=true`.",
+                           "गैर-मौजूद पहचानकर्ता को `includeLookupMeta=true` के साथ खोजें।")[idx]
+            trigger, evidence_ids = lookup_branch_case(error, idx, trigger)
+            facts.append(claim(f"{entry} · {fact[idx]}", *evidence_ids))
+            expected = (f"仍返回 HTTP {code} 和原错误体，省略成功元数据。",
+                        f"Keep HTTP {code} and the original error body, with no success metadata.",
+                        f"HTTP {code} और मूल त्रुटि बॉडी बनाए रखें, सफलता मेटाडेटा न दें।")[idx]
+            checks.append(acceptance(prefix + trigger, expected))
+        failure = query_failure_check("includeLookupMeta=true", idx)
+        checks.append(acceptance(prefix + failure["scenario"], failure["expected"]))
+    return " ".join(actions), facts, checks, list(dict.fromkeys(cited))
 
 
 SCHEDULE_CANCEL_ACTION = (
@@ -1052,30 +1133,22 @@ def workflow_design(topic, language, rule):
                      f" यह कॉल तब होती है जब {guard}।")[idx]
     facts = [claim(observed, "entry", "rule")]
     ids = ["entry", "rule"]
-    if category == "projection":
-        action, lookup_facts, checks = lookup_design(rule, topic, idx)
-        facts.extend(lookup_facts)
-        action = (
-            f"在 {entry} 成功查询之后接入。{action}",
-            f"Integrate after a successful lookup in {entry}. {action}",
-            f"{entry} में सफल खोज के बाद बदलाव जोड़ें। {action}",
-        )[idx]
-        if any(item["evidence_id"] == "lookup-flow" for item in rule["evidence"]):
-            ids.append("lookup-flow")
-    else:
-        action = SCHEDULE_CANCEL_ACTION[idx] if category == "schedule-cancel" else recipe.action[idx]
-        action = (
-            f"在 {entry} 调用 `{topic.call['name']}` 的位置接入。{action}",
-            f"Integrate at the call to `{topic.call['name']}` in {entry}. {action}",
-            f"{entry} में `{topic.call['name']}` की कॉल पर बदलाव जोड़ें। {action}",
-        )[idx]
-        pairs = SCHEDULE_CANCEL_CHECKS if category == "schedule-cancel" else recipe.checks
-        checks = check_pairs(pairs, idx)
     policy = (
         "保留原有的身份、租户和业务授权检查及默认行为。",
         "Keep the existing identity, tenant and business authorization checks and default behavior.",
         "पहचान, टेनेंट और व्यावसायिक अनुमति की मौजूदा जाँच और डिफ़ॉल्ट व्यवहार बनाए रखें।",
     )[idx]
+    if category == "projection":
+        action, lookup_facts, checks, ids = lookup_design(rule, idx)
+        return goal, compose_design(goal, facts + lookup_facts, action, recipe.tradeoff[idx], policy, checks, ids)
+    action = SCHEDULE_CANCEL_ACTION[idx] if category == "schedule-cancel" else recipe.action[idx]
+    action = (
+        f"在 {entry} 调用 `{topic.call['name']}` 的位置接入。{action}",
+        f"Integrate at the call to `{topic.call['name']}` in {entry}. {action}",
+        f"{entry} में `{topic.call['name']}` की कॉल पर बदलाव जोड़ें। {action}",
+    )[idx]
+    pairs = SCHEDULE_CANCEL_CHECKS if category == "schedule-cancel" else recipe.checks
+    checks = check_pairs(pairs, idx)
     scoped_check = (
         f"在 {entry} 使用 {scope}。", f"At {entry} using {scope}, execute this fixture. ",
         f"{entry} में {scope} के साथ यह परीक्षण करें। ",

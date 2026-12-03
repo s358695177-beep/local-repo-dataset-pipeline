@@ -14,7 +14,8 @@
 | 三语证据、固定提交和分组划分 | 已通过 | 160 组同题三语，579 处源码证据通过 Git 原文复核；训练和测试的来源组、题目和记录标识互斥。[复验报告](../outputs/20261202-200009-889082/delivery-verification.json) · [划分清单](../outputs/20261202-200009-889082/dataset/split-manifest.json) |
 | 模块、入口及规则覆盖 | 已通过，Petclinic 本次复跑产物随附 | Kill Bill 统计见下文。Spring Petclinic 对固定提交复跑 2 道业务题和 2 道设计题，12 条三语记录及 9 处源码证据通过核验。[Kill Bill 报告](../outputs/20261202-200009-889082/generation-report.json) · [Petclinic 生成报告](../outputs/20261203-072710-575956/generation-report.json) · [Petclinic 业务题](../outputs/20261203-072710-575956/business-qa.jsonl) · [Petclinic 设计题](../outputs/20261203-072710-575956/architecture-design.jsonl) |
 | 全批语义质量和设计可行性 | 数据质量与设计方案静态评审已通过 | 修订 10 道业务题面和 44 道设计题，54 项定向问题已解决，待核实 0 项。复验 160 道题、480 条三语记录、612 处固定提交证据和原来源组划分。设计实施后测试实际执行 0 条。[原评审](semantic-review.md) · [修订与复验说明](data-quality-revision.md) · [业务数据](../outputs/20261203-081908-448784/business-qa.jsonl) · [设计数据](../outputs/20261203-081908-448784/architecture-design.jsonl) · [复验报告](../outputs/20261203-081908-448784/revision-report.json) |
-| 生成器回归 | 已通过 | 当前代码的 55 项 Python 测试通过。历史 `--auto-pilot 1 1` 生成两题六条记录，并正常划分。小批报告 `outputs/20261203-013636-138538/generation-report.json` |
+| 生成器回归 | 已通过 | 当前代码的 57 项 Python 测试通过。历史 `--auto-pilot 1 1` 生成两题六条记录，并正常划分。小批报告 `outputs/20261203-013636-138538/generation-report.json` |
+| 查询元数据按响应格式首次自动生成 | 已通过生成与独立复验 | 固定提交上直接运行 `--auto-pilot 110 50`。目录的 XML 和 JSON 数组入口均保留正文并用响应头返回命中状态，账户 JSON 对象入口在正文追加元数据。复验 160 道题、480 条三语记录和 627 处 Git 证据。[样例与命令](submission-guide.md#xmljson-首次自动生成验证) · [设计 JSONL](../outputs/20261203-085409-537854/architecture-design.jsonl) · [独立复验报告](../outputs/20261203-085409-537854/delivery-verification.json) |
 | 可选微调与同集评测 | 已通过 | 两组适配器权重哈希与报告相符。三组答案各 96 条，与原测试记录的 ID 和顺序一致。[微调运行报告](../outputs/20261202-200009-889082/finetuning/run-report.json) · [抽样盲评](../outputs/20261202-200009-889082/finetuning/quality-evaluation.md) |
 
 ## 外部需求实跑
