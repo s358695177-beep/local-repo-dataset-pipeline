@@ -218,6 +218,24 @@ class AutoQAPilotTest(TestCase):
                                       "मौजूदा सेवा बंडल में ब्लॉकिंग स्टेटस जोड़ना")):
             self.assertIn(phrase, localized_scenario(topic, idx))
 
+    def test_scenario_uses_the_business_object_rather_than_its_selector(self):
+        examples = (
+            ("CatalogResource", "getProductForSubscriptionAndDate", "event.getNextProduct()",
+             ("指定日期的订阅对应的产品", "the subscription's product for a specified date", "सदस्यता से संबंधित उत्पाद")),
+            ("OverdueResource", "uploadOverdueConfigXmlOriginal", "api.uploadOverdueConfig(overdueXML)",
+             ("上传逾期配置 XML", "upload overdue configuration XML", "बकाया नीति का कॉन्फ़िगरेशन XML")),
+            ("InvoicePaymentResource", "createChargebackReversal", "paymentApi.createChargebackReversal(id)",
+             ("撤销已有拒付", "reverse an existing chargeback", "मौजूदा चार्जबैक को उलटना")),
+            ("AccountResource", "getBlockingStateAuditLogsWithHistory", "api.getAuditLogsWithHistoryForId(id)",
+             ("读取阻断状态审计历史", "read blocking state audit history", "ब्लॉकिंग स्टेटस के ऑडिट इतिहास")),
+        )
+        for resource, method, call, phrases in examples:
+            with self.subTest(entry=method):
+                topic = Topic({"name": method}, resource, "workflow-call", None, (),
+                              (("delegate", call),), call, [], {"name": call.split("(")[0]})
+                for idx, phrase in enumerate(phrases):
+                    self.assertIn(phrase, localized_scenario(topic, idx))
+
     def test_lookup_projection_requires_an_explicit_empty_success_path(self):
         for return_on_miss in ("throw new AccountException();",
                                "return Response.status(Status.OK).entity(Collections.emptyList()).build();"):

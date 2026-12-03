@@ -1,0 +1,1911 @@
+{
+  "baseline": "20261202-200009-889082",
+  "commit": "5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9",
+  "profiles": {
+    "version": {
+      "change": [
+        "在 `{entry}` 派发的写事务中加入可选 `If-Match`。按 {detail} 读、比、写同一版本，成功提交后更新版本。过时请求返回 `412`，业务状态和外部调用不变。",
+        "At the write boundary reached by `{entry}`, accept optional `If-Match`. Read, compare and write the revision for {detail} in one transaction and update it on commit. Return `412` for stale requests without changing business state or making external calls.",
+        "`{entry}` की लिखने वाली सीमा पर वैकल्पिक `If-Match` जोड़ें। {detail} का संस्करण एक ही ट्रांज़ैक्शन में पढ़ें, मिलाएँ और सफल कमिट पर बढ़ाएँ। पुराने संस्करण पर `412` दें और व्यावसायिक स्थिति या बाहरी कॉल न बदलें।"
+      ],
+      "scenario": [
+        "为 {fixture} 发出两个带同一 `If-Match` 的合法写请求，并让第一个先提交。",
+        "Send two valid writes for {fixture} with the same `If-Match` and commit the first before the second.",
+        "{fixture} के लिए समान `If-Match` वाले दो वैध बदलाव भेजें और पहले वाले को पहले कमिट करें।"
+      ],
+      "expected": [
+        "第一个结果与固定提交的单次成功请求一致。第二个返回 `412`，且没有额外持久化或外部调用。",
+        "The first matches a single successful request on the fixed revision. The second returns `412` with no extra persistence or external call.",
+        "पहला नतीजा स्थिर कमिट में एक सफल अनुरोध जैसा हो। दूसरा `412` दे और अतिरिक्त लेखन या बाहरी कॉल न हो।"
+      ]
+    },
+    "audit": {
+      "change": [
+        "从 `{entry}` 的授权操作传递 `correlationId`。让 {detail} 与成功业务结果在同一提交边界写入审计 outbox，向按租户和原实体权限过滤的查询公开。",
+        "Pass `correlationId` from the authorized `{entry}` operation. At the same commit boundary as success, write {detail} to an audit outbox and expose it through a query restricted by tenant and the original entity permissions.",
+        "`{entry}` की अधिकृत कार्रवाई से `correlationId` भेजें। सफलता के साथ उसी कमिट में {detail} ऑडिट आउटबॉक्स में लिखें और खोज को टेनेंट व मूल इकाई की अनुमति से सीमित करें।"
+      ],
+      "scenario": [
+        "用 {fixture} 执行一次成功操作，再令另一次在提交前失败。用原租户和其他租户分别按 `correlationId` 查询。",
+        "Run a successful operation using {fixture}, then fail a separate operation before commit. Query by `correlationId` in the original tenant and a different tenant.",
+        "{fixture} से एक सफल कार्रवाई करें, फिर दूसरी को कमिट से पहले विफल करें। मूल और दूसरे टेनेंट से `correlationId` खोजें।"
+      ],
+      "expected": [
+        "授权查询对成功操作只返回一条关联审计记录。失败操作没有成功审计，其他租户也无法读取。",
+        "An authorized query returns exactly one correlated audit row for success. Failure has no success audit, and the other tenant cannot read it.",
+        "अधिकृत खोज में सफल कार्रवाई की ठीक एक संबंधित ऑडिट पंक्ति मिले। विफलता की सफलता ऑडिट न हो और दूसरा टेनेंट उसे न पढ़ सके।"
+      ]
+    },
+    "retry": {
+      "change": [
+        "在 `{entry}` 的授权写边界接收可选 `Idempotency-Key`。按租户和 {detail} 保留键，持久化规范化输入摘要及最终响应。外部提交须沿用同一稳定操作标识或先查询结果，避免未知结果时重做。",
+        "At the authorized write boundary for `{entry}`, accept optional `Idempotency-Key`. Reserve it by tenant and {detail}, and persist the canonical request digest and final response. An external write must reuse a stable operation identifier or be reconciled before retrying an unknown outcome.",
+        "`{entry}` की अधिकृत लिखने वाली सीमा पर वैकल्पिक `Idempotency-Key` लें। टेनेंट और {detail} से कुंजी बाँधें और मानक अनुरोध डाइजेस्ट व अंतिम जवाब सहेजें। बाहरी बदलाव में स्थिर ऑपरेशन आईडी दोहराएँ या अनिश्चित नतीजे को फिर चलाने से पहले मिलान करें。"
+      ],
+      "scenario": [
+        "对 {fixture} 用同一 `Idempotency-Key` 并发提交。模拟首次完成后客户端超时，再用原载荷及修改后的载荷分别重试。",
+        "Submit {fixture} concurrently with the same `Idempotency-Key`. Simulate a client timeout after completion, then retry both the original and a changed payload.",
+        "{fixture} को समान `Idempotency-Key` से साथ भेजें। काम पूरा होने के बाद क्लाइंट टाइमआउट कराएँ और मूल व बदले पेलोड से दोहराएँ।"
+      ],
+      "expected": [
+        "原载荷重放首次状态和响应体，业务写入或外部操作仅生效一次。变更载荷返回 `409`，无新效果。",
+        "An identical retry replays the first status and body. The business write or external operation takes effect once. A changed payload returns `409` without further effects.",
+        "समान पेलोड पर पहला स्टेटस और जवाब दोहरें। व्यावसायिक लेखन या बाहरी कार्रवाई एक बार हो। बदले पेलोड पर `409` मिले और नया प्रभाव न हो।"
+      ]
+    },
+    "page": {
+      "change": [
+        "在 `{entry}` 调用的查询层，为 {detail} 提供可选 `cursor`。绑定租户、过滤条件、快照边界和唯一排序键。首次空游标开启快照，后续带 `cursor` 时拒绝混用显式旧分页参数。",
+        "In the query layer behind `{entry}`, add optional `cursor` for {detail}. Bind it to tenant, filters, snapshot boundary and a unique sort key. An empty initial cursor opens a snapshot. Reject subsequent cursors mixed with explicit legacy pagination parameters.",
+        "`{entry}` की क्वेरी परत में {detail} के लिए वैकल्पिक `cursor` जोड़ें। उसे टेनेंट, फ़िल्टर, स्नैपशॉट सीमा और अद्वितीय क्रम-कुंजी से बाँधें। पहली खाली कर्सर वैल्यू स्नैपशॉट खोले। बाद में स्पष्ट पुराने पेजिंग पैरामीटर साथ देने पर रोकें।"
+      ],
+      "scenario": [
+        "以 {fixture} 读取首屏，插入一个会排在尾页的对象。继续使用原 `cursor`，再修改过滤条件重用该游标。",
+        "Read the first page of {fixture}, then insert an object that would sort onto a later page. Continue with the original `cursor`, then reuse it with changed filters.",
+        "{fixture} का पहला पृष्ठ पढ़ें, फिर बाद के पृष्ठ पर क्रम में आने वाला ऑब्जेक्ट जोड़ें। मूल `cursor` से आगे पढ़ें और फिर फ़िल्टर बदलकर दोहराएँ।"
+      ],
+      "expected": [
+        "原快照续页没有新增或重复对象。过滤条件变化返回 `400`，不泄露结果。",
+        "Continuation excludes the new object and contains no duplicates. Changed filters return `400` without exposing results.",
+        "अगला पृष्ठ नए ऑब्जेक्ट और डुप्लिकेट न दिखाए। बदले फ़िल्टर पर `400` मिले और परिणाम उजागर न हों।"
+      ]
+    },
+    "ordering": {
+      "change": [
+        "在 `{entry}` 的分派边界按租户和 {detail} 保存事件标识与单调版本。在同一持久化边界去重和检查顺序，只有证实完全取代旧状态的版本才允许跳过。缺版本的旧事件沿现有路径处理。",
+        "At dispatch in `{entry}`, persist event ID and a monotonic version keyed by tenant and {detail}. Deduplicate and order at the same persistence boundary; skip older versions only when the new state is known to supersede them. Keep the legacy path when versions are absent.",
+        "`{entry}` की डिस्पैच सीमा पर टेनेंट और {detail} से इवेंट आईडी व बढ़ता संस्करण सहेजें। उसी लेखन सीमा पर डुप्लिकेट और क्रम जाँचें। पुरानी वैल्यू केवल तब छोड़ें जब नई स्थिति उसे पूरी तरह बदलती हो। संस्करण गायब हो तो पुराना पथ रखें।"
+      ],
+      "scenario": [
+        "对 {fixture} 先投递版本 `2`，再投递被其完整取代的版本 `1`，重放版本 `2` 的同一事件标识，另发一个不同对象的版本 `1`。",
+        "Deliver version `2` for {fixture}, then superseded version `1`, replay the same event ID for version `2`, and deliver version `1` for another object.",
+        "{fixture} के लिए संस्करण `2` भेजें, फिर पूरी तरह बदला हुआ संस्करण `1`, फिर संस्करण `2` की वही इवेंट आईडी दोहराएँ और दूसरे ऑब्जेक्ट का संस्करण `1` भेजें।"
+      ],
+      "expected": [
+        "第一个对象只执行版本 `2` 一次，最终保持其状态。第二个对象独立执行。",
+        "The first object applies version `2` once and retains its state. The second object is applied independently.",
+        "पहले ऑब्जेक्ट पर संस्करण `2` एक बार लागू हो और उसी की स्थिति बनी रहे। दूसरा ऑब्जेक्ट स्वतंत्र रूप से लागू हो।"
+      ]
+    }
+  },
+  "business": {
+    "repo.qa.288a3f00de97ba47d60c": {
+      "entry": "OverdueResource.uploadOverdueConfigXmlOriginal",
+      "issue": "三语都把上传对象泛写为逾期账务。写入对象是逾期配置 XML。",
+      "prompt_terms": [
+        "逾期配置 XML",
+        "overdue configuration XML",
+        "बकाया नीति का कॉन्फ़िगरेशन XML"
+      ]
+    },
+    "repo.qa.888121d85adcc792e3cd": {
+      "entry": "InvoicePaymentResource.createChargebackReversal",
+      "issue": "三语题面写成创建拒付，315–321 行是撤销已有拒付的调用。",
+      "prompt_terms": [
+        "撤销已有拒付",
+        "reverse an existing chargeback",
+        "मौजूदा चार्जबैक को उलटना"
+      ]
+    },
+    "repo.qa.ee7f94d8c9e4f09e5e11": {
+      "entry": "InvoiceResource.createExternalCharges",
+      "issue": "三语题面写成创建发票，核心调用插入外部费用并返回费用发票项。"
+    },
+    "repo.qa.f3e716df687b4fbabcbd": {
+      "entry": "InvoiceResource.createTaxItems",
+      "issue": "三语题面写成创建发票，第 650 行插入税费项。"
+    },
+    "repo.qa.faf7e79f921bdbc163e7": {
+      "entry": "AccountResource.getBlockingStateAuditLogsWithHistory",
+      "issue": "三语把审计历史与阻断状态的从属关系写得含糊。核心读取是该阻断状态的审计历史。"
+    },
+    "repo.qa.503a17c2cb4bf179de0e": {
+      "entry": "OverdueResource.getOverdueConfigJson",
+      "issue": "三语题面表述为逾期账务，实际读取的是租户的逾期配置。"
+    },
+    "repo.qa.a179cfe41dda6978aa87": {
+      "entry": "CatalogResource.getPriceListForSubscriptionAndDate",
+      "issue": "题面写读取订阅，核心对象为指定日期的价目表。原记录的前置 400 有支撑，474–476 行另有价目表为空的 400。"
+    },
+    "repo.qa.38e40b9a810de37b22e0": {
+      "entry": "AccountResource.getAccountAuditLogs",
+      "issue": "三语题面写读取账户，核心源码读取的是账户审计日志。"
+    },
+    "repo.qa.4930a6542d8998c807e8": {
+      "entry": "CatalogResource.getPhaseForSubscriptionAndDate",
+      "issue": "题面写读取订阅，实际对象是指定日期的套餐阶段。第 422–424 行另有阶段为空的 400。"
+    },
+    "repo.qa.2377c36293e37c32ebf8": {
+      "entry": "CatalogResource.getProductForSubscriptionAndDate",
+      "issue": "题面写读取订阅，实际对象是指定日期的产品。第 448–450 行另有产品为空的 400。"
+    }
+  },
+  "design": {
+    "repo.qa.c1ca16ab2cc6bc3b727c": {
+      "entry": "PaymentResource.cancelScheduledPaymentTransactionById",
+      "issue": [
+        "预约记录的服务层原子终态与两种入口绑定符合调用边界。",
+        "缺省响应已承诺保留，需确认执行器和取消端共有版本条件。",
+        "竞态与两种标识可观察，补关闭开关和原响应体。"
+      ],
+      "change": [
+        "两种标识先解析到同一排程 ID。启用可选结果时，执行器和取消端在排程所有者的同一原子终态操作上竞争。通过扩展响应返回 `scheduleState`。 在 `PaymentProcessor` 的移除通知和 `BaseRetryService` 的重试调用前，以租户和尝试 ID 竞争同一持久条件。没有可解析尝试时用独立缺失结果，不能当成已执行。",
+        "Resolve both selectors to one schedule ID. When result reporting is enabled, have the executor and cancellation race on one atomic terminal transition at the schedule owner, and return `scheduleState` in the extended response. Share one durable guard on tenant and attempt ID before removing notifications in `PaymentProcessor` and dispatching retries in `BaseRetryService`. No resolvable attempt uses a separate missing result, never an executed result.",
+        "दोनों पहचानकर्ताओं को एक शेड्यूल आईडी में बदलें। परिणाम सक्षम होने पर निष्पादन और रद्दीकरण शेड्यूल स्वामी की एक ही ऐटॉमिक अंतिम क्रिया पर प्रतिस्पर्धा करें और विस्तारित उत्तर में `scheduleState` दें। `PaymentProcessor` में सूचना हटाने और `BaseRetryService` में रीट्राई से पहले टेनेंट व प्रयास आईडी की साझा टिकाऊ शर्त रखें। प्रयास न मिले तो अलग अनुपस्थिति परिणाम दें, निष्पादित न मानें।"
+      ],
+      "scenario": [
+        "用 ID 和外部键各跑一次相同竞态。分别令取消和执行先完成。",
+        "Run the same race using the ID and the external key. Give cancellation and execution the first transition in separate runs.",
+        "आईडी और बाहरी कुंजी से समान प्रतिस्पर्धा चलाएँ। अलग परीक्षणों में रद्दीकरण और निष्पादन को पहले पूरा करें।"
+      ],
+      "expected": [
+        "取消胜出返回 `CANCELLED` 且不会执行；执行胜出返回 `ALREADY_EXECUTED` 且无重复付款。",
+        "Cancellation winning returns `CANCELLED` and prevents execution. Execution winning returns `ALREADY_EXECUTED` with no duplicate payment.",
+        "रद्दीकरण जीतने पर `CANCELLED` लौटे और निष्पादन न हो। निष्पादन जीतने पर `ALREADY_EXECUTED` लौटे और दोहरा भुगतान न हो।"
+      ],
+      "anchors": [
+        {
+          "path": "jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/PaymentResource.java",
+          "start": 782,
+          "end": 783,
+          "marker": "Status.NO_CONTENT",
+          "observation": [
+            "ID 路径委托取消后返回 204。",
+            "The ID route delegates cancellation and returns 204.",
+            "आईडी मार्ग रद्दीकरण सौंपकर 204 देता है।"
+          ]
+        },
+        {
+          "path": "jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/PaymentResource.java",
+          "start": 801,
+          "end": 802,
+          "marker": "Status.NO_CONTENT",
+          "observation": [
+            "外部键路径委托取消后同样返回 204。",
+            "The external-key route also returns 204 after delegation.",
+            "बाहरी कुंजी मार्ग भी सौंपने के बाद 204 देता है।"
+          ]
+        },
+        {
+          "path": "payment/src/main/java/org/killbill/billing/payment/core/PaymentProcessor.java",
+          "start": 170,
+          "end": 178,
+          "marker": "lastPaymentAttempt.getId()",
+          "observation": [
+            "两种标识汇合到最后的付款尝试 ID，无尝试时提前返回。",
+            "Both selectors converge on the last payment attempt ID, returning early when there is no attempt.",
+            "दोनों पहचानकर्ता आखिरी भुगतान प्रयास आईडी तक पहुँचते हैं और प्रयास न हो तो पहले लौटते हैं।"
+          ]
+        },
+        {
+          "path": "payment/src/main/java/org/killbill/billing/payment/core/PaymentProcessor.java",
+          "start": 183,
+          "end": 192,
+          "marker": "removeNotification",
+          "observation": [
+            "旧取消按账户和租户查找未来通知，并按尝试 ID 移除通知。",
+            "Current cancellation finds future notifications by account and tenant and removes a notification matching the attempt ID.",
+            "पुराना रद्दीकरण खाता व टेनेंट से भविष्य सूचनाएँ खोजकर प्रयास आईडी वाली सूचना हटाता है।"
+          ]
+        },
+        {
+          "path": "payment/src/main/java/org/killbill/billing/payment/retry/BaseRetryService.java",
+          "start": 81,
+          "end": 81,
+          "marker": "retryPaymentTransaction(key.getAttemptId()",
+          "observation": [
+            "现有执行器也按尝试 ID 分派重试。",
+            "The existing executor also dispatches retries using the attempt ID.",
+            "मौजूदा एक्ज़ीक्यूटर भी प्रयास आईडी से रीट्राई चलाता है।"
+          ]
+        }
+      ],
+      "additional_checks": [
+        {
+          "scenario": [
+            "两种标识都省略选项，再以启用选项的有效交易复现没有付款尝试的分支。",
+            "Omit the option with either selector, then opt in for a valid transaction with no payment attempt.",
+            "दोनों पहचानकर्ताओं पर विकल्प छोड़ें, फिर बिना भुगतान प्रयास के वैध लेनदेन पर विकल्प चालू करें।"
+          ],
+          "expected": [
+            "未启用保留 `204` 与空正文。新路径在没有尝试时返回 `404`，无排程写入，不返回 `ALREADY_EXECUTED`。",
+            "Opt-out keeps `204` with an empty body. When no attempt exists the new path returns `404`, writes no schedule, and does not return `ALREADY_EXECUTED`.",
+            "विकल्प बंद हो तो `204` व खाली बॉडी रहे। प्रयास न हो तो नया पथ `404` दे, शेड्यूल न लिखे और `ALREADY_EXECUTED` न दे।"
+          ]
+        }
+      ]
+    },
+    "repo.qa.52c6521c6a8a5c9e32a7": {
+      "entry": "OverdueResource.getOverdueConfigJson",
+      "issue": [
+        "读取后计算指纹的边界合理，XML 变体没有明确参与哈希的字段或输入。",
+        "缺省协议没有规定元数据载体。XML 与 JSON 共用摘要时需定义格式无关的规范化。",
+        "字段重排和变更可测，第二个变体用例欠具体输入及比较对象。"
+      ],
+      "change": [
+        "两种读取路径取得配置对象后，用同一规范字段顺序和保留业务列表顺序的表示计算摘要。按请求选择返回 `X-Config-Fingerprint`，复用 XML、JSON 旧序列化。",
+        "After both reads load the config, hash a common representation with canonical field order and business list order preserved. Expose `X-Config-Fingerprint` on opt-in and reuse the existing XML and JSON serializers.",
+        "दोनों पथों में कॉन्फ़िगरेशन पढ़ने के बाद मानक फ़ील्ड क्रम तथा व्यावसायिक सूची क्रम वाली समान सामग्री का हैश बनाएँ। चयन पर `X-Config-Fingerprint` दें और मौजूदा XML तथा JSON सीरियलाइज़र रखें।"
+      ],
+      "scenario": [
+        "读取同一配置的 XML 和 JSON，重排对象字段，再实际改变一个逾期阈值。每次都选择指纹。",
+        "Read the same config as XML and JSON, reorder object fields, then actually change an overdue threshold. Request the fingerprint every time.",
+        "एक ही कॉन्फ़िगरेशन XML और JSON में पढ़ें, ऑब्जेक्ट फ़ील्ड का क्रम बदलें, फिर एक वास्तविक सीमा बदलें। हर बार फ़िंगरप्रिंट माँगें।"
+      ],
+      "expected": [
+        "两种表示和重排的 `X-Config-Fingerprint` 相等。改阈值后两种表示返回同一个不同的摘要。",
+        "Both representations and reordered fields give equal `X-Config-Fingerprint` values. After the threshold changes both return the same new digest.",
+        "दोनों रूपों और बदले फ़ील्ड क्रम का `X-Config-Fingerprint` समान हो। सीमा बदलने पर दोनों एक ही नया हैश दें।"
+      ]
+    },
+    "repo.qa.883c1f2d79757b092347": {
+      "entry": "PaymentResource.refundPayment",
+      "issue": [
+        "退款派发前能引入预览，但复用纯计算要求拆分插件调用和写路径。",
+        "提交重新校验方向合理，先界定插件／网关报价能力与权限。",
+        "同快照对照可测，补零外部退款调用及状态变化时的具体结果。"
+      ],
+      "change": [
+        "在 `refundPaymentInternal` 的实际派发前抽取只读退款资格与金额计算。预览返回金额、币种和快照标识，不声称网关已报价。提交前重验快照，过期返回 `409`。",
+        "Extract a read-only eligibility and amount check before dispatch in `refundPaymentInternal`. Preview returns amount, currency and a snapshot ID without promising a gateway quote. Recheck on commit and return `409` for a stale snapshot.",
+        "`refundPaymentInternal` की कार्रवाई से पहले केवल पढ़ने वाली पात्रता और राशि गणना अलग करें। पूर्वावलोकन राशि, मुद्रा और स्नैपशॉट देता है, गेटवे कोट नहीं। कमिट पर दोबारा जाँचें और पुराने स्नैपशॉट पर `409` दें।"
+      ],
+      "scenario": [
+        "两种选择器各用一笔可退 10 的交易预览。预览后并发退款令可退款余额降到 5，再提交旧快照。",
+        "With each selector, preview a transaction with 10 refundable. Reduce the remaining amount to 5 with a concurrent refund, then submit the old snapshot.",
+        "दोनों चयनकों से 10 वापसी योग्य लेनदेन का पूर्वावलोकन करें। समवर्ती रिफंड से शेष 5 करें और पुराना स्नैपशॉट भेजें।"
+      ],
+      "expected": [
+        "预览显示 10 且不写账或呼叫退款网关；旧快照返回 `409` 且没有额外退款。",
+        "Preview shows 10 with zero ledger writes or refund gateway calls. The stale snapshot returns `409` with no extra refund.",
+        "पूर्वावलोकन 10 दिखाए और कोई लेखा लेखन या रिफंड गेटवे कॉल न हो। पुराना स्नैपशॉट `409` दे और अतिरिक्त रिफंड न हो।"
+      ]
+    },
+    "repo.qa.5e6e4b8a66cf3cb5de42": {
+      "entry": "OverdueResource.uploadOverdueConfigXmlOriginal",
+      "issue": [
+        "上传委托可接原子版本检查，须定位配置存储的实际版本和写事务。",
+        "须覆盖旧 XML、JSON 接口，兼顾旧 XML 响应体契约。",
+        "并发预期明确，补不带版本、错误码及落库计数。"
+      ],
+      "profile": "version",
+      "detail": [
+        "同租户的逾期配置修订号，XML 和 JSON 共享",
+        "the same tenant's overdue configuration revision shared by XML and JSON",
+        "समान टेनेंट का XML और JSON में साझा बकाया कॉन्फ़िगरेशन संस्करण"
+      ],
+      "fixture": [
+        "同一租户的 XML 与 JSON 上传",
+        "uploads through XML and JSON for one tenant",
+        "एक टेनेंट के XML और JSON अपलोड"
+      ],
+      "addendum": [
+        "旧 XML、JSON 两种上传入口写同一租户配置。",
+        "Both legacy XML and JSON upload routes write the same tenant config.",
+        "पुराने XML और JSON अपलोड एक ही टेनेंट कॉन्फ़िगरेशन लिखें।"
+      ]
+    },
+    "repo.qa.99245affae94687eae4f": {
+      "entry": "PaymentResource.captureAuthorization",
+      "issue": [
+        "入口可委托服务层检查；现状只证明捕获调用，新增跨字段规则未定义。",
+        "原有校验须原样保留，两种选择器的规则一致尚待定义。",
+        "缺具体合法边界、非法字段组合和稳定错误码，无法直接写验收。"
+      ],
+      "change": [
+        "在两种选择器解析授权后、进入 `captureAuthorizationInternal` 的付款派发之前，对新校验契约检查部分捕获金额。可选金额给出时必须大于零且不超过同币种剩余授权，失败返回 `422` 与字段 `amount`。 保留入口现有的必填金额检查及账户币种回退。",
+        "After either selector resolves the authorization and before payment dispatch in `captureAuthorizationInternal`, apply the new partial-capture contract. An explicit amount must be positive and no greater than the remaining authorization in the same currency. A failure returns `422` with field `amount`. Preserve the existing required amount check and account currency fallback.",
+        "दोनों चयनकों से प्राधिकरण मिलने पर `captureAuthorizationInternal` की भुगतान कार्रवाई से पहले नया आंशिक कैप्चर नियम लागू करें। दी हुई राशि सकारात्मक और उसी मुद्रा की बची प्राधिकृत राशि से अधिक न हो। असफलता पर `422` और `amount` दें। राशि की मौजूदा अनिवार्य जाँच तथा खाते की डिफ़ॉल्ट मुद्रा रखें।"
+      ],
+      "scenario": [
+        "对剩余授权 10，在新契约下以两种选择器分别捕获 10、0 和 11，使用独立交易。",
+        "With a remaining authorization of 10, try 10, 0 and 11 in the new contract for both selectors using separate transactions.",
+        "बचे हुए प्राधिकरण 10 पर अलग लेनदेन लेकर दोनों चयनकों से नए अनुबंध में 10, 0 और 11 आज़माएँ।"
+      ],
+      "expected": [
+        "10 进入现有捕获流程。0 和 11 返回 `422`，错误字段为 `amount`，未调用付款插件。",
+        "10 reaches the existing capture path. 0 and 11 return `422` with field `amount` and no payment plugin call.",
+        "10 मौजूदा कैप्चर पथ तक जाए। 0 और 11 पर `422` और `amount` हों तथा भुगतान प्लगइन न चले।"
+      ],
+      "anchors": [
+        {
+          "path": "jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/PaymentResource.java",
+          "start": 372,
+          "end": 382,
+          "marker": "getPaymentByIdOrKey",
+          "observation": [
+            "旧入口要求金额，解析付款和账户后从请求或账户确定币种。",
+            "The current path requires an amount, resolves payment and account, then gets currency from the request or account.",
+            "मौजूदा पथ राशि माँगता है, भुगतान और खाता खोजता है और अनुरोध या खाते से मुद्रा लेता है।"
+          ]
+        }
+      ]
+    },
+    "repo.qa.5840a6888fbe82d3c227": {
+      "entry": "PaymentResource.chargebackReversalPayment",
+      "issue": [
+        "撤销拒付的服务调用可作为关联入口，审计持久化须在真实提交边界。",
+        "需明确最小字段、租户可见性及对插件操作的关联。",
+        "成功与失败区分可测，补失败审计语义和审计查询接口。"
+      ],
+      "profile": "audit",
+      "detail": [
+        "付款 ID、撤销交易 ID 和结果",
+        "payment ID, reversal transaction ID and outcome",
+        "भुगतान आईडी, रिवर्सल लेनदेन आईडी व परिणाम"
+      ],
+      "fixture": [
+        "同一付款上按 ID 或外部键撤销拒付",
+        "chargeback reversal for the same payment via ID or external key",
+        "एक ही भुगतान पर आईडी या बाहरी कुंजी से चार्जबैक रिवर्सल"
+      ],
+      "additional_checks": [
+        {
+          "scenario": [
+            "两个请求复用同一 `correlationId` 和业务操作标识，另注入插件或业务拒绝。",
+            "Replay one business operation identifier and `correlationId` in two requests, then force a plugin or business rejection.",
+            "दो अनुरोधों में एक व्यावसायिक आईडी और `correlationId` दोहराएँ, फिर प्लगइन या व्यावसायिक रोक करवाएँ।"
+          ],
+          "expected": [
+            "同一次成功只有一条审计记录，原拒绝不写成功审计且响应不变。",
+            "There is one audit row for the same committed operation. Rejection keeps its original response and writes no success audit.",
+            "एक ही सफल कार्रवाई के लिए एक ऑडिट पंक्ति हो। रोक का मूल उत्तर रहे और सफलता ऑडिट न लिखे।"
+          ]
+        }
+      ]
+    },
+    "repo.qa.9cd81f4a8a09843d9974": {
+      "entry": "PaymentResource.completeTransaction",
+      "issue": [
+        "完成交易前检查可行，须确定具体跨字段规则及已有内部分派顺序。",
+        "两种选择器应继续走原有验证和付款控制。",
+        "验收未给输入组合、预期规则码或可观测的无写入位置。"
+      ],
+      "change": [
+        "在 `completeTransactionInternalWithoutPayment` 解析同一交易之后，复用完成路径原有的交易状态信息。新契约只接受与待完成交易相同的类型和币种。失败返回 `422` 并标明不匹配字段，不进入完成派发。",
+        "After `completeTransactionInternalWithoutPayment` resolves the transaction, use its existing state as the input. The new contract requires the type and currency of the pending transaction, returning `422` with the mismatched field before completion dispatch.",
+        "`completeTransactionInternalWithoutPayment` में लेनदेन मिलने के बाद उसकी मौजूदा स्थिति लें। नए अनुबंध में लंबित लेनदेन का प्रकार और मुद्रा चाहिए। असंगत फ़ील्ड के साथ `422` दें और पूर्णता कार्रवाई न करें।"
+      ],
+      "scenario": [
+        "用两种标识各取一笔待完成的 `PURCHASE`、`USD` 交易。分别提交匹配值、`CREDIT` 和错误币种。",
+        "With both selectors, take a pending `PURCHASE` in `USD`. Submit matching values, `CREDIT` and an incorrect currency in separate tests.",
+        "दोनों पहचानकर्ताओं से `USD` की लंबित `PURCHASE` लें। अलग परीक्षणों में समान मान, `CREDIT` और गलत मुद्रा भेजें।"
+      ],
+      "expected": [
+        "匹配输入进入原完成调用。不匹配返回 `422` 并点明不匹配字段，交易状态和插件调用数保持不变。",
+        "Matching input reaches the original completion call. A mismatch returns `422` with the field and leaves transaction status and plugin call count unchanged.",
+        "समान इनपुट मूल पूर्णता कॉल तक जाए। असंगति पर फ़ील्ड के साथ `422` हो और लेनदेन स्थिति व प्लगइन कॉल की संख्या न बदलें।"
+      ],
+      "anchors": [
+        {
+          "path": "jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/PaymentResource.java",
+          "start": 976,
+          "end": 981,
+          "marker": "completeTransactionInternal(json, initialPayment",
+          "observation": [
+            "共用入口先合并插件参数和查找付款，再委托完成逻辑。",
+            "The shared path combines plugin properties and resolves payment before delegating completion.",
+            "साझा पथ प्लगइन गुण मिलाकर भुगतान खोजता है और फिर पूर्णता सौंपता है।"
+          ]
+        }
+      ]
+    },
+    "repo.qa.e6609c2e6d34f73165d8": {
+      "entry": "PaymentResource.chargebackPayment",
+      "issue": [
+        "拒付款入口可传递关联 ID，实际审计应与拒付结果关联并明确事务边界。",
+        "既有授权约束合理，审计字段和旧读接口的兼容性未具体化。",
+        "成功查询及失败无成功审计可测，补插件拒绝与重复提交场景。"
+      ],
+      "profile": "audit",
+      "detail": [
+        "付款 ID、拒付交易 ID 和结果",
+        "payment ID, chargeback transaction ID and outcome",
+        "भुगतान आईडी, चार्जबैक लेनदेन आईडी व परिणाम"
+      ],
+      "fixture": [
+        "按 ID 或外部键创建同一付款的拒付",
+        "chargebacks for the same payment through ID or external key",
+        "एक ही भुगतान की आईडी या बाहरी कुंजी से चार्जबैक"
+      ],
+      "additional_checks": [
+        {
+          "scenario": [
+            "两个请求复用同一 `correlationId` 和业务操作标识，另注入插件或业务拒绝。",
+            "Replay one business operation identifier and `correlationId` in two requests, then force a plugin or business rejection.",
+            "दो अनुरोधों में एक व्यावसायिक आईडी और `correlationId` दोहराएँ, फिर प्लगइन या व्यावसायिक रोक करवाएँ।"
+          ],
+          "expected": [
+            "同一次成功只有一条审计记录，原拒绝不写成功审计且响应不变。",
+            "There is one audit row for the same committed operation. Rejection keeps its original response and writes no success audit.",
+            "एक ही सफल कार्रवाई के लिए एक ऑडिट पंक्ति हो। रोक का मूल उत्तर रहे और सफलता ऑडिट न लिखे।"
+          ]
+        }
+      ]
+    },
+    "repo.qa.e635b16993db6417eb0a": {
+      "entry": "AccountResource.processPaymentByExternalKey",
+      "issue": [
+        "外部键与普通路径进入相同付款分派，可在共同服务约束重放。",
+        "要区分客户端重试键和既有 payment/transaction 外部键，避免改变现有语义。",
+        "并发和冲突已列，补网关已扣款但结果持久化失败、重试时核对单次外部扣款。"
+      ],
+      "profile": "retry",
+      "detail": [
+        "付款实体及操作类型，重试键与已有外部键分离",
+        "payment identity and operation, keeping retry keys separate from existing external keys",
+        "भुगतान पहचान और कार्रवाई, जहाँ रीट्राई कुंजी पुरानी बाहरी कुंजियों से अलग हो"
+      ],
+      "fixture": [
+        "同一笔付款的购买请求，覆盖常规及外部键入口",
+        "the same purchase request through the regular and external-key entries",
+        "सामान्य और बाहरी कुंजी वाले प्रवेश से एक ही खरीद अनुरोध"
+      ],
+      "additional_checks": [
+        {
+          "scenario": [
+            "模拟网关已扣款、结果落库失败，以同一重试键再次提交。",
+            "Simulate a gateway charge followed by failed result persistence, then send the same retry key again.",
+            "गेटवे के चार्ज के बाद परिणाम लेखन विफल करें और वही रीट्राई कुंजी फिर भेजें।"
+          ],
+          "expected": [
+            "服务查询或以原操作标识恢复结果，外部扣款调用只生效一次。原付款及交易外部键不变。",
+            "Recover via a result query or the original operation identity. Only one external charge takes effect and the existing payment and transaction external keys are unchanged.",
+            "परिणाम खोज या मूल ऑपरेशन आईडी से वापस मिले। बाहरी चार्ज एक बार लगे और मूल भुगतान व लेनदेन की बाहरी कुंजियाँ न बदलें।"
+          ]
+        }
+      ]
+    },
+    "repo.qa.b83eb07f5a637b2e3839": {
+      "entry": "PaymentResource.voidPayment",
+      "issue": [
+        "撤销交易的内部派发是入口，版本比较应在可持久化的支付状态事务内。",
+        "版本缺省和原状态机的非法转换须各有独立语义。",
+        "两方竞争可测，补默认请求及跨插件的单次撤销效果。"
+      ],
+      "profile": "version",
+      "detail": [
+        "付款状态版本，付款 ID 与外部键解析至同一记录",
+        "the payment-state revision resolved from payment ID or external key",
+        "भुगतान आईडी या बाहरी कुंजी से मिले भुगतान स्थिति संस्करण"
+      ],
+      "fixture": [
+        "同一付款的两次撤销操作，覆盖 ID 和外部键入口",
+        "two void operations for the same payment using ID and external-key entries",
+        "एक भुगतान के आईडी व बाहरी कुंजी प्रवेश से दो वॉइड कार्रवाइयाँ"
+      ],
+      "addendum": [
+        "同一付款的 ID 和外部键必须校验同一版本，原状态机拒绝继续保留。",
+        "The payment ID and external key check the same revision and keep the existing state-machine rejections.",
+        "भुगतान आईडी और बाहरी कुंजी एक ही संस्करण जाँचें और मौजूदा स्टेट मशीन की रोक रखें।"
+      ]
+    },
+    "repo.qa.3a784ab8c298c94e8491": {
+      "entry": "CatalogResource.getCatalogXmlOriginal",
+      "issue": [
+        "目录查询之后是组装点，但 XML 变体经 JAXB 流式输出，不能直接按 JSON 对象追加字段。",
+        "分别定义 XML 和 JSON 的显式协议，或使用保持原响应体的头部；原方案未定。",
+        "应分别断言内容类型、原 XML 字节／等价结构、JSON 元数据和失败响应。"
+      ],
+      "change": [
+        "目录查询成功后保留各自序列化。启用 `includeLookupMeta=true` 时，XML 保持原 XML 文档并在 `X-Lookup-Match` 写 `FOUND`，JSON 在正文增加 `lookupMeta.matchState=FOUND`。查询失败走原路径。",
+        "Keep each catalog serializer on success. With `includeLookupMeta=true`, keep the original XML document and set `X-Lookup-Match` to `FOUND`; for JSON add `lookupMeta.matchState=FOUND` to the body. Keep existing lookup failures.",
+        "कैटलॉग मिलने पर दोनों सीरियलाइज़र रखें। `includeLookupMeta=true` पर मूल XML दस्तावेज़ के साथ `X-Lookup-Match` में `FOUND` दें और JSON में `lookupMeta.matchState=FOUND` जोड़ें। खोज की मौजूदा असफलताएँ रखें।"
+      ],
+      "scenario": [
+        "对同一租户读取有目录的 XML、JSON，分别开启选项；另注入目录服务异常。",
+        "For a tenant with a catalog, request XML and JSON with the option enabled, then inject a catalog service exception.",
+        "जिस टेनेंट का कैटलॉग है उसके लिए विकल्प चालू करके XML और JSON पढ़ें, फिर कैटलॉग सेवा की त्रुटि करवाएँ।"
+      ],
+      "expected": [
+        "XML 媒体类型、文档与原样相同且头 `X-Lookup-Match` 为 `FOUND`。JSON 只增加 `lookupMeta.matchState=FOUND`。异常时保留原响应，无成功元数据。",
+        "XML retains its media type and document and reports `X-Lookup-Match` of `FOUND`. JSON adds only `lookupMeta.matchState=FOUND`. The exception retains the original response without success metadata.",
+        "XML का मीडिया प्रकार और दस्तावेज़ समान रहें और `X-Lookup-Match` में `FOUND` मिले। JSON में केवल `lookupMeta.matchState=FOUND` जुड़े। त्रुटि पर मूल उत्तर रहे और सफलता मेटाडेटा न हो।"
+      ],
+      "anchors": [
+        {
+          "path": "jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/CatalogResource.java",
+          "start": 145,
+          "end": 145,
+          "marker": "@Produces(TEXT_XML)",
+          "observation": [
+            "XML 入口声明 `TEXT_XML`。",
+            "The XML route declares `TEXT_XML`.",
+            "XML मार्ग `TEXT_XML` घोषित करता है।"
+          ]
+        },
+        {
+          "path": "jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/CatalogResource.java",
+          "start": 182,
+          "end": 186,
+          "marker": "marshaller.marshal",
+          "observation": [
+            "目录对象经 JAXB 写到响应流。",
+            "JAXB writes the catalog into the response stream.",
+            "JAXB कैटलॉग को उत्तर स्ट्रीम में लिखता है।"
+          ]
+        }
+      ]
+    },
+    "repo.qa.50e25842cd55f74cd86d": {
+      "entry": "AccountResource.createPaymentMethod",
+      "issue": [
+        "加入付款方式的写入口明确，付款插件和默认选择需处于重试一致性范围内。",
+        "缺省模式要保留现有先决校验、插件行为和默认付款方式逻辑。",
+        "补先决条件 400、一次插件写调用及冲突状态和正文。"
+      ],
+      "profile": "retry",
+      "detail": [
+        "账户及付款方式外部键，保留建立默认方式的先决检查",
+        "account and payment-method external key, preserving default-method prechecks",
+        "खाता और भुगतान विधि की बाहरी कुंजी, डिफ़ॉल्ट विधि की पुरानी जाँच सहित"
+      ],
+      "fixture": [
+        "设置默认方式的同一合法请求",
+        "the same valid request setting a default payment method",
+        "डिफ़ॉल्ट भुगतान विधि तय करने वाला समान वैध अनुरोध"
+      ],
+      "additional_checks": [
+        {
+          "scenario": [
+            "开启付款全部未付发票，有未付发票且没有默认付款方式，再尝试一条合格请求。",
+            "Enable paying all unpaid invoices, leave unpaid invoices and no default method, then exercise a separate valid request.",
+            "सभी बकाया इनवॉइस भरना चालू करें, बकाया रखें और डिफ़ॉल्ट विधि न रखें, फिर अलग वैध अनुरोध चलाएँ।"
+          ],
+          "expected": [
+            "原先决条件失败仍返回 `400`，付款方式插件调用计数为零。合格请求的同键重放不重复改默认付款方式。",
+            "The original precondition still gives `400` and zero payment-method plugin calls. A valid replay does not repeatedly change the default method.",
+            "मूल पूर्वशर्त पर `400` और प्लगइन कॉल शून्य हों। वैध दोहराव डिफ़ॉल्ट विधि बार-बार न बदले।"
+          ]
+        }
+      ]
+    },
+    "repo.qa.9ce27845206afd1c2533": {
+      "entry": "AccountResource.deleteAccountTags",
+      "issue": [
+        "`super.deleteTags` 显示账户对象，原子比较要落在标签写层。",
+        "前置 AutoPayOff 检查继续生效，版本和旧客户端行为需定。",
+        "补同账户标签编辑并发、409 或约定冲突码及无标签副作用。"
+      ],
+      "profile": "version",
+      "detail": [
+        "账户标签集合版本，先通过 `AUTO_PAY_OFF` 的默认方式校验",
+        "the account tag-set revision after the existing `AUTO_PAY_OFF` default-method check",
+        "पुरानी `AUTO_PAY_OFF` डिफ़ॉल्ट-विधि जाँच के बाद खाता टैग-सेट संस्करण"
+      ],
+      "fixture": [
+        "同一账户上可合法删除的标签",
+        "deletable tags on the same account",
+        "समान खाते के वैध रूप से हट सकने वाले टैग"
+      ],
+      "addendum": [
+        "保留 `AutoPayOff` 相关前置规则，冲突请求不删除标签。",
+        "Retain the `AutoPayOff` precondition and ensure a conflict deletes no tags.",
+        "`AutoPayOff` पूर्वशर्त रखें और टकराव पर कोई टैग न हटे।"
+      ]
+    },
+    "repo.qa.393273b7e06e5949cd54": {
+      "entry": "UsageResource.recordUsage",
+      "issue": [
+        "记录用量前可做顺序与重放控制，须定义每订阅／计量单位的键和顺序来源。",
+        "迟到用量与重复上报不能一律丢弃，保留已有结束日期错误。",
+        "“合并或去重”预期不唯一，补精确聚合值、跨订阅隔离和迟到例。"
+      ],
+      "change": [
+        "在用量写入边界用租户、订阅和提交 ID 去重增量。有效的迟到用量按记录日期并入累计值。继续执行原结束日期校验；同一 ID 内容冲突返回 `409`。",
+        "At the usage write boundary, deduplicate additive submissions by tenant, subscription and submission ID. Incorporate valid late usage on its recorded date and retain the existing end-date check. Return `409` for changed content under the same ID.",
+        "उपयोग लेखन पर टेनेंट, सदस्यता और सबमिशन आईडी से वृद्धि को अद्वितीय रखें। वैध देर से आया उपयोग उसकी रिकॉर्डिंग तारीख में जोड़ें। मौजूदा अंतिम तारीख जाँच रखें और उसी आईडी की बदली सामग्री पर `409` दें।"
+      ],
+      "scenario": [
+        "先上报第 2 天 7 单位，再上报第 1 天 3 单位并重放。另提交晚于订阅结束日的记录。",
+        "Submit 7 units for day 2, then 3 for day 1 and replay it. Also submit a record after the subscription ends.",
+        "पहले दिन 2 के 7, फिर दिन 1 के 3 यूनिट भेजकर उसे दोहराएँ। सदस्यता की समाप्ति के बाद की एक प्रविष्टि भी भेजें।"
+      ],
+      "expected": [
+        "允许的用量合计 10，重放不增加。超过结束日按原路径返回 `400`，合计不变。",
+        "Accepted usage totals 10 and replay adds nothing. The original `400` applies after the end date and the total stays unchanged.",
+        "स्वीकृत उपयोग 10 हो और दोहराव से न बढ़े। अंतिम तारीख के बाद मूल `400` मिले और कुल समान रहे।"
+      ],
+      "anchors": [
+        {
+          "path": "jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/UsageResource.java",
+          "start": 136,
+          "end": 140,
+          "marker": "Status.BAD_REQUEST",
+          "observation": [
+            "用量晚于非空订阅结束日时在写入之前返回 400。",
+            "Usage later than a non-null subscription end date gets 400 before writing.",
+            "गैर-रिक्त समाप्ति के बाद का उपयोग लेखन से पहले 400 पाता है।"
+          ]
+        }
+      ],
+      "additional_checks": [
+        {
+          "scenario": [
+            "在另一个订阅复用相同提交 ID 并记录 2 单位；原订阅用同一 ID 提交不同内容。",
+            "In another subscription reuse the same submission ID with 2 units, then use the same ID with changed content in the original subscription.",
+            "दूसरी सदस्यता में उसी सबमिशन आईडी पर 2 यूनिट दें, फिर पहली में उसी आईडी से बदली सामग्री दें।"
+          ],
+          "expected": [
+            "另一订阅累计 2。原订阅冲突返回 `409` 且累计保持 10。",
+            "The other subscription totals 2. The original returns `409` for the conflict and remains at 10.",
+            "दूसरी सदस्यता का कुल 2 हो। पहली में टकराव पर `409` आए और कुल 10 रहे।"
+          ]
+        }
+      ]
+    },
+    "repo.qa.5ac9f1b032f3ef3cf980": {
+      "entry": "AccountResource.transferChildCreditToParent",
+      "issue": [
+        "可在子账户信用转父账户的事务中关联两侧账项，入口只证明委托。",
+        "父子账号授权、出入账关联和审计最小字段需明确。",
+        "补双边标识一致及一侧失败时原子回滚。"
+      ],
+      "profile": "audit",
+      "detail": [
+        "子账户、父账户与同一信用转移标识",
+        "child account, parent account and shared credit-transfer ID",
+        "बाल खाता, मूल खाता व साझा क्रेडिट ट्रांसफ़र आईडी"
+      ],
+      "fixture": [
+        "拥有父子两侧权限的信用转移",
+        "a credit transfer authorized on both child and parent accounts",
+        "बाल और मूल खाते दोनों पर अधिकृत क्रेडिट ट्रांसफ़र"
+      ],
+      "additional_checks": [
+        {
+          "scenario": [
+            "检查从子账户转给父账户的成功记录，再在两边账项存储之间注入失败。",
+            "Check a successful child-to-parent transfer, then inject failure between writing the two ledger entries.",
+            "बाल से मूल खाते को एक सफल ट्रांसफ़र जाँचें, फिर दोनों प्रविष्टियों के लेखन के बीच विफलता डालें।"
+          ],
+          "expected": [
+            "成功记录包含相同 `correlationId` 的两侧账项；失败时两边回滚且没有成功审计。",
+            "Success correlates both ledger IDs with the same `correlationId`; failure rolls both back with no success audit.",
+            "सफलता में दोनों लेखा आईडी समान `correlationId` से जुड़ें। विफलता में दोनों वापस हों और सफलता ऑडिट न हो।"
+          ]
+        }
+      ]
+    },
+    "repo.qa.54d3b8de26215b2008b0": {
+      "entry": "InvoiceResource.createTaxItems",
+      "issue": [
+        "插入税费项前可对账，但现有入口证据没有税费明细权威总额或舍入依据。",
+        "保留 `autoCommit` 和错误响应，需选择报告差异是否阻止写入。",
+        "缺具体精度、税项例值及缺失时预期提交行为。"
+      ],
+      "change": [
+        "在 `insertTaxItems` 成功的事务内，按稳定税项 ID 保存对账事件。比对同一请求的授权税项明细与实际持久化明细，按发票币种最小单位比较金额，分别列出缺失 ID 和金额差；只报告差异，保留 `autoCommit`。",
+        "In the successful `insertTaxItems` transaction, enqueue a reconciliation event keyed by stable item ID. Compare authorized requested tax items with persisted detail in invoice currency minor units. Report missing IDs separately from amount differences, retaining `autoCommit`.",
+        "सफल `insertTaxItems` ट्रांज़ैक्शन में स्थिर कर मद आईडी से मिलान इवेंट रखें। अधिकृत अनुरोध और लिखी मदों को इनवॉइस मुद्रा की छोटी इकाई में मिलाएँ। अनुपस्थित आईडी और राशि का अंतर अलग दें, `autoCommit` रखें।"
+      ],
+      "scenario": [
+        "请求 `USD` 税项 A 200 分、B 100 分。用测试桩使读取的明细只有 A 199 分，再重投对账事件。分别开启和关闭 `autoCommit`。",
+        "Request `USD` tax items A at 200 cents and B at 100 cents. Stub the readback to contain only A at 199 cents, then replay reconciliation. Run with `autoCommit` enabled and disabled.",
+        "`USD` में A 200 और B 100 सेंट की कर मद माँगें। रीडबैक में सिर्फ A 199 सेंट रखें और मिलान दोहराएँ। `autoCommit` चालू और बंद दोनों में चलाएँ।"
+      ],
+      "expected": [
+        "A 报 `-1` 分、B 报缺失。重投只留一份对账结果，发票状态跟各自原 `autoCommit` 路径一致。",
+        "Report `-1` cent for A and a missing B. Replay leaves one result, and invoice state follows each original `autoCommit` path.",
+        "A के लिए `-1` सेंट और B अनुपस्थित दिखे। दोहराव पर एक परिणाम रहे और इनवॉइस स्थिति हर मूल `autoCommit` पथ के अनुरूप हो।"
+      ]
+    },
+    "repo.qa.c2f292ffa7a1cab18519": {
+      "entry": "PaymentGatewayResource.buildComboFormDescriptor",
+      "issue": [
+        "表单描述符创建入口有证据，消费端和会话服务仍待定位。",
+        "插件接口、现有表单字段及一次使用契约要确认。",
+        "过期、错会话与正常可测，补明确 TTL、并发重放和失败状态。"
+      ],
+      "change": [
+        "在网关描述符组装之后，为显式启用的客户端附签发 ID `deliveryId`。新增服务端兑换边界，以租户、会话、付款方式绑定 ID，5 分钟过期并原子兑换一次。使用兑换边界的客户端再取得原插件表单。旧客户端继续直接取得表单。",
+        "After building the gateway descriptor, issue `deliveryId` to opt-in clients. Add a server-side redemption boundary binding it to tenant, session and payment method, expiring in five minutes and atomically redeemable once. Serve the original plugin form on redemption. Old clients keep receiving it directly.",
+        "गेटवे विवरण बनाकर चयन करने वाले क्लाइंट को `deliveryId` दें। नई सर्वर रिडेम्प्शन सीमा इसे टेनेंट, सत्र और भुगतान विधि से बाँधे, पाँच मिनट में समाप्त करे और ऐटॉमिक रूप से एक बार दे। सफल रिडेम्प्शन में मूल प्लगइन फ़ॉर्म दें। पुराने क्लाइंट सीधे वही फ़ॉर्म पाएँ।"
+      ],
+      "scenario": [
+        "签发后以不同会话兑换，再用两个同会话请求并发兑换。对另一 ID 将测试时钟推进到 5 分钟后再兑换。",
+        "Redeem with another session, then send two concurrent redemptions from the original session. For another ID advance the test clock past five minutes and redeem.",
+        "पहले दूसरे सत्र से रिडीम करें, फिर मूल सत्र से दो समवर्ती अनुरोध दें। दूसरी आईडी के लिए घड़ी पाँच मिनट आगे करके रिडीम करें।"
+      ],
+      "expected": [
+        "错会话返回 `403`。同会话仅一次返回原表单，另一请求为 `409`。过期返回 `410`，拒绝都不返回表单或写入支付。",
+        "The wrong session gets `403`. In the original session one request gets the original form and the other gets `409`. Expiry gives `410`. Rejections disclose no form and write no payment.",
+        "गलत सत्र को `403` मिले। मूल सत्र में एक को मूल फ़ॉर्म और दूसरे को `409` मिले। समाप्ति पर `410` हो। अस्वीकृति फ़ॉर्म न दे और भुगतान न लिखे।"
+      ]
+    },
+    "repo.qa.0309744014a0ba281f55": {
+      "entry": "CatalogResource.validateCatalogXml",
+      "issue": [
+        "目录验证入口和下游验证调用能支撑诊断落点。",
+        "默认失败表征应维持，须定义新媒介协商和稳定错误码。",
+        "“两种原因”欠确切 fixture，例如解析失败和业务规则失败应分别有预期。"
+      ],
+      "change": [
+        "在 `catalogUserApi.validateCatalog` 返回校验结果后，给选择 `includeDiagnostics=true` 的 JSON 响应附稳定代码和安全字段位置。区分 `INVALID_XML` 和 `CATALOG_RULE_VIOLATION`。保留校验结果的 `200`，实际抛出的异常沿原映射。",
+        "After `catalogUserApi.validateCatalog` returns, add stable codes and safe field locations to the JSON only with `includeDiagnostics=true`. Distinguish `INVALID_XML` and `CATALOG_RULE_VIOLATION`. Keep the validation response at `200` and preserve mapping of thrown exceptions.",
+        "`catalogUserApi.validateCatalog` लौटने पर `includeDiagnostics=true` के साथ ही JSON में स्थिर कोड और सुरक्षित फ़ील्ड स्थान जोड़ें। `INVALID_XML` और `CATALOG_RULE_VIOLATION` अलग रखें। वैलिडेशन उत्तर `200` और फेंकी गई त्रुटि की पुरानी मैपिंग रखें।"
+      ],
+      "scenario": [
+        "为已有目录 `Basic` 的租户提交未闭合标签、完整可解析但名称为 `Other` 的目录和合法的 `Basic` 版本。均发送 `Accept: application/json`。另让下游抛出未转换的异常。",
+        "For a tenant whose catalog is `Basic`, submit an unclosed tag, a well-formed `Other` catalog, and a valid `Basic` version. Send `Accept: application/json`. Separately force an unmapped downstream exception.",
+        "`Basic` कैटलॉग वाले टेनेंट में बंद न किया टैग, सही XML वाला `Other` कैटलॉग और वैध `Basic` संस्करण भेजें। `Accept: application/json` दें। अलग से नीचे ऐसा अपवाद करवाएँ जो वैलिडेशन में नहीं बदला जाता।"
+      ],
+      "expected": [
+        "选择启用时非法输入分别返回 `200` 与 `INVALID_XML`、`CATALOG_RULE_VIOLATION`，原有校验结果保留且不暴露栈。合法输入无错误诊断。 真正抛出的异常与固定提交响应一致，无新增成功诊断。",
+        "With opt-in, the invalid inputs return `200` with `INVALID_XML` or `CATALOG_RULE_VIOLATION`, preserving the validation result and omitting the stack. Valid input has no error diagnostics. A thrown exception matches the fixed revision and has no added success diagnostics.",
+        "चयन पर अमान्य इनपुट में `200` के साथ `INVALID_XML` या `CATALOG_RULE_VIOLATION` मिले। मूल वैलिडेशन परिणाम रहे और स्टैक न आए। वैध इनपुट में त्रुटि निदान न मिले। फेंका गया अपवाद स्थिर कमिट जैसा हो और अतिरिक्त सफलता निदान न दे।"
+      ],
+      "anchors": [
+        {
+          "path": "jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/CatalogResource.java",
+          "start": 260,
+          "end": 262,
+          "marker": "Status.OK",
+          "observation": [
+            "入口把目录验证结果包装成 JSON 并返回 200。",
+            "The resource wraps the catalog validation result as JSON and returns 200.",
+            "संसाधन कैटलॉग वैलिडेशन परिणाम को JSON में रखता है और 200 देता है।"
+          ]
+        },
+        {
+          "path": "catalog/src/main/java/org/killbill/billing/catalog/api/user/DefaultCatalogUserApi.java",
+          "start": 132,
+          "end": 136,
+          "marker": "DefaultCatalogValidation",
+          "observation": [
+            "目录 API 把验证错误放入验证结果。",
+            "The catalog API puts validation errors into its result.",
+            "कैटलॉग API जाँच की त्रुटियाँ वैलिडेशन परिणाम में रखता है।"
+          ]
+        },
+        {
+          "path": "catalog/src/main/java/org/killbill/billing/catalog/api/user/DefaultCatalogUserApi.java",
+          "start": 225,
+          "end": 235,
+          "marker": "is different from existing catalog name",
+          "observation": [
+            "先解析 XML，再检查是否与当前目录名称一致并校验版本。",
+            "The implementation reads XML, checks against the current catalog name, and then validates the version.",
+            "इम्प्लीमेंटेशन XML पढ़कर वर्तमान कैटलॉग नाम मिलाता है, फिर संस्करण जाँचता है।"
+          ]
+        },
+        {
+          "path": "catalog/src/main/java/org/killbill/billing/catalog/api/user/DefaultCatalogUserApi.java",
+          "start": 237,
+          "end": 246,
+          "marker": "catch (final JAXBException",
+          "observation": [
+            "部分解析和校验异常转为验证错误；其余列举的异常仍抛出。",
+            "Some parse and validation exceptions become validation errors; the other listed exceptions still propagate.",
+            "कुछ पार्सिंग और जाँच अपवाद वैलिडेशन त्रुटि बनते हैं, सूची के दूसरे अपवाद आगे जाते हैं।"
+          ]
+        }
+      ]
+    },
+    "repo.qa.94d30d6c7c5af361c92a": {
+      "entry": "BundleResource.resumeBundle",
+      "issue": [
+        "已有 `resume(bundleId, inputLocalDate, ...)`，应复用现有按日期生效，不另造双调度。",
+        "新显式计划、取消结果与原 204 的选择条件未定。",
+        "竞争测试可行，补过去时间、既定未来时间及旧路径无回退。"
+      ],
+      "change": [
+        "在现有 `entitlementApi.resume` 的日期生效路径管理可选恢复结果。复用已有生效机制，不加第二个调度器。按租户、服务包、本地生效日原子去重，可选响应返回同一恢复 ID。 新增同租户状态查询和取消接口，在原生效边界对同一计划据 `PENDING` 原子选择 `RESUMED` 或 `CANCELLED`。",
+        "Manage opt-in scheduling results in the existing dated `entitlementApi.resume` path. Reuse its effective-date mechanism without a second scheduler. Dedupe atomically by tenant, bundle and effective local date, returning the same resume ID in the optional response. Add tenant-scoped status and cancellation operations, choosing `RESUMED` or `CANCELLED` atomically from `PENDING` at the existing effective transition.",
+        "वैकल्पिक शेड्यूल परिणाम मौजूदा तारीख वाले `entitlementApi.resume` पथ में रखें। दूसरा शेड्यूलर न जोड़ें। टेनेंट, बंडल और स्थानीय प्रभावी तारीख पर ऐटॉमिक डुप्लिकेट रोकें और वैकल्पिक उत्तर में वही बहाली आईडी दें। टेनेंट में स्थिति व रद्दीकरण क्रिया जोड़ें और मौजूदा लागू सीमा पर `PENDING` से ऐटॉमिक `RESUMED` या `CANCELLED` करें।"
+      ],
+      "scenario": [
+        "冻结租户时间，用同一未来日并发提交两次，再分别用过去日期和省略选项做固定提交对照。 在生效点分别让恢复和取消先取胜，再查状态。",
+        "Freeze tenant time, send two concurrent requests for the same future date, then compare a past date and an omitted option with the fixed revision. At maturity separately let restore and cancel win, then read the status.",
+        "टेनेंट समय स्थिर रखें, समान भविष्य की तारीख के दो समवर्ती अनुरोध भेजें, फिर पुरानी तारीख और विकल्प छोड़े हुए अनुरोध की स्थिर कमिट से तुलना करें। नियत समय पर अलग परीक्षण में बहाली और रद्दीकरण को जीतने दें, फिर स्थिति पढ़ें।"
+      ],
+      "expected": [
+        "并发请求返回同一恢复 ID，实际转换与通知最多一次。过去日期沿用原日期规则。省略选项保持 `204` 和原生效行为。 到期前可查到 `PENDING`。只观察到胜方的 `RESUMED` 或 `CANCELLED`，取消胜出后无恢复。",
+        "Concurrent requests return one resume ID with at most one transition and notification. Keep the original past-date behavior. With the option omitted, preserve `204` and existing effective-date behavior. Read `PENDING` before the transition. Only the winner's `RESUMED` or `CANCELLED` is observed, with no restore if cancellation wins.",
+        "समवर्ती अनुरोधों को एक बहाली आईडी मिले और अधिकतम एक बदलाव व सूचना हो। पुरानी तारीख पर मूल नियम रहे। विकल्प छोड़ने पर `204` और मौजूदा प्रभावी तारीख व्यवहार रहे। पहले `PENDING` मिले। केवल विजेता का `RESUMED` या `CANCELLED` हो और रद्दीकरण जीतने पर बहाली न हो।"
+      ],
+      "anchors": [
+        {
+          "path": "jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/BundleResource.java",
+          "start": 300,
+          "end": 302,
+          "marker": "Status.NO_CONTENT",
+          "observation": [
+            "现有入口把解析后的本地生效日期传给 `entitlementApi.resume`，随后返回 204。",
+            "The existing resource passes the parsed local date to `entitlementApi.resume` and returns 204.",
+            "मौजूदा संसाधन स्थानीय तारीख `entitlementApi.resume` को देकर 204 लौटाता है।"
+          ]
+        },
+        {
+          "path": "entitlement/src/main/java/org/killbill/billing/entitlement/api/svcs/DefaultEntitlementApiBase.java",
+          "start": 223,
+          "end": 228,
+          "marker": "blockUnblockBundle",
+          "observation": [
+            "恢复走 `blockUnblockBundle` 清除服务包的阻断。",
+            "Resume calls `blockUnblockBundle` to clear the bundle block.",
+            "बहाली `blockUnblockBundle` से बंडल की रोक हटाती है।"
+          ]
+        },
+        {
+          "path": "entitlement/src/main/java/org/killbill/billing/entitlement/api/svcs/DefaultEntitlementApiBase.java",
+          "start": 238,
+          "end": 241,
+          "marker": "setBlockingStatesAndPostBlockingTransitionEvent",
+          "observation": [
+            "旧路径立即提交带生效日期的阻断状态，由后续环节处理生效。",
+            "The old path writes an effective-dated blocking state before its effective transition.",
+            "पुराना पथ प्रभावी बदलाव से पहले उसकी तारीख वाला ब्लॉकिंग स्टेट लिखता है।"
+          ]
+        },
+        {
+          "path": "entitlement/src/main/java/org/killbill/billing/entitlement/dao/DefaultBlockingStateDao.java",
+          "start": 368,
+          "end": 378,
+          "marker": "recordFutureNotificationFromTransaction",
+          "observation": [
+            "数据库事务连接也用于记录未来通知。",
+            "The transaction connection also records the future notification.",
+            "उसी ट्रांज़ैक्शन कनेक्शन से भविष्य की सूचना दर्ज होती है।"
+          ]
+        }
+      ],
+      "addendum": [
+        "对新显式路径，在 `DefaultBlockingStateDao` 事务中只写 `PENDING` 排程和原队列的通知。到期任务赢得条件更新后再写清除阻断状态，取消胜出则任务不写状态和变化事件。旧路径仍可提前写入带日期状态。",
+        "For opt-in, write only the `PENDING` schedule and a notification on the existing queue in `DefaultBlockingStateDao`'s transaction. On maturity the winning worker writes the clear state. A cancellation winner suppresses the state write and transition event. Legacy still writes the dated state ahead of time.",
+        "चयन पथ पर `DefaultBlockingStateDao` ट्रांज़ैक्शन में केवल `PENDING` शेड्यूल और पुरानी कतार सूचना लिखें। समय पर जीतने वाला वर्कर क्लियर स्टेट लिखे। रद्दीकरण जीतने पर स्टेट व बदलाव इवेंट न लिखें। पुराने पथ में तारीख वाला स्टेट पहले लिखना जारी रहे।"
+      ]
+    },
+    "repo.qa.553f34a6749ce69dab42": {
+      "entry": "AccountResource.getBlockingStateAuditLogsWithHistory",
+      "issue": [
+        "阻断状态历史读取点明确，排序和快照要下沉到审计查询。",
+        "原始列表及按阻断 ID 的访问控制需保留，游标入口尚无约定。",
+        "同一时刻和新插入的用例具体，补游标越权和默认旧表示。"
+      ],
+      "profile": "page",
+      "detail": [
+        "阻断状态审计历史，按事件序列及记录 ID",
+        "blocking-state audit history ordered by event sequence and record ID",
+        "इवेंट क्रम व रिकॉर्ड आईडी से क्रमित ब्लॉकिंग स्टेटस ऑडिट इतिहास"
+      ],
+      "fixture": [
+        "同一阻断 ID 的两条同时刻事件",
+        "two events at the same time for one blocking ID",
+        "एक ब्लॉकिंग आईडी के समान समय वाले दो इवेंट"
+      ]
+    },
+    "repo.qa.85b0754f79559b4e472c": {
+      "entry": "CustomFieldResource.getCustomFields",
+      "issue": [
+        "当前 `offset/limit` 入口返回分页，游标须落到同查询及排序后的持久层。",
+        "应保留现有 offset 参数和 next 链接，须定义双参数优先级。",
+        "快照、越权游标可测，补旧分页输出对照和明确拒绝码。"
+      ],
+      "profile": "page",
+      "detail": [
+        "租户自定义字段，沿用固定版本字段筛选",
+        "tenant custom fields using the fixed revision's field filters",
+        "स्थिर कमिट के फ़ील्ड फ़िल्टर के साथ टेनेंट के कस्टम फ़ील्ड"
+      ],
+      "fixture": [
+        "有三条自定义字段且页长为 `2` 的同租户请求",
+        "one tenant's query with three custom fields and page size `2`",
+        "तीन कस्टम फ़ील्ड और पृष्ठ आकार `2` वाली एक टेनेंट खोज"
+      ],
+      "additional_checks": [
+        {
+          "scenario": [
+            "把续页 `cursor` 与显式 `offset` 一起发送。再省略游标仅发原分页参数。",
+            "Send the continuation `cursor` together with explicit `offset`, then omit the cursor and send only the old paging parameters.",
+            "अगला `cursor` और स्पष्ट `offset` साथ भेजें, फिर कर्सर छोड़कर सिर्फ पुराने पेजिंग पैरामीटर दें।"
+          ],
+          "expected": [
+            "混用返回 `400`。旧参数保留固定提交的条目顺序和下一条链接。",
+            "Mixing the parameters returns `400`. Old parameters keep the fixed revision's row order and next link.",
+            "पैरामीटर साथ होने पर `400`। पुराने पैरामीटर स्थिर कमिट का क्रम और अगला लिंक रखें।"
+          ]
+        }
+      ]
+    },
+    "repo.qa.ff958c9a66b8b3138fb2": {
+      "entry": "AccountResource.refreshPaymentMethods",
+      "issue": [
+        "刷新前可在授权账户快照检验 `account`／`pluginName`，现有接口不证明新规则。",
+        "兼容旧刷新语义与插件名称过滤，方案尚缺规则定义。",
+        "没有具体合法／非法组合、错误码和插件调用次数。"
+      ],
+      "change": [
+        "在调用付款方式刷新前检查指定插件能否用于该租户。新校验模式对未知插件返回 `422` 与 `pluginName`，校验通过沿用刷新派发和响应。",
+        "Before dispatching the payment-method refresh, check that a named plugin is available to the tenant. In the new validation mode return `422` with `pluginName` for an unknown plugin; otherwise keep the existing dispatch and response.",
+        "भुगतान विधि रीफ़्रेश करने से पहले देखें कि नामित प्लगइन टेनेंट के लिए उपलब्ध है। नए जाँच मोड में अज्ञात प्लगइन पर `422` और `pluginName` दें। सफल जाँच पर मौजूदा कॉल और उत्तर रखें।"
+      ],
+      "scenario": [
+        "在新校验模式请求已配置插件，另请求未知插件，并分别记录刷新调用。",
+        "Use the new validation mode for a configured plugin and for an unknown plugin, recording refresh calls separately.",
+        "नए जाँच मोड में एक कॉन्फ़िगर प्लगइन और एक अज्ञात प्लगइन माँगें और रीफ़्रेश कॉल अलग गिनें।"
+      ],
+      "expected": [
+        "已配置插件走现有刷新；未知插件返回 `422` 与 `pluginName`，插件刷新次数为 0。",
+        "The configured plugin reaches the existing refresh. The unknown plugin returns `422` with `pluginName` and zero plugin refresh calls.",
+        "कॉन्फ़िगर प्लगइन मौजूदा रीफ़्रेश तक पहुँचे। अज्ञात प्लगइन पर `422` व `pluginName` मिलें और रीफ़्रेश कॉल 0 हो।"
+      ],
+      "anchors": [
+        {
+          "path": "jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/AccountResource.java",
+          "start": 1011,
+          "end": 1019,
+          "marker": "pluginName != null",
+          "observation": [
+            "原入口先解析账户，再按插件名是否为空分派不同刷新，成功返回 204。",
+            "The current route resolves the account, dispatches refresh based on the plugin name, and returns 204 on success.",
+            "पुराना पथ खाता पाकर प्लगइन नाम के आधार पर रीफ़्रेश चलाता और सफलता में 204 देता है।"
+          ]
+        }
+      ],
+      "additional_checks": [
+        {
+          "scenario": [
+            "用不存在的账户和配置有效的插件调用，再用有效账户省略插件。",
+            "Use a missing account with a configured plugin, then use a valid account with the plugin omitted.",
+            "न होने वाले खाते के साथ कॉन्फ़िगर प्लगइन भेजें, फिर वैध खाते पर प्लगइन छोड़ें।"
+          ],
+          "expected": [
+            "账户缺失沿原错误且零刷新调用，省略插件沿原无过滤分支并返回 `204`。",
+            "Missing account keeps its original error and makes zero refresh calls. Omitted plugin uses the original unfiltered branch and returns `204`.",
+            "खाता न हो तो मूल त्रुटि व शून्य रीफ़्रेश कॉल हों। प्लगइन छोड़े जाने पर मूल बिना फ़िल्टर शाखा `204` लौटाए।"
+          ]
+        }
+      ]
+    },
+    "repo.qa.fbd572e52700f2c0acb0": {
+      "entry": "AccountResource.addEmail",
+      "issue": [
+        "现有按邮件查重分支可保留，把新键保留与创建写放在同一事务合理。",
+        "租户隔离已提出，还需确定可选键的请求位置、有效期和不带键语义。",
+        "并发、重复、冲突 409、跨租户可测。补无键请求与失败后重试。"
+      ],
+      "profile": "retry",
+      "detail": [
+        "目标账户及规范化邮件地址，保留现有邮件查重",
+        "target account and canonical email address, keeping the existing email check",
+        "लक्षित खाता और मानक ईमेल पता, पुरानी ईमेल जाँच सहित"
+      ],
+      "fixture": [
+        "新增 `a@example.test` 的同一账户请求，并将改写载荷设为 `b@example.test`",
+        "one account's request for `a@example.test`, with `b@example.test` as the changed payload",
+        "एक खाते में `a@example.test` जोड़ने का अनुरोध, बदले पेलोड में `b@example.test`"
+      ],
+      "additional_checks": [
+        {
+          "scenario": [
+            "分别在两个租户使用相同键，再模拟新增邮箱事务在提交前失败并重试。",
+            "Use the same key in two tenants, then simulate an email-add transaction failing before commit and retry it.",
+            "दो टेनेंट में एक कुंजी लें, फिर ईमेल जोड़ने की ट्रांज़ैक्शन कमिट से पहले असफल करें और दोहराएँ।"
+          ],
+          "expected": [
+            "租户分别处理。失败键可重试并只新增一次，原无键的邮箱查重仍有效。",
+            "Tenants are handled independently. The failed key can retry and add one address, and the original no-key email duplicate check still applies.",
+            "टेनेंट स्वतंत्र रहें। असफल कुंजी फिर चलकर एक पता जोड़े और पुरानी बिना-कुंजी डुप्लिकेट जाँच बनी रहे।"
+          ]
+        }
+      ],
+      "addendum": [
+        "有效键保留 24 小时，从首次提交成功算起。无键沿旧路径。",
+        "Keep a successful key for 24 hours from its first commit. Follow the original path without a key.",
+        "सफल कुंजी पहली कमिट से 24 घंटे रखें। बिना कुंजी पुराना पथ लें।"
+      ]
+    },
+    "repo.qa.13ddfd99c99e08457fc2": {
+      "entry": "PaymentMethodResource.getPaymentMethods",
+      "issue": [
+        "插件名空／非空两个查询分支先汇合再写来源头，落点合理。",
+        "兼容不开启时原分页和链接，缺标志及响应头名的 API 决策。",
+        "两分支与关闭情况可测，补空串、明确插件名和任意多页的边界。"
+      ],
+      "change": [
+        "当 `includeSelectionSource=true` 时，在两种查询汇合后的分页响应加 `X-Payment-Method-Selection`。`pluginName` 缺失或空串为 `DEFAULT`，非空为 `PLUGIN`，后续页继承开关和插件过滤。",
+        "With `includeSelectionSource=true` add `X-Payment-Method-Selection` at the shared pagination response. Missing or empty `pluginName` is `DEFAULT`; a nonempty name is `PLUGIN`. Carry the option and plugin filter into subsequent pages.",
+        "`includeSelectionSource=true` पर साझा पेज उत्तर में `X-Payment-Method-Selection` जोड़ें। `pluginName` अनुपस्थित या खाली हो तो `DEFAULT`, मौजूद नाम पर `PLUGIN` दें। आगे के पेज में विकल्प और प्लगइन फ़िल्टर रखें।"
+      ],
+      "scenario": [
+        "启用时分别省略插件、传空串、指定有两页的插件，并跟随下一页。再注入指定插件查询失败。",
+        "With the flag enabled, omit the name, send an empty name, and specify a plugin with two pages and follow its next link. Then force a named-plugin lookup to fail.",
+        "विकल्प चालू करके नाम छोड़ें, खाली नाम दें और दो पेज वाले प्लगइन का अगला लिंक खोलें। फिर नामित प्लगइन की खोज असफल करें।"
+      ],
+      "expected": [
+        "头部依次为 `DEFAULT`、`DEFAULT`、`PLUGIN`，插件后续页仍为 `PLUGIN` 且列表原样。失败保留原错误且无成功来源头。",
+        "Header values are `DEFAULT`, `DEFAULT`, and `PLUGIN`. The plugin's next page stays `PLUGIN` with its original results. A failure retains the original error with no success header.",
+        "हेडर क्रम से `DEFAULT`, `DEFAULT` और `PLUGIN` दे। अगला प्लगइन पेज `PLUGIN` और मूल परिणाम रखे। असफलता की मूल त्रुटि रहे और सफलता हेडर न आए।"
+      ],
+      "anchors": [
+        {
+          "path": "jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/PaymentMethodResource.java",
+          "start": 213,
+          "end": 217,
+          "marker": "isNullOrEmpty(pluginName)",
+          "observation": [
+            "插件名为空和非空时调用不同的分页查询。",
+            "Empty and nonempty plugin names use different paginated queries.",
+            "खाली और गैर-खाली प्लगइन नाम पर अलग पेज वाले प्रश्न चलते हैं।"
+          ]
+        },
+        {
+          "path": "jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/PaymentMethodResource.java",
+          "start": 219,
+          "end": 227,
+          "marker": "buildPaymentMethodsStreamingPaginationResponse",
+          "observation": [
+            "两条查询共用分页响应和下一页链接组装。",
+            "Both queries share pagination response and next-link assembly.",
+            "दोनों प्रश्न पेज उत्तर व अगला लिंक बनाने का पथ साझा करते हैं।"
+          ]
+        }
+      ]
+    },
+    "repo.qa.356938b8cce294bc82a8": {
+      "entry": "SubscriptionResource.createSubscriptionWithAddOns",
+      "issue": [
+        "复用带附加项创建服务可统一重放，须界定父订阅与附加项为同一提交。",
+        "身份、时区、日期和迁移参数应参与指纹，避免重复提交与部分建立。",
+        "补部分写失败、插件副作用、默认请求与冲突码。"
+      ],
+      "profile": "retry",
+      "detail": [
+        "账户和父订阅的外部标识，摘要包含附加项、时区和生效日，父子订阅同一事务提交",
+        "account and root subscription external identity; include add-ons, zone and effective date in the digest and commit parent and add-ons together",
+        "खाता और मूल सदस्यता की बाहरी पहचान; डाइजेस्ट में ऐड-ऑन, समय-क्षेत्र व प्रभावी तिथि रखें और सभी साथ कमिट करें"
+      ],
+      "fixture": [
+        "包含一个附加项的订阅创建",
+        "a subscription creation with one add-on",
+        "एक ऐड-ऑन वाली सदस्यता बनाना"
+      ],
+      "additional_checks": [
+        {
+          "scenario": [
+            "在父订阅与附加项写入之间注入失败，用相同键重试。",
+            "Fail between writing the parent subscription and its add-ons, and retry with the same key.",
+            "मूल सदस्यता व ऐड-ऑन के लेखन के बीच विफल करें और समान कुंजी से दोहराएँ।"
+          ],
+          "expected": [
+            "失败不留下部分服务包。重试成功只产生一个完整服务包和一次相应外部操作。",
+            "Failure leaves no partial bundle. Retrying successfully creates one complete bundle and one corresponding external operation.",
+            "विफलता में अधूरा बंडल न बचे। सफल रीट्राई से एक पूरा बंडल और एक संबंधित बाहरी कार्रवाई हो।"
+          ]
+        }
+      ]
+    },
+    "repo.qa.13666b8e1818b00f1315": {
+      "entry": "TransactionResource.notifyStateChanged",
+      "issue": [
+        "交易状态通知边界可加重放政策，接口的 `success` 不能充当顺序号。",
+        "定义事件版本来源及过滤规则，保留插件和原状态机语义。",
+        "明确晚到成功／失败之间优先级及最终持久状态，避免只断言“合并或去重”。"
+      ],
+      "profile": "ordering",
+      "detail": [
+        "交易 ID，顺序使用生产方版本，独立于 `success`",
+        "transaction ID using producer version independently of `success`",
+        "`success` से अलग निर्माता संस्करण वाला लेनदेन आईडी"
+      ],
+      "fixture": [
+        "同一交易最后版本的成功通知",
+        "the last successful notification for one transaction",
+        "एक लेनदेन की अंतिम सफल सूचना"
+      ]
+    },
+    "repo.qa.b66c19938b3e1907ee51": {
+      "entry": "InvoiceResource.commitInvoice",
+      "issue": [
+        "发票提交入口明确，审计与提交的持久化边界须确认。",
+        "保持原权限与发票副作用，用业务 ID 匹配审计而非公开全部内部字段。",
+        "成功和回滚可测，补并发重复提交、审计可见性和具体字段。"
+      ],
+      "profile": "audit",
+      "detail": [
+        "发票 ID 和提交状态",
+        "invoice ID and commit status",
+        "इनवॉइस आईडी और कमिट स्थिति"
+      ],
+      "fixture": [
+        "提交一张草稿发票",
+        "committing a draft invoice",
+        "एक ड्राफ़्ट इनवॉइस कमिट करना"
+      ],
+      "additional_checks": [
+        {
+          "scenario": [
+            "两个请求复用同一 `correlationId` 和业务操作标识，另注入插件或业务拒绝。",
+            "Replay one business operation identifier and `correlationId` in two requests, then force a plugin or business rejection.",
+            "दो अनुरोधों में एक व्यावसायिक आईडी और `correlationId` दोहराएँ, फिर प्लगइन या व्यावसायिक रोक करवाएँ।"
+          ],
+          "expected": [
+            "同一次成功只有一条审计记录，原拒绝不写成功审计且响应不变。",
+            "There is one audit row for the same committed operation. Rejection keeps its original response and writes no success audit.",
+            "एक ही सफल कार्रवाई के लिए एक ऑडिट पंक्ति हो। रोक का मूल उत्तर रहे और सफलता ऑडिट न लिखे।"
+          ]
+        }
+      ]
+    },
+    "repo.qa.57a18fef6a2e48bea45e": {
+      "entry": "UsageResource.getAllUsage",
+      "issue": [
+        "已有用量汇总读取点，授权关联的逐条输入和对照总额来源尚未证明。",
+        "现有汇总字段应保持，未定义差异报告的输出方式。",
+        "匹配、舍入、缺失可观察，仍需规定精度、时间窗口和测试数据。"
+      ],
+      "change": [
+        "在聚合读值返回后按租户、订阅、用量单位和相同时间窗核对权威用量账本。选择启用时返回 `reportedUnits`、`ledgerUnits` 和二者差值 `difference`，读取不更改用量。 以相同半开日期窗口和精确十进制单位比较，同时报告任一来源缺少的计量项。 独立对账源采用带原始提交 ID 的授权明细快照；不把插件和 DAO 的替代分支相加，缺少同源明细时标记不可用。",
+        "After the aggregate read, compare with the authoritative usage ledger for the same tenant, subscription, unit and window. Opt-in returns `reportedUnits`, `ledgerUnits` and their `difference`. Keep the operation read-only. Use the same half-open date window and exact decimal usage units, reporting units absent from either source. Use an authorized detail snapshot with original submission IDs as the independent source. Never add plugin and DAO fallback results together. Mark the comparison unavailable without equivalent source detail.",
+        "समेकित पढ़ाई के बाद उसी टेनेंट, सदस्यता, इकाई व अवधि के प्रामाणिक उपयोग लेखे से तुलना करें। चयन पर `reportedUnits`, `ledgerUnits` और अंतर `difference` दें। पढ़ाई कोई उपयोग न बदले। समान अर्ध-खुली तिथि अवधि और सटीक दशमलव उपयोग इकाई रखें तथा किसी एक स्रोत में अनुपस्थित मद बताएँ। स्वतंत्र स्रोत में मूल सबमिशन आईडी वाली अधिकृत मदों का स्नैपशॉट लें। प्लगइन और DAO फ़ॉलबैक का योग न करें। समान स्रोत की मद न होने पर तुलना अनुपलब्ध हो।"
+      ],
+      "scenario": [
+        "同一窗口放入汇总 7 和账本 10；另把账本查询置为不可用。",
+        "Use a window where the aggregate reports 7 and the ledger reports 10; separately make the ledger unavailable.",
+        "एक अवधि में समेकित 7 और लेखे में 10 रखें। अलग परीक्षण में लेखा अनुपलब्ध करें।"
+      ],
+      "expected": [
+        "输出原用量及 `reportedUnits=7`、`ledgerUnits=10`、`difference=-3`。账本失败仍返回原用量并带 `reconciliationState=UNAVAILABLE`，不捏造差值。",
+        "Keep the original usage with `reportedUnits=7`, `ledgerUnits=10`, and `difference=-3`. An unavailable ledger keeps original usage with `reconciliationState=UNAVAILABLE` and no invented difference.",
+        "मूल उपयोग के साथ `reportedUnits=7`, `ledgerUnits=10` और `difference=-3` दें। लेखा अनुपलब्ध हो तो मूल उपयोग और `reconciliationState=UNAVAILABLE` दें तथा अंतर न बनाएँ।"
+      ],
+      "anchors": [
+        {
+          "path": "usage/src/main/java/org/killbill/billing/usage/api/user/DefaultUsageUserApi.java",
+          "start": 121,
+          "end": 128,
+          "marker": "rolledUpUsageDao.getAllUsageForSubscription",
+          "observation": [
+            "现状按同一时间窗优先汇总插件记录，插件无结果时用内部存储。",
+            "The existing path aggregates plugin records for the window when present and otherwise uses internal storage.",
+            "मौजूदा पथ उसी अवधि में प्लगइन रिकॉर्ड का योग करता है या उनके न मिलने पर आंतरिक स्टोर लेता है।"
+          ]
+        }
+      ]
+    },
+    "repo.qa.eaae34227d0abc8cc653": {
+      "entry": "AccountResource.getPaymentMethodsForAccount",
+      "issue": [
+        "付款方式列表可在成功组装增加元数据，需区分账户匹配和列表非空。",
+        "源码第 984–990 行映射空列表后仍可 200，不能把无付款方式当账户未找到。",
+        "补有效账户没有付款方式、未知账户、已删除筛选三个独立用例。"
+      ],
+      "change": [
+        "在账户解析成功并沿用 `includedDeleted` 过滤后，根据实际映射列表生成 `lookupMeta.matchState`。可选 `includeLookupMeta=true` 时，非空为 `FOUND`，合法空列表为 `EMPTY`。账户解析失败保持原错误。 仅开启时返回含 `items` 与 `lookupMeta` 的对象，旧响应仍为数组。",
+        "After account resolution succeeds and the original `includedDeleted` filter is applied, derive `lookupMeta.matchState` from the mapped list. With `includeLookupMeta=true`, use `FOUND` for nonempty and `EMPTY` for a valid empty list. Preserve account lookup errors. Only opt-in returns an object with `items` and `lookupMeta`. The legacy response stays an array.",
+        "खाता सफलतापूर्वक मिलने और मूल `includedDeleted` फ़िल्टर के बाद रूपांतरित सूची से `lookupMeta.matchState` निकालें। `includeLookupMeta=true` पर भरी सूची में `FOUND`, वैध खाली सूची में `EMPTY` दें। खाता खोज त्रुटि रखें। सिर्फ विकल्प चालू होने पर `items` और `lookupMeta` का ऑब्जेक्ट दें। पुराना उत्तर ऐरे रहे।"
+      ],
+      "scenario": [
+        "开启选项查询一个有匹配付款方式的账户、一个经同一过滤后为空的现有账户和一个不存在的账户。",
+        "Enable the option for an account with matching payment methods, an existing account left empty by the same filter, and a missing account.",
+        "मिलती भुगतान विधि वाले खाते, उसी फ़िल्टर से खाली हुए मौजूद खाते और अनुपस्थित खाते के लिए विकल्प चालू करें।"
+      ],
+      "expected": [
+        "成功分别为 `FOUND` 加原列表和 `EMPTY` 加空列表；账户不存在时返回原错误且没有 `EMPTY`。 开启时两个成功列表都位于 `items`。",
+        "Successful results are `FOUND` with the original list and `EMPTY` with an empty list. A missing account retains the original error with no `EMPTY`. Both successful lists are under `items` on opt-in.",
+        "सफल परिणाम मूल सूची के साथ `FOUND` और खाली सूची के साथ `EMPTY` हों। अनुपस्थित खाते पर मूल त्रुटि रहे और `EMPTY` न हो। दोनों सफल सूचियाँ विकल्प पर `items` में हों।"
+      ],
+      "anchors": [
+        {
+          "path": "jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/AccountResource.java",
+          "start": 983,
+          "end": 985,
+          "marker": "includedDeleted",
+          "observation": [
+            "先获取账户，再按原过滤条件取得付款方式。",
+            "The resource resolves the account first and then loads payment methods under the existing filters.",
+            "संसाधन पहले खाता पाता है, फिर मौजूदा फ़िल्टरों में भुगतान विधियाँ पढ़ता है।"
+          ]
+        },
+        {
+          "path": "jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/AccountResource.java",
+          "start": 986,
+          "end": 990,
+          "marker": "Status.OK",
+          "observation": [
+            "列表映射后直接返回 200，包括合法的空列表。",
+            "The mapped list is returned with 200, including a valid empty list.",
+            "रूपांतरित सूची 200 के साथ जाती है, वैध खाली सूची भी।"
+          ]
+        }
+      ],
+      "additional_checks": [
+        {
+          "scenario": [
+            "使用仅有一个已删除付款方式的账户，分别以 `includedDeleted=false` 和 `includedDeleted=true` 请求，同时启用元数据。",
+            "With an account that has only one deleted method, request metadata with `includedDeleted=false` and with `includedDeleted=true`.",
+            "केवल एक हटाई हुई भुगतान विधि वाले खाते पर मेटाडेटा के साथ `includedDeleted=false` और `includedDeleted=true` चलाएँ।"
+          ],
+          "expected": [
+            "前者返回 `EMPTY` 和空数组，后者返回 `FOUND` 与一条已删除方式。",
+            "The first returns `EMPTY` with an empty list and the second `FOUND` with one deleted method.",
+            "पहले `EMPTY` और खाली सूची, दूसरे `FOUND` व एक हटाई हुई विधि मिले।"
+          ]
+        }
+      ]
+    },
+    "repo.qa.c704f9ed975d6eed48d4": {
+      "entry": "PluginInfoResource.getPluginsInfo",
+      "issue": [
+        "列表响应生成后可哈希业务数据，算法与字段需版本化。",
+        "缺省不改响应体，尚缺元数据名字、范围及插件列表次序定义。",
+        "测试应包含插件列表重排、字段顺序、版本变化及默认行为。"
+      ],
+      "change": [
+        "对每次表示的 `bundleSymbolicName`、`pluginKey` 和 `version` 按元组排序、规范编码，计算带版本的 SHA-256 并在选择启用时使用 `X-Plugin-Fingerprint`。原清单照常返回。",
+        "Sort and canonically encode `bundleSymbolicName`, `pluginKey` and `version` as tuples. Compute a versioned SHA-256 and, on opt-in, set `X-Plugin-Fingerprint`. Return the original inventory.",
+        "`bundleSymbolicName`, `pluginKey` और `version` के टपल क्रमित व मानक रूप में लिखें। संस्करण वाला SHA-256 निकालें और विकल्प पर `X-Plugin-Fingerprint` दें। मूल प्लगइन सूची लौटाएँ।"
+      ],
+      "scenario": [
+        "选择指纹并重排相同插件的加载顺序，再改变一个插件版本。",
+        "Opt into fingerprints, reorder the loading of the same plugins, then change one plugin version.",
+        "फ़िंगरप्रिंट चुनें, उन्हीं प्लगइन के लोड क्रम को बदलें और फिर एक संस्करण बदलें।"
+      ],
+      "expected": [
+        "仅顺序变化时 `X-Plugin-Fingerprint` 不变；版本变化后指纹改变，原清单仍反映实际版本。",
+        "Order alone leaves `X-Plugin-Fingerprint` unchanged. A version change changes the fingerprint and the original list still reflects the real version.",
+        "सिर्फ क्रम बदलने पर `X-Plugin-Fingerprint` समान रहे। संस्करण बदलने पर हैश बदले और मूल सूची वास्तविक संस्करण दिखाए।"
+      ],
+      "anchors": [
+        {
+          "path": "jaxrs/src/main/java/org/killbill/billing/jaxrs/json/PluginInfoJson.java",
+          "start": 33,
+          "end": 39,
+          "marker": "bundleSymbolicName",
+          "observation": [
+            "插件 DTO 已暴露用于摘要的身份和版本字段。",
+            "The plugin DTO exposes the identity and version fields used for the digest.",
+            "प्लगइन DTO हैश के लिए पहचान और संस्करण फ़ील्ड देता है।"
+          ]
+        }
+      ]
+    },
+    "repo.qa.a733a0e0bba432581097": {
+      "entry": "CatalogResource.getPlanForSubscriptionAndDate",
+      "issue": [
+        "正确定位事件未找到的 391–393 行。第 382 行只声明 JSON，给定 problem+json 可能在分派前被拒绝。",
+        "需明确扩展媒体协商、通配 Accept 和默认纯文本，并隔离 396–399 行的已取消分支。",
+        "应含客户端同时接受原成功类型、缺省请求及另一 400 分支的具体断言。"
+      ],
+      "change": [
+        "在 `lastEventBeforeRequestedDate == null` 分支提供选择性问题详情。仅当请求接受 `application/problem+json` 且同时接受 `application/json` 时为该分支返回原 `400` 与问题 JSON。增加有效的错误媒体协商，成功仍用原 JSON。 要求显式接受问题媒体类型且权重非零，只有 `*/*` 不开启诊断。",
+        "In `lastEventBeforeRequestedDate == null`, provide opt-in problem details. Only when a request accepts both `application/problem+json` and `application/json` return the existing `400` as problem JSON for this branch. Add effective error negotiation while retaining the successful JSON response. Require explicit acceptance of problem media at nonzero weight. `*/*` alone does not opt in.",
+        "`lastEventBeforeRequestedDate == null` में वैकल्पिक समस्या विवरण दें। सिर्फ दोनों `application/problem+json` और `application/json` स्वीकार होने पर इस शाखा में मूल `400` समस्या JSON के रूप में लौटाएँ। त्रुटि का मीडिया चयन जोड़ें और सफल JSON रखें। समस्या मीडिया की स्पष्ट गैर-शून्य स्वीकृति चाहिए। सिर्फ `*/*` विकल्प न चालू करे।"
+      ],
+      "scenario": [
+        "用两种 `Accept` 值查询无匹配事件的日期：单独 `application/json` 和同时接受两种媒体。另验证正常查询与 `plan == null`。 另用仅 `*/*` 的请求。",
+        "For a date with no matching event, use `Accept` with `application/json` alone and with both media types. Separately exercise a successful lookup and `plan == null`. Also request with `*/*` alone.",
+        "बिना मिलते इवेंट की तारीख पर `Accept` में केवल `application/json` और फिर दोनों मीडिया दें। सफल खोज और `plan == null` को अलग जाँचें। सिर्फ `*/*` वाले अनुरोध को भी चलाएँ।"
+      ],
+      "expected": [
+        "旧客户端收到原 `400`。双媒体客户端只在无事件分支收到 `400`、`application/problem+json` 和 `CATALOG_EVENT_NOT_FOUND`。成功仍为 `application/json`，`plan == null` 保留第二条原 `400`。 旧 400 是 `text/plain`，仅 `*/*` 与旧客户端一致。",
+        "Legacy clients get the original `400`. The dual-media client gets `400`, `application/problem+json` and `CATALOG_EVENT_NOT_FOUND` only when the event is absent. Success stays `application/json`; `plan == null` keeps its separate original `400`. The old 400 uses `text/plain`, and `*/*` alone gets the same legacy response.",
+        "पुराने क्लाइंट को मूल `400` मिले। दोनों मीडिया वाले को केवल इवेंट न होने पर `400`, `application/problem+json` और `CATALOG_EVENT_NOT_FOUND` मिलें। सफलता `application/json` रहे और `plan == null` की अलग मूल `400` बनी रहे। पुराना 400 `text/plain` है और केवल `*/*` को वही पुराना उत्तर मिले।"
+      ],
+      "anchors": [
+        {
+          "path": "jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/CatalogResource.java",
+          "start": 382,
+          "end": 382,
+          "marker": "@Produces(APPLICATION_JSON)",
+          "observation": [
+            "入口声明 JSON 响应媒体类型。",
+            "The resource declares JSON as its response media type.",
+            "संसाधन उत्तर के लिए JSON मीडिया घोषित करता है।"
+          ]
+        },
+        {
+          "path": "jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/CatalogResource.java",
+          "start": 391,
+          "end": 398,
+          "marker": "after the subscription cancel date",
+          "observation": [
+            "两个 400 使用纯文本并区分无先前事件、取消后无套餐。",
+            "The two 400 paths return text and distinguish no previous event from no plan after cancellation.",
+            "दोनों 400 पाठ लौटाते हैं और पूर्व इवेंट न होने को रद्दीकरण के बाद प्लान न होने से अलग रखते हैं।"
+          ]
+        }
+      ],
+      "addendum": [
+        "保留显式 JSON 配对作为路由入口，在资源方法内读取协商偏好，只在所选错误分支覆盖响应媒体类型。",
+        "Keep explicit JSON pairing for routing and inspect the preference inside the resource, overriding response media only on the selected error branch.",
+        "रूटिंग के लिए स्पष्ट JSON जोड़ी रखें और संसाधन मेथड में पसंद देखें, सिर्फ चुनी गई त्रुटि शाखा में मीडिया बदलें।"
+      ]
+    },
+    "repo.qa.2f86c80ce232d9f3eca1": {
+      "entry": "BundleResource.addBundleBlockingState",
+      "issue": [
+        "阻断状态提交可在共享写层加入幂等记录。",
+        "需要键的生命周期、服务包和账户的租户作用域及原日期生效契约。",
+        "补重复阻断结局、跨账户冲突、旧请求兼容与一次写入断言。"
+      ],
+      "profile": "retry",
+      "detail": [
+        "服务包及阻断状态请求的账户、状态、生效日",
+        "bundle and the blocking request's account, state and effective date",
+        "बंडल व ब्लॉकिंग अनुरोध का खाता, स्थिति और प्रभावी तारीख"
+      ],
+      "fixture": [
+        "同一服务包自指定日期阻断",
+        "blocking the same bundle from a specified date",
+        "निर्दिष्ट तिथि से समान बंडल ब्लॉक करना"
+      ],
+      "additional_checks": [
+        {
+          "scenario": [
+            "在不同租户并发提交同一键，然后在原租户在请求中修改账户或生效日期。",
+            "Send the same key concurrently in different tenants, then change the account or effective date in the original tenant.",
+            "अलग टेनेंट में वही कुंजी साथ दें, फिर मूल टेनेंट में खाता या प्रभावी तारीख बदलें।"
+          ],
+          "expected": [
+            "租户独立生效。原租户不同载荷返回 `409`，不能产生第二个阻断状态。",
+            "The tenants act independently. A different payload in the original tenant returns `409` without a second blocking state.",
+            "टेनेंट स्वतंत्र चलें। मूल टेनेंट में बदला पेलोड `409` दे और दूसरा ब्लॉकिंग स्टेटस न बने।"
+          ]
+        }
+      ],
+      "addendum": [
+        "有效键保留 24 小时，从首次提交成功算起。无键沿旧路径。",
+        "Keep a successful key for 24 hours from its first commit. Follow the original path without a key.",
+        "सफल कुंजी पहली कमिट से 24 घंटे रखें। बिना कुंजी पुराना पथ लें।"
+      ]
+    },
+    "repo.qa.d88c0ed9fdfc5ccd3fea": {
+      "entry": "PaymentMethodResource.deletePaymentMethod",
+      "issue": [
+        "付款方式删除前做原子检查合理，需覆盖解绑默认方式和关联账户。",
+        "保留强制删除和 AutoPay 选项，定义版本缺省及原错误。",
+        "并发失效可测，补默认方式受保护和实际关联无副作用。"
+      ],
+      "profile": "version",
+      "detail": [
+        "付款方式版本及关联账户，保留默认方式保护和强制删除选项",
+        "payment-method revision and owning account, retaining default-method safeguards and force-delete options",
+        "भुगतान विधि संस्करण व संबंधित खाता, डिफ़ॉल्ट सुरक्षा और फ़ोर्स-डिलीट विकल्प सहित"
+      ],
+      "fixture": [
+        "同一仍可删除的非默认付款方式",
+        "the same deletable non-default payment method",
+        "समान हट सकने वाली गैर-डिफ़ॉल्ट भुगतान विधि"
+      ],
+      "addendum": [
+        "同一写边界包含默认付款方式关联，保留现有强制删除与 AutoPay 选项。",
+        "Include default-method association in the write boundary and retain existing force and AutoPay options.",
+        "डिफ़ॉल्ट विधि का संबंध लेखन सीमा में रखें और मौजूदा फ़ोर्स व AutoPay विकल्प रखें।"
+      ]
+    },
+    "repo.qa.c3a905bb28185391a9fb": {
+      "entry": "PaymentGatewayResource.processNotification",
+      "issue": [
+        "通知分派可以按业务键去重，插件载荷没有通用顺序字段的证据。",
+        "定义每插件的稳定事件标识和无序来源处理，维持已有签名校验。",
+        "补明确顺序、重复通知确认响应及插件调用计数。"
+      ],
+      "profile": "ordering",
+      "detail": [
+        "插件名和付款对象，只接受已核验签名后由对应插件提供的事件序号",
+        "plugin name and payment object, using the verified plugin-provided sequence after signature validation",
+        "प्लगइन नाम और भुगतान ऑब्जेक्ट, हस्ताक्षर जाँच के बाद संबंधित प्लगइन का क्रम"
+      ],
+      "fixture": [
+        "同一插件和付款的已签名状态通知",
+        "signed status notifications for one plugin and payment",
+        "एक प्लगइन और भुगतान की हस्ताक्षरित स्थिति सूचनाएँ"
+      ],
+      "addendum": [
+        "只对插件明确提供的受信事件 ID 和单调序号启用排序。没有该协议时保留原校验和派发，不能从载荷到达时间推断业务顺序。重放有已处理 ID 时返回首次确认响应。",
+        "Enable ordering only when the plugin explicitly supplies an accepted event ID and monotonic sequence. Otherwise keep existing validation and dispatch. Arrival time does not define business order. Replay of a processed ID returns its first acknowledgement.",
+        "क्रम तभी लागू हो जब प्लगइन स्वीकृत इवेंट आईडी और बढ़ता क्रम स्पष्ट दे। अन्यथा पुरानी जाँच व डिस्पैच रखें। आने का समय व्यावसायिक क्रम नहीं है। संसाधित आईडी दोहराने पर पहली पुष्टि लौटाएँ।"
+      ],
+      "additional_checks": [
+        {
+          "scenario": [
+            "使用支持版本的同一插件两次发送相同事件 ID，并以无版本旧插件发送一次正常通知。",
+            "Send the same event ID twice with a version-capable plugin, then send one ordinary notification from a legacy plugin without a version.",
+            "संस्करण वाले प्लगइन से वही इवेंट आईडी दो बार दें, फिर बिना संस्करण वाले पुराने प्लगइन से एक साधारण सूचना दें।"
+          ],
+          "expected": [
+            "版本化重放保持首次确认结果且仅一次插件业务调用。旧通知仍正常派发。",
+            "A versioned replay keeps the first acknowledgement and one plugin business call. The legacy notification still dispatches normally.",
+            "संस्करण वाला दोहराव पहली पुष्टि और एक प्लगइन कार्रवाई रखे। पुरानी सूचना सामान्य रूप से चले।"
+          ]
+        }
+      ]
+    },
+    "repo.qa.f73fbd2f647accf76131": {
+      "entry": "BundleResource.transferBundle",
+      "issue": [
+        "服务包转移入口明确，关联源和目标实体的持久化边界需核对。",
+        "双方租户／账户的审计可见权及失败语义应单独确定。",
+        "补转移部分失败时不泄露成功审计和两端回滚。"
+      ],
+      "profile": "audit",
+      "detail": [
+        "源服务包 ID、目标账户 ID 及转移结果",
+        "source bundle ID, destination account ID and transfer outcome",
+        "स्रोत बंडल आईडी, लक्ष्य खाता आईडी और ट्रांसफ़र परिणाम"
+      ],
+      "fixture": [
+        "同一租户内一项获得两侧授权的服务包转移",
+        "a bundle transfer authorized on both sides within a tenant",
+        "एक टेनेंट में दोनों पक्षों से अधिकृत बंडल ट्रांसफ़र"
+      ],
+      "additional_checks": [
+        {
+          "scenario": [
+            "转移成功后分别通过源和目标权限查询，再令目标持久化失败。",
+            "Read the successful transfer under source and destination permissions, then fail destination persistence.",
+            "सफल ट्रांसफ़र को स्रोत और गंतव्य की अनुमति से पढ़ें, फिर गंतव्य लेखन असफल करें।"
+          ],
+          "expected": [
+            "仅授权主体能看到相应一侧，用 `correlationId` 关联。失败两侧都回滚且无成功审计。",
+            "Only authorized principals see their side, which is linked by `correlationId`. Destination failure rolls both sides back with no success audit.",
+            "अधिकृत व्यक्ति केवल अपना पक्ष `correlationId` से जुड़ा देखे। गंतव्य विफलता में दोनों रोलबैक हों और सफलता ऑडिट न हो।"
+          ]
+        }
+      ]
+    },
+    "repo.qa.679868ebc1199cd1d922": {
+      "entry": "AccountResource.getInvoicesForAccountPaginated",
+      "issue": [
+        "当前账户发票按 offset／limit 查询，游标应绑定账户和原过滤条件。",
+        "须保持组件 flag、审计设置和旧 next 链接。",
+        "快照边界可测，补同／跨账户游标及对照旧分页精确结果。"
+      ],
+      "profile": "page",
+      "detail": [
+        "账户发票，绑定账单组件和审计过滤条件",
+        "account invoices bound to component and audit filters",
+        "घटक और ऑडिट फ़िल्टर से बँधे खाते के इनवॉइस"
+      ],
+      "fixture": [
+        "含草稿和已提交发票的同一账户分页",
+        "one account's pagination across draft and committed invoices",
+        "एक खाते के ड्राफ़्ट और कमिटेड इनवॉइस की पेजिंग"
+      ],
+      "additional_checks": [
+        {
+          "scenario": [
+            "读取账户 A 的 `cursor`，带它访问账户 B。再对 A 省略游标，使用固定提交的旧分页及审计参数。",
+            "Read account A's `cursor` and send it for account B. Then omit the cursor on A and use the fixed revision's paging and audit options.",
+            "खाते A का `cursor` लेकर खाते B पर भेजें। फिर A पर कर्सर छोड़कर स्थिर कमिट के पेजिंग और ऑडिट विकल्प दें।"
+          ],
+          "expected": [
+            "跨账户返回 `400` 且无项目；旧参数的顺序、组件、审计及翻页链接与固定提交相同。",
+            "Cross-account use returns `400` with no items. Old parameters match the fixed revision's order, components, audit and next link.",
+            "दूसरे खाते पर `400` और कोई मद नहीं। पुराने पैरामीटर में स्थिर कमिट का क्रम, घटक, ऑडिट और अगला लिंक बने रहें।"
+          ]
+        }
+      ]
+    },
+    "repo.qa.a7650db798deb7dec579": {
+      "entry": "CatalogResource.addSimplePlan",
+      "issue": [
+        "新增套餐既有写服务可持久化幂等记录，须明确目录版本、租户和套餐键。",
+        "默认原路径及重复套餐规则应维持，避免覆盖合法的后续修订。",
+        "补重试与同名新版本区别、原冲突码和目录条目数量。"
+      ],
+      "profile": "retry",
+      "detail": [
+        "目录版本和套餐键，使同名的新版本仍能单独添加",
+        "catalog revision and plan key so a new revision may add the same name independently",
+        "कैटलॉग संस्करण और प्लान कुंजी, ताकि नए संस्करण में समान नाम अलग से जुड़ सके"
+      ],
+      "fixture": [
+        "同一目录版本的套餐添加",
+        "adding a plan to the same catalog revision",
+        "समान कैटलॉग संस्करण में प्लान जोड़ना"
+      ],
+      "additional_checks": [
+        {
+          "scenario": [
+            "用新键在下一目录版本增加同名合法套餐。再以旧键提交修改后的套餐。",
+            "Use a fresh key for a valid plan of the same name in the next catalog revision. Then send changed data with the old key.",
+            "अगले कैटलॉग संस्करण में वैध समान-नाम प्लान नई कुंजी से जोड़ें। फिर पुरानी कुंजी में बदली सामग्री दें।"
+          ],
+          "expected": [
+            "新版本请求沿原目录规则，旧键载荷变化返回 `409`，原版本条目数量不变。",
+            "The new revision follows the existing catalog rules. Changed content under the old key returns `409` and leaves its row count unchanged.",
+            "नया संस्करण पुराने कैटलॉग नियम रखे। पुरानी कुंजी पर बदली सामग्री `409` दे और पुराने संस्करण की मद संख्या न बदले।"
+          ]
+        }
+      ]
+    },
+    "repo.qa.89e02d2533f2e9e3df11": {
+      "entry": "CatalogResource.uploadCatalogXmlOriginal",
+      "issue": [
+        "上传目录前做版本比较可放入目录写层，跨节点的原子性证据待确认。",
+        "保留 XML、缺省上传及现有目录刷新路径，预期版本协议未定义。",
+        "补两个节点并发、新版本可见性和旧请求行为。"
+      ],
+      "profile": "version",
+      "detail": [
+        "租户目录版本，比较与发布在同一持久化事务",
+        "tenant catalog revision with comparison and publication in one persistence transaction",
+        "टेनेंट कैटलॉग का संस्करण, तुलना व प्रकाशन समान ट्रांज़ैक्शन में"
+      ],
+      "fixture": [
+        "两个节点向同一租户上传不同版本的 XML",
+        "two nodes uploading different XML revisions for one tenant",
+        "दो नोड एक टेनेंट के लिए अलग XML संस्करण अपलोड करें"
+      ],
+      "addendum": [
+        "两个节点使用同一目录版本比较，写入成功后继续走原缓存刷新。",
+        "Both nodes compare the same catalog revision and retain the existing refresh after a successful change.",
+        "दो नोड समान कैटलॉग संस्करण मिलाएँ और सफल लेखन के बाद मौजूदा रीफ़्रेश रखें।"
+      ]
+    },
+    "repo.qa.64566462432b24ef2697": {
+      "entry": "PaymentBusEventHandler.processPaymentEvent",
+      "issue": [
+        "`shouldDispatch` 通过后的 Janitor 调用可作为聚合边界，部署使用哪种优化器仍待核实。",
+        "要保留优化条件，定义事件序列和各节点投递语义。",
+        "跨节点重复、同付款早晚事件定序及实际 Janitor 调用次数需断言。"
+      ],
+      "profile": "ordering",
+      "detail": [
+        "付款 ID，保留既有 `shouldDispatch` 检查并对授权生产方的版本排序",
+        "payment ID, keeping the existing `shouldDispatch` check and ordering by an authorized producer's version",
+        "भुगतान आईडी, पुरानी `shouldDispatch` जाँच और अधिकृत निर्माता के संस्करण क्रम सहित"
+      ],
+      "fixture": [
+        "同一付款的可分派 `PaymentInternalEvent`",
+        "dispatchable `PaymentInternalEvent` messages for the same payment",
+        "एक ही भुगतान के डिस्पैच योग्य `PaymentInternalEvent`"
+      ],
+      "addendum": [
+        "保留 `shouldDispatch` 先决条件。仅从出站事件持久化的版本读取顺序，无法证明某部署绑定哪个优化器时按两种分派结果测试。",
+        "Keep the `shouldDispatch` precondition. Read versions from event persistence. Test both optimizer decisions without assuming a particular deployment binding.",
+        "`shouldDispatch` पूर्वशर्त रखें। इवेंट स्टोर से संस्करण पढ़ें। किसी स्थापित बाइंडिंग की धारणा बिना दोनों ऑप्टिमाइज़र निर्णय जाँचें।"
+      ],
+      "additional_checks": [
+        {
+          "scenario": [
+            "模拟两个节点接收同一个付款事件，并另外让 `shouldDispatch` 返回 false。",
+            "Deliver the same payment event to two simulated nodes, then separately return false from `shouldDispatch`.",
+            "दो नकली नोड को एक ही भुगतान इवेंट दें, फिर अलग से `shouldDispatch` से false दें।"
+          ],
+          "expected": [
+            "允许分派时 Janitor 的业务调用只生效一次；不分派不调用 Janitor。",
+            "When eligible, the Janitor business action takes effect once; rejected dispatch never calls the Janitor.",
+            "पात्र होने पर Janitor की व्यावसायिक कार्रवाई एक बार लगे; रोक होने पर Janitor न चले।"
+          ]
+        }
+      ]
+    },
+    "repo.qa.6a134b5baaa0e508604f": {
+      "entry": "BundleResource.getCustomFields",
+      "issue": [
+        "入口 `super.getCustomFields` 直接返回 Response，需在基类组装或按该资源包装，再定义匹配结果。",
+        "基类第 245–247 行读取字段后组装列表，合法空字段结果和服务包不存在应分别约定。",
+        "仅有命中和依赖失败，补空字段、缺失标识及其他共用调用方表现。"
+      ],
+      "change": [
+        "仅在 `includeLookupMeta=true` 时先做租户范围的服务包查询，使缺失对象和空字段可区分。在该入口使用类型化字段列表添加 `lookupMeta.matchState`，保留 `super.getCustomFields` 的原 `Response` 和其他调用者。未知 ID 沿服务包查询的错误语义。 仅开启时返回含 `items` 与 `lookupMeta` 的对象，旧响应仍为数组。",
+        "Only with `includeLookupMeta=true`, first resolve the bundle within the tenant to distinguish absence from empty fields. Use the typed field list at this entry to add `lookupMeta.matchState` and preserve the original `Response` from `super.getCustomFields` and its other callers. Apply the bundle resolver's error for an unknown ID. Only opt-in returns an object with `items` and `lookupMeta`. The legacy response stays an array.",
+        "सिर्फ `includeLookupMeta=true` पर पहले टेनेंट में बंडल खोजें ताकि अनुपस्थिति और खाली फ़ील्ड अलग हों। इस प्रवेश में टाइप वाली सूची से `lookupMeta.matchState` जोड़ें और `super.getCustomFields` का पुराना `Response` व अन्य कॉलर रखें। अज्ञात आईडी पर बंडल खोज की त्रुटि दें। सिर्फ विकल्प चालू होने पर `items` और `lookupMeta` का ऑब्जेक्ट दें। पुराना उत्तर ऐरे रहे।"
+      ],
+      "scenario": [
+        "开启 `includeLookupMeta=true` 分别读取有字段的服务包、无字段的现有服务包和不存在的 ID。",
+        "With `includeLookupMeta=true`, read a bundle with fields, an existing bundle without fields and an unknown ID.",
+        "`includeLookupMeta=true` के साथ फ़ील्ड वाले बंडल, बिना फ़ील्ड के मौजूद बंडल और अज्ञात आईडी पढ़ें।"
+      ],
+      "expected": [
+        "有字段时为 `FOUND`，合法空为 `EMPTY`。启用时未知 ID 返回服务包查询错误且无成功元数据。关闭时该入口和其他共享入口保持各自的固定提交行为。 开启时两个成功列表都位于 `items`。",
+        "Return `FOUND` with fields or `EMPTY` with a valid empty list. With opt-in an unknown ID follows the bundle lookup error with no success metadata. With opt-in off this and other shared entry points match the fixed revision. Both successful lists are under `items` on opt-in.",
+        "फ़ील्ड पर `FOUND` और वैध खाली सूची पर `EMPTY` दें। विकल्प चालू होने पर अज्ञात आईडी में बंडल खोज की त्रुटि व सफलता मेटाडेटा नहीं। विकल्प बंद होने पर यह और अन्य साझा प्रवेश स्थिर कमिट जैसा व्यवहार करें। दोनों सफल सूचियाँ विकल्प पर `items` में हों।"
+      ],
+      "anchors": [
+        {
+          "path": "jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/JaxRsResourceBase.java",
+          "start": 245,
+          "end": 247,
+          "marker": "getCustomFieldsForObject",
+          "observation": [
+            "旧路径按对象取字段后返回已组装的 `Response`，没有在此查询服务包是否存在。",
+            "The existing path reads object-scoped fields and returns an assembled `Response` without checking the bundle here.",
+            "पुराना पथ ऑब्जेक्ट फ़ील्ड पढ़कर बना `Response` लौटाता है, यहाँ बंडल का अस्तित्व नहीं जाँचता।"
+          ]
+        },
+        {
+          "path": "jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/BundleResource.java",
+          "start": 140,
+          "end": 144,
+          "marker": "getSubscriptionBundle",
+          "observation": [
+            "服务包读取有租户限定的对象查询，可供新显式路径复用。",
+            "The bundle read has a tenant-scoped resolver for the new explicit path.",
+            "बंडल पढ़ने में टेनेंट-सीमित खोज है जिसे नया स्पष्ट पथ ले सकता है।"
+          ]
+        }
+      ]
+    },
+    "repo.qa.ffc1d6673d27e9a71117": {
+      "entry": "InvoiceResource.getInvoices",
+      "issue": [
+        "跨账户发票列表的游标可放在真实分页查询中，不能只改资源层链接。",
+        "旧 offset/limit 保持，须明确跨账户的授权范围与唯一排序键。",
+        "补旧分页响应和具体拒绝码，验证新增账单不会挤乱已读页。"
+      ],
+      "profile": "page",
+      "detail": [
+        "已授权的发票集合，按发票日期和唯一发票 ID 排序",
+        "the authorized invoice set ordered by invoice date and unique invoice ID",
+        "इनवॉइस तारीख और अद्वितीय आईडी से क्रमित अधिकृत इनवॉइस"
+      ],
+      "fixture": [
+        "同一租户中有重复发票日期的分页",
+        "pagination in one tenant with repeated invoice dates",
+        "एक टेनेंट में दोहराई गई इनवॉइस तारीखों की पेजिंग"
+      ]
+    },
+    "repo.qa.d24cd7ffd7bac3e4078c": {
+      "entry": "InvoiceResource.createMigrationInvoice",
+      "issue": [
+        "迁移发票服务可作为重试边界，历史日期和账单项需参与摘要。",
+        "要保留旧迁移语义并区分重复与合法的多批迁移。",
+        "补相同键不同账单项的具体错误、一次写入发票行／流水和中途失败。"
+      ],
+      "profile": "retry",
+      "detail": [
+        "账户及迁移批标识，摘要包括历史日期和全部账单项",
+        "account and migration batch ID; include historical date and all invoice lines in the digest",
+        "खाता और माइग्रेशन बैच आईडी; डाइजेस्ट में पुरानी तारीख और सभी इनवॉइस पंक्तियाँ"
+      ],
+      "fixture": [
+        "同一账户的两行迁移发票",
+        "a two-line migration invoice for the same account",
+        "एक खाते का दो पंक्तियों वाला माइग्रेशन इनवॉइस"
+      ],
+      "additional_checks": [
+        {
+          "scenario": [
+            "用同一历史日期提交不同账单项，再模拟迁移写入提交前失败。",
+            "Submit different items for the same historical date and separately fail a migration before commit.",
+            "समान ऐतिहासिक तारीख पर अलग इनवॉइस मद भेजें और अलग परीक्षण में माइग्रेशन कमिट से पहले रोकें।"
+          ],
+          "expected": [
+            "同键不同项返回 `409`。失败不留发票行或流水，重试后各只有一份。",
+            "Different items under the same key give `409`. Failure leaves no invoice rows or journal entries, and a retry leaves one set.",
+            "एक कुंजी में अलग मद पर `409` हो। विफलता में इनवॉइस पंक्ति व जर्नल न बचें और रीट्राई के बाद एक ही सेट हो।"
+          ]
+        }
+      ]
+    },
+    "repo.qa.65befe6568f28cc8f90a": {
+      "entry": "InvoiceResource.deleteCBA",
+      "issue": [
+        "删除 CBA 的版本比较应在修改相关发票信用项的事务，须考虑可能连带的信用调整。",
+        "保留旧无版本路径及既有账单不存在错误。",
+        "补两项信用关联的无副作用断言及缺省请求。"
+      ],
+      "profile": "version",
+      "detail": [
+        "发票 CBA 项和关联信用流水的共享版本",
+        "the shared revision of the invoice CBA item and related credit postings",
+        "इनवॉइस CBA मद और जुड़े क्रेडिट लेखन का साझा संस्करण"
+      ],
+      "fixture": [
+        "对同一发票 CBA 项的并发删除",
+        "concurrent deletion of the same invoice CBA item",
+        "एक ही इनवॉइस CBA मद को साथ हटाना"
+      ],
+      "addendum": [
+        "版本覆盖删除账单信用项的关联调整，保留找不到发票的原错误。",
+        "Cover related credit adjustments in the revision and preserve the existing missing-invoice error.",
+        "संस्करण में संबंधित क्रेडिट समायोजन रखें और मूल इनवॉइस अनुपस्थिति त्रुटि बनाए रखें।"
+      ]
+    },
+    "repo.qa.946e33f1ba346e3f004e": {
+      "entry": "InvoiceListener.handleChildrenInvoiceCreationEvent",
+      "issue": [
+        "事件委托 `handleEvent` 入口明确，须在实际父子发票合并边界定义重放键。",
+        "兼容父子关系更新和既有监听器异常语义，不能静默丢合法重放。",
+        "明确乱序事件取舍、实际触发次数和最终发票项状态。"
+      ],
+      "profile": "ordering",
+      "detail": [
+        "父子发票关联 ID，只用生产方提供的单调版本并保留原异常处理",
+        "parent-child invoice link ID using only the producer's monotonic version and preserving existing exception handling",
+        "मूल-बाल इनवॉइस संबंध आईडी, केवल निर्माता का बढ़ता संस्करण और मौजूदा त्रुटि व्यवहार"
+      ],
+      "fixture": [
+        "同一父子关联上的完整状态发票事件",
+        "full-state invoice events for one parent-child link",
+        "समान मूल-बाल संबंध के पूरी स्थिति वाले इनवॉइस इवेंट"
+      ],
+      "addendum": [
+        "父账单需要累加不同子账单，按租户、父账户和子账单 ID 原子去重，迟到的不同子账单仍要合并。对同一子账单的完整新版才应用旧版本跳过规则。 在父账户锁保护下，将贡献登记和 `updateInvoiceItemAmount` 放入同一写事务，保持父草稿原汇总行结构。",
+        "A parent invoice accumulates distinct child invoices. Deduplicate by tenant, parent account and child invoice ID, merging distinct late children. Skip an older version only for a newer complete version of the same child invoice. Under the existing parent-account lock, commit contribution registration in the same write transaction as `updateInvoiceItemAmount`, preserving the parent draft's summary row shape.",
+        "मूल इनवॉइस अलग बाल इनवॉइस जोड़ता है। टेनेंट, मूल खाते व बाल इनवॉइस आईडी पर डुप्लिकेट रोकें और देर से आए अलग बाल इनवॉइस जोड़ें। उसी बाल इनवॉइस की पूरी नई प्रति पर ही पुराना संस्करण छोड़ें। मौजूदा मूल खाते के लॉक में योगदान रजिस्ट्रेशन और `updateInvoiceItemAmount` एक ही लेखन ट्रांज़ैक्शन में रखें और मूल ड्राफ्ट की सारांश मद संरचना बनाए रखें।"
+      ],
+      "additional_checks": [
+        {
+          "scenario": [
+            "先投递子账单 B 的 7 单位，再迟到投递子账单 A 的 3 单位，重放 A，并注入一次写入失败。 两张账单来自同一个委托付款的子账户。",
+            "Deliver child invoice B with 7 units then late child invoice A with 3 units. Replay A and inject a write failure in a separate run. Both invoices belong to the same child account with delegated payment.",
+            "पहले बाल इनवॉइस B की 7 इकाइयाँ, फिर देर से A की 3 भेजें। A दोहराएँ और अलग परीक्षण में लेखन असफल करें। दोनों इनवॉइस एक ही भुगतान सौंपे हुए बाल खाते के हैं।"
+          ],
+          "expected": [
+            "同一子账户的父账单保持一条汇总行，关联两个独立子账单贡献，金额合计 10。失败允许重试，且无重复或部分账项。",
+            "Keep one parent summary row for the same child account, with two distinct child-invoice contributions totaling 10. Failure permits retry with no duplicates or partial entries.",
+            "उस बाल खाते के लिए मूल में एक सारांश मद रहे, दो अलग बाल इनवॉइस योगदानों का कुल 10 हो। विफलता पर दोहरा सकें और दोहरी या अधूरी प्रविष्टि न हो।"
+          ]
+        }
+      ],
+      "anchors": [
+        {
+          "path": "invoice/src/main/java/org/killbill/billing/invoice/InvoiceListener.java",
+          "start": 260,
+          "end": 264,
+          "marker": "retryableSubscriber.handleEvent",
+          "observation": [
+            "监听器保留 `shouldDispatch` 条件，再委托可重试订阅者。",
+            "The listener keeps the `shouldDispatch` condition before delegating to the retryable subscriber.",
+            "लिसनर `shouldDispatch` जाँच के बाद रीट्राई करने वाले सब्सक्राइबर को सौंपता है।"
+          ]
+        },
+        {
+          "path": "invoice/src/main/java/org/killbill/billing/invoice/InvoiceListener.java",
+          "start": 150,
+          "end": 156,
+          "marker": "isChildrenAccountAndPaymentDelegated",
+          "observation": [
+            "父发票派发要求存在已委托付款的子账户。",
+            "Parent invoice dispatch is gated on a child account with delegated payment.",
+            "मूल इनवॉइस डिस्पैच के लिए भुगतान सौंपा हुआ बाल खाता चाहिए।"
+          ]
+        },
+        {
+          "path": "invoice/src/main/java/org/killbill/billing/invoice/InvoiceDispatcher.java",
+          "start": 1342,
+          "end": 1348,
+          "marker": "LockerType.ACCNT_INV_PAY",
+          "observation": [
+            "派发用父账户 ID 取锁，取锁失败要求队列重试。",
+            "Dispatch acquires the lock for the parent account ID and requests a queue retry if the lock fails.",
+            "डिस्पैच मूल खाते की आईडी पर लॉक लेता है और लॉक विफल होने पर कतार रीट्राई माँगता है।"
+          ]
+        },
+        {
+          "path": "invoice/src/main/java/org/killbill/billing/invoice/InvoiceDispatcher.java",
+          "start": 1367,
+          "end": 1375,
+          "marker": "childInvoiceAmount.add(item.getAmount())",
+          "observation": [
+            "已有父草稿会按子账户累加同一汇总行。",
+            "An existing parent draft adds to the same summary line for the child account.",
+            "मौजूदा मूल ड्राफ्ट बाल खाते की उसी सारांश मद में जोड़ता है।"
+          ]
+        }
+      ]
+    }
+  },
+  "carried_forward_business_review": {
+    "repo.qa.509d700084a978c65b0b": [
+      "边界",
+      "四个分派结果有源码支撑。短答案中的“该分支”须由 trace 确定为 default，成功分派后第 764 行进入响应组装。"
+    ],
+    "repo.qa.eace141f46a534d6cfbf": [
+      "范围",
+      "题面可补“含附加项”，调用和入参已经区分该路径。"
+    ],
+    "repo.qa.9faa7d57cc7b8f14811e": [
+      "范围",
+      "题面应说明是迁移发票。"
+    ],
+    "repo.qa.1b329cf9d4d65595d4c2": [
+      "范围",
+      "应写为生成组合付款网关表单描述符，题面的“网关相关记录”过宽。"
+    ],
+    "repo.qa.30752a26c1b168240429": [
+      "范围",
+      "应指通知待定支付交易的状态变化，不能从入口推定它发送客户通知。"
+    ],
+    "repo.qa.a1cd5369c5888442ef61": [
+      "范围",
+      "应限定为已预约的付款交易，已执行交易的后续状态未由调用点证明。"
+    ],
+    "repo.qa.46316ede56e99c5a8520": [
+      "边界",
+      "删除的是账户标签。条件分支还覆盖移除自动付款关闭标签后的前置约束，不能把条件套到所有标签。"
+    ],
+    "repo.qa.350f564639a6369d21a3": [
+      "范围",
+      "补明方向为子账户至父账户。"
+    ],
+    "repo.qa.d6d8f098cb4b57af3270": [
+      "范围",
+      "应说明处理插件通知的载荷，“网关相关记录”不能区分生成表单和接收通知。"
+    ],
+    "repo.qa.418a7f1393f6451852a7": [
+      "范围",
+      "写入的是账户默认付款方式。"
+    ],
+    "repo.qa.478ca0b6c8417d5ea3b5": [
+      "范围",
+      "需要限定删除账单上的指定 CBA 项，不能解读为清除账户全部信用。"
+    ],
+    "repo.qa.2fe517730646721589c6": [
+      "范围",
+      "是针对指定发票的即时购买付款。"
+    ],
+    "repo.qa.7a818dab6a44fc9673d8": [
+      "范围",
+      "审计对象是付款尝试，不能泛称付款。"
+    ],
+    "repo.qa.5a4b4738eed414d2e41d": [
+      "范围",
+      "审计对象是订阅事件，和订阅本身审计历史有不同 ID。"
+    ],
+    "repo.qa.da4b156f3fbba20b664b": [
+      "范围",
+      "题面应指出按标签 ID 读取标签审计历史。"
+    ],
+    "repo.qa.2f55eab10aa3774bc452": [
+      "范围",
+      "入口获取插件信息并映射 DTO，题面可具体为插件信息清单。"
+    ],
+    "repo.qa.b20d4952d3f663c0d8ec": [
+      "边界",
+      "源码证明 shouldDispatch 为真时调用 Janitor。部署中的优化器绑定未由此题确认。"
+    ],
+    "repo.qa.f2fa48903003819cd599": [
+      "边界",
+      "题中只明确覆盖 pluginName 为空的分支，另一分支须单读源码才能确认。"
+    ],
+    "repo.qa.ec0264a61a85a959b184": [
+      "边界",
+      "第 371 行列出套餐。368–370 行的空列表成功路径没有进入历史答复，不能把第 371 行的结果绑定写成无条件。"
+    ],
+    "repo.qa.cf4f0bef68fda6f2e72d": [
+      "边界",
+      "第 1655 行读取历史，第 1656 行组装响应，题目的调用选择正确。"
+    ],
+    "repo.qa.e2f2531b1e0aca1eebc6": [
+      "边界",
+      "题中只明确覆盖 pluginName 为空的搜索分支，另一分支须单读源码。"
+    ],
+    "repo.qa.4026e796acd309961d46": [
+      "边界",
+      "第 123 行可确认调用 tagUserApi。DefaultTagUserApi.java 第 103 行是候选，运行时接收者仍未证实。"
+    ],
+    "repo.qa.dc03f4beaaf7d5787976": [
+      "范围",
+      "这是发票的 HTML 表示，题面若用于选择接口应保留该限定。"
+    ],
+    "repo.qa.abd0279bf397f1f02f36": [
+      "边界",
+      "super.getTags 的下游是 getTagsForObject，前置 accountUserApi 查询只提供账户上下文。"
+    ],
+    "repo.qa.c4048c062df572bae099": [
+      "边界",
+      "原记录的匹配事件为空 400 已证实。第 396–399 行还区分 plan 为空的 400，原题未展开这条路径。"
+    ],
+    "repo.qa.a32237904f55e575e54b": [
+      "范围",
+      "动作应明确为撤销付款拒付，原题仅泛写处理拒付。"
+    ]
+  }
+}

@@ -1,0 +1,237 @@
+{
+  "baseline": "20261202-200009-889082",
+  "commit": "5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9",
+  "release_questions_reverified": 160,
+  "targeted_questions": 54,
+  "resolved": 54,
+  "static_review_pending": [],
+  "retained_questions": 106,
+  "archived_business_scope_notes_carried_forward": 26,
+  "post_implementation_tests_executed": 0,
+  "formal_files_unchanged": 84,
+  "formal_evidence_spans": 579,
+  "same_split_membership": true,
+  "verification": {
+    "source": {
+      "repo_url": "https://github.com/killbill/killbill.git",
+      "commit_sha": "5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9"
+    },
+    "run": "20261203-081908-448784",
+    "input_sha256": {
+      "business-qa.jsonl": "ad4d0c31870e70946497cbe40a1ee1c37a4699604f8e721a372ff63e98432386",
+      "architecture-design.jsonl": "a6f5a899a4599f5e0bb48390504be20cf56a04cc4cdd5fef5066a913a5f4f146"
+    },
+    "verification": {
+      "triplets": 160,
+      "design_rule_links": 50,
+      "schema_and_references": 480,
+      "fixed_commit_evidence_spans": 612,
+      "source_groups": 105,
+      "split_exact_source_lines": true,
+      "partition_disjoint_fields": [
+        "group_id",
+        "question_id",
+        "record_id"
+      ]
+    },
+    "languages": {
+      "zh-CN": 160,
+      "en": 160,
+      "hi": 160
+    },
+    "tasks": {
+      "business_qa": {
+        "records": 330,
+        "questions": 110
+      },
+      "architecture_design": {
+        "records": 150,
+        "questions": 50
+      }
+    },
+    "splits": {
+      "train": {
+        "questions": 128,
+        "records": 384,
+        "group_ids": [
+          "repo.group.004b91560417286c8487",
+          "repo.group.0074188f2d90dfcb16d2",
+          "repo.group.09d1010cea5975d28b98",
+          "repo.group.13aa9462e834bb5cfa41",
+          "repo.group.17f130a2f8c4ecb2f246",
+          "repo.group.21ec2382ccf4a6882e17",
+          "repo.group.2bde467ed81676502392",
+          "repo.group.2bfe6d2dfa431bdeff92",
+          "repo.group.3090cf1009166c2171f4",
+          "repo.group.38234e8b2dc955f3c307",
+          "repo.group.3e1a5e1151be053ca707",
+          "repo.group.41f808aed405fcb40a84",
+          "repo.group.43e77e21e50bc3b1efb4",
+          "repo.group.471eeada3a520e9084fb",
+          "repo.group.48e140597ab1aa68fc46",
+          "repo.group.4b1a95d2682f5fc63f54",
+          "repo.group.4c67bfed26e627a5e72a",
+          "repo.group.52334b41a1dbf985a44c",
+          "repo.group.534309f46ddfe07e2974",
+          "repo.group.60a1139b82b54f015ef3",
+          "repo.group.631e3527401fbb249366",
+          "repo.group.692b52f250325c350c34",
+          "repo.group.6a73016e449032632623",
+          "repo.group.6b11d53142fcebbba590",
+          "repo.group.6dd0bd1bcee4b7223c8c",
+          "repo.group.6df282bf4e8faa655e8d",
+          "repo.group.6e8b6f733926e03f48eb",
+          "repo.group.77b5133a06e6bd0af33a",
+          "repo.group.78cdaf2c3c14dfddc78a",
+          "repo.group.7b0da1250a1975d2e996",
+          "repo.group.7c0c926bc677d2c93171",
+          "repo.group.7c1feb789248d063a6fc",
+          "repo.group.7ea3bc201ea86f46f702",
+          "repo.group.7f76df6435201a35be41",
+          "repo.group.814cfa8a76e054969a3e",
+          "repo.group.859523467ebf3fe06d0d",
+          "repo.group.88de5cca043872d254fd",
+          "repo.group.8a4c86547cbff6627820",
+          "repo.group.8a51c70fe17fb8881d2c",
+          "repo.group.8cc1fc3bb881a8b90dc7",
+          "repo.group.8db9dc8d331bd2720d96",
+          "repo.group.8dfd8b2340a5629193e5",
+          "repo.group.8e3ff824c228dd217f11",
+          "repo.group.90b0781c3ded5638274a",
+          "repo.group.93e45676b5f946932047",
+          "repo.group.94a27868c78af337ba7e",
+          "repo.group.985429ce3b5587bbd54f",
+          "repo.group.9ca5eb15b81557ddf187",
+          "repo.group.9ff8445f06e68f5b304a",
+          "repo.group.a227f6263b718fc2b673",
+          "repo.group.a7cb6e7c2b5d0336314d",
+          "repo.group.a7dd7a0b1d04c7726d62",
+          "repo.group.aa4968612ae21f58ff5e",
+          "repo.group.aac075ddf7f878e30352",
+          "repo.group.aad94ad0b14bffbc1650",
+          "repo.group.ad15d821a810073b2506",
+          "repo.group.ad1fedd063d6e4c02803",
+          "repo.group.afa37e7af2634c6b68ae",
+          "repo.group.b66097c050356e567b1a",
+          "repo.group.bd0e7758d04f543debf7",
+          "repo.group.bd66c9cddb9772f2a3e6",
+          "repo.group.bdd2fa86f4c6628bd67a",
+          "repo.group.bf45190be6b3c1afcc96",
+          "repo.group.c515d8477ff0e14cd6cf",
+          "repo.group.c8177b7ced83581a016d",
+          "repo.group.cafad36c1458f2b451fe",
+          "repo.group.ce9cbfa1b771b29cc1ca",
+          "repo.group.cf60947cac0bf3a48b6a",
+          "repo.group.dc51bb2c8151263d46eb",
+          "repo.group.dd1f9c942c5bfaa94621",
+          "repo.group.dee1b8bebc6336125197",
+          "repo.group.df9452626a122ecf6fbd",
+          "repo.group.e1d4f442aa31d1ac8687",
+          "repo.group.e365c738f4e884a751b2",
+          "repo.group.e38879d7c310ce7a7230",
+          "repo.group.e48536e69ac0a17bc68a",
+          "repo.group.ed250bcc2f5ec32fff35",
+          "repo.group.efef4fff02e2968190d1",
+          "repo.group.f17d0989ec456c4b50ee",
+          "repo.group.f273d4d8fb308b8ced8f",
+          "repo.group.f2c8947b1e6ef529625f",
+          "repo.group.f8009feb398fa1b99464",
+          "repo.group.f96e57ec546e826d1e49",
+          "repo.group.f997feaf7b4641367d86",
+          "repo.group.fccc71b43780e75c0bac",
+          "repo.group.fe03013fea8b3cc33973"
+        ],
+        "by_language": {
+          "zh-CN": 128,
+          "en": 128,
+          "hi": 128
+        },
+        "by_task_type": {
+          "business_qa": {
+            "questions": 88,
+            "records": 264,
+            "by_language": {
+              "zh-CN": 88,
+              "en": 88,
+              "hi": 88
+            }
+          },
+          "architecture_design": {
+            "questions": 40,
+            "records": 120,
+            "by_language": {
+              "zh-CN": 40,
+              "en": 40,
+              "hi": 40
+            }
+          }
+        },
+        "ratio": 0.8
+      },
+      "test": {
+        "questions": 32,
+        "records": 96,
+        "group_ids": [
+          "repo.group.0f0add6b172f4f230067",
+          "repo.group.339273d267d9123c5dbc",
+          "repo.group.3fd6382ff088f8fa8a54",
+          "repo.group.4399d6385bdf0424a3a6",
+          "repo.group.5bd631f2cbf078f3aca3",
+          "repo.group.656dd0018d92c1db5d7c",
+          "repo.group.6ef8bb154cd4ada6eab3",
+          "repo.group.71271f36724578c7fbf3",
+          "repo.group.77be2d8497a46b09030e",
+          "repo.group.9fe582e115be240e5170",
+          "repo.group.abe38d2e10a7fc7bf469",
+          "repo.group.bdd9ebbb8abaf59a1059",
+          "repo.group.cf043291c6697999de35",
+          "repo.group.d610d5d28fb8546fba55",
+          "repo.group.db5e77e4a3f5981cdc0b",
+          "repo.group.dc5334d531451169baf1",
+          "repo.group.e15fdf99768fca67225f",
+          "repo.group.e362c61e1ce33e9247c9",
+          "repo.group.ecb4bd271efbe28997a9"
+        ],
+        "by_language": {
+          "zh-CN": 32,
+          "en": 32,
+          "hi": 32
+        },
+        "by_task_type": {
+          "business_qa": {
+            "questions": 22,
+            "records": 66,
+            "by_language": {
+              "zh-CN": 22,
+              "en": 22,
+              "hi": 22
+            }
+          },
+          "architecture_design": {
+            "questions": 10,
+            "records": 30,
+            "by_language": {
+              "zh-CN": 10,
+              "en": 10,
+              "hi": 10
+            }
+          }
+        },
+        "ratio": 0.2
+      }
+    }
+  },
+  "question_log": "revision-progress.jsonl",
+  "all_questions": "revision-full-review.jsonl",
+  "command": [
+    "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\.flow-venv\\Scripts\\python.exe",
+    "-B",
+    "src/revise_dataset.py",
+    "--run-dir",
+    "outputs/20261202-200009-889082",
+    "--repo",
+    "D:/Helltravel/HSBCDREAM/source-repos/killbill",
+    "--review-cases",
+    "docs/data-quality-revision-cases.json"
+  ]
+}

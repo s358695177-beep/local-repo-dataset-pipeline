@@ -104,7 +104,13 @@ SUBJECTS = {
     "CBA": ("账户信用余额", "credit balance", "खाते का क्रेडिट शेष"),
     "Catalog": ("产品目录", "catalog", "उत्पाद कैटलॉग"),
     "Plan": ("套餐", "plan", "प्लान"),
+    "PriceList": ("价目表", "price list", "मूल्य सूची"),
+    "Phase": ("套餐阶段", "plan phase", "प्लान चरण"),
+    "Product": ("产品", "product", "उत्पाद"),
     "Overdue": ("逾期账务", "overdue billing", "बकाया बिलिंग"),
+    "OverdueConfig": ("逾期配置", "overdue configuration", "बकाया नीति का कॉन्फ़िगरेशन"),
+    "ExternalCharges": ("外部费用项", "external invoice charges", "बिल के बाहरी शुल्क"),
+    "TaxItems": ("税费项", "invoice tax items", "बिल की कर मदें"),
     "Usage": ("计费用量", "billable usage", "बिल योग्य उपयोग"),
     "Email": ("账户电子邮箱", "account email", "खाते का ईमेल"),
     "Account": ("账户", "account", "खाता"),
@@ -113,9 +119,11 @@ SUBJECTS = {
     "Tags": ("业务标签", "tags", "टैग"),
     "BlockingState": ("阻断状态", "blocking state", "ब्लॉकिंग स्टेटस"),
     "AuditLogsWithHistory": ("审计历史", "audit history", "ऑडिट इतिहास"),
+    "AuditLogs": ("审计日志", "audit logs", "ऑडिट लॉग"),
     "Block": ("服务阻断", "service block", "सेवा रोक"),
     "Authorization": ("付款授权", "payment authorization", "भुगतान प्राधिकरण"),
     "Chargeback": ("拒付", "chargeback", "चार्जबैक"),
+    "ChargebackReversal": ("拒付撤销", "chargeback reversal", "चार्जबैक रिवर्सल"),
     "Gateway": ("支付网关", "payment gateway", "भुगतान गेटवे"),
     "Transaction": ("交易", "transaction", "लेनदेन"),
 }
@@ -146,6 +154,13 @@ def words(value):
     return re.findall(r"[A-Z]+(?=[A-Z][a-z]|$)|[A-Z]?[a-z]+|\d+", value)
 
 
+def caller_scenario(entry, operations, index):
+    operation = operations[index]
+    return (f"业务人员要{operation}，调用了 `{entry}`。",
+            f"A caller wants to {operation} and sends the request to `{entry}`.",
+            f"कॉलर {operation} चाहता है और `{entry}` को अनुरोध भेजता है।")[index]
+
+
 def localized_scenario(topic, idx):
     method = topic.method["name"]
     verb = topic.action_hint or words(method)[0].lower()
@@ -154,9 +169,13 @@ def localized_scenario(topic, idx):
                           key=lambda key: (method.index(key), -len(key)))
     resource = re.sub(r"(?:Resource|Controller|Listener|Handler)$", "", topic.resource)
     call_text = topic.effects[0][1] if topic.call else ""
-    facet = next((key for key in ("BlockingState", "AuditLogsWithHistory", "Tags", "CustomField")
+    if verb == "create" and "ChargebackReversal" in subject_keys:
+        return caller_scenario(topic.label, ("撤销已有拒付", "reverse an existing chargeback",
+                                            "मौजूदा चार्जबैक को उलटना"), idx)
+    facet = next((key for key in ("AuditLogsWithHistory", "AuditLogs", "BlockingState", "Tags", "CustomField")
                   if key in method or key in call_text), None)
-    qualifier = next((key for key in subject_keys if key != facet and (not facet or key not in facet)), None) or resource
+    qualifier = next((key for key in subject_keys if key != facet and (not facet or key not in facet
+                     and facet not in key)), None) or resource
     if facet and qualifier in SUBJECTS and qualifier != facet:
         owner = SUBJECTS[qualifier]
         field = SUBJECTS[facet]
@@ -165,14 +184,19 @@ def localized_scenario(topic, idx):
         hindi_owner = {"खाता": "खाते", "बिल मद": "बिल मद", "सेवा बंडल": "सेवा बंडल"}.get(owner[2], owner[2])
         subject = (owner[0] + field[0], f"{owner[1]} {field[1]}", f"{hindi_owner} के {field[2]}")[idx]
         if verb == "add" and facet == "BlockingState":
-            operation = (f"给已有{owner[0]}添加{field[0]}", f"add a {field[1]} to an existing {owner[1]}",
-                         f"मौजूदा {hindi_owner} में {field[2]} जोड़ना")[idx]
-            return (f"业务人员要{operation}，调用了 `{topic.label}`。",
-                    f"A caller wants to {operation} and sends the request to `{topic.label}`.",
-                    f"कॉलर {operation} चाहता है और `{topic.label}` को अनुरोध भेजता है।")[idx]
+            return caller_scenario(topic.label, (f"给已有{owner[0]}添加{field[0]}",
+                                                   f"add a {field[1]} to an existing {owner[1]}",
+                                                   f"मौजूदा {hindi_owner} में {field[2]} जोड़ना"), idx)
     else:
-        subject = SUBJECTS.get(subject_keys[0] if subject_keys else resource,
+        key = subject_keys[0] if subject_keys else resource
+        # A selector suffix identifies the lookup input, not the returned object.
+        subject = SUBJECTS.get(key,
                                (f"`{resource}` 相关记录", f"`{resource}` records", f"`{resource}` के रिकॉर्ड"))[idx]
+        if key in {"Plan", "Phase", "Product", "PriceList"} and "ForSubscriptionAndDate" in method:
+            subject = (f"指定日期的订阅对应的{subject}", f"the subscription's {subject} for a specified date",
+                       f"निर्दिष्ट तारीख पर सदस्यता से संबंधित {subject}")[idx]
+        if verb == "upload" and "Xml" in method:
+            subject = f"{subject} XML"
     action = OPERATIONS.get(verb, OPERATIONS["process"])[idx]
     if topic.event:
         event = f"`{topic.event}`"
@@ -1058,10 +1082,9 @@ def workflow_design(topic, language, rule):
     )[idx]
     for check in checks:
         check["scenario"] = scoped_check + check["scenario"]
-    expected = checks[0]["expected"]
+    primary_checks = tuple(checks)
     for index, variant in enumerate(rule.get("variants", []), 1):
         alternate = f"`{variant['anchor']['entry']}`"
-        params = ", ".join(f"`{field}`" for field in variant["scope_fields"])
         variant_call = f"`{variant['anchor']['call']}`"
         variant_fact = (
             f"{alternate} 通过 {variant_call} 执行对应操作。",
@@ -1069,9 +1092,27 @@ def workflow_design(topic, language, rule):
             f"{alternate} संबंधित कार्रवाई के लिए {variant_call} को कॉल करता है।",
         )[idx]
         facts.append(claim(variant_fact, f"variant-{index}"))
-        checks.append(acceptance((
-            f"对同一业务对象，在 {alternate} 使用 {params} 重复第一项验收。",
-            f"Repeat the first fixture on the same object using {params} at {alternate}.",
-            f"उसी व्यावसायिक ऑब्जेक्ट पर {alternate} में {params} के माध्यम से पहला परीक्षण दोहराएँ।",
-        )[idx], expected))
+        params = ", ".join(f"`{field}`" for field in variant["scope_fields"])
+        description = (params or variant_call)
+        prefix = (f"在 {alternate} 使用 {description}。", f"At {alternate} using {description}, execute this fixture. ",
+                  f"{alternate} में {description} के साथ यह परीक्षण करें। ")[idx]
+        checks.extend(acceptance(prefix + check["scenario"].removeprefix(scoped_check), check["expected"])
+                      for check in primary_checks)
     return goal, compose_design(goal, facts, action, recipe.tradeoff[idx], policy, checks, ids)
+
+
+def reviewed_design(entry, language, original, review, evidence_ids):
+    """Apply one checked contract and render its shared acceptance cases in a language."""
+    goal = review["requirement"][language]
+    decision = review["change"][language]
+    compatibility = review["compatibility"][language]
+    fixtures = [acceptance(check["scenario"][language], check["expected"][language])
+                for check in review["checks"]]
+    default_trigger = {
+        "zh-CN": f"对 `{entry}` 重放同一合法请求或事件。分别运行固定提交和未启用拟议改动的实现。",
+        "en": f"Replay the same valid request or event at `{entry}` against the fixed revision and with the proposed change inactive.",
+        "hi": f"`{entry}` पर वही वैध अनुरोध या इवेंट स्थिर कमिट और प्रस्तावित बदलाव बंद रखकर चलाएँ।",
+    }
+    fixtures.append(acceptance(default_trigger[language], compatibility))
+    return goal, compose_design(goal, original["current_facts"], decision, original["constraints"][-1],
+                                compatibility, fixtures, evidence_ids)
