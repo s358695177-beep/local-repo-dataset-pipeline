@@ -14,7 +14,7 @@
 2. 阅读[业务样题](#业务样题)和[设计样题](#设计样题)，按题目 ID 找到三语原记录。
 3. 需要复跑时看[工具操作总览](#工具操作总览)。按业务域查找时看[正式批次业务流程](#正式批次业务流程)与[全量题目索引](#全量题目索引)。
 
-从项目根目录 `dataset-pipeline` 打开 PowerShell。把 `$repo` 换成本机 Kill Bill Git 仓库的根目录。验证器按原始 `origin` 字符串和提交识别批次。仓库须包含上述提交，`origin` 为 `https://github.com/killbill/killbill.git`。[准备固定提交和 Python 环境](../README.md#复跑-kill-bill-全量数据)
+从项目根目录 `dataset-pipeline` 打开 PowerShell。把 `$repo` 换成本机 Kill Bill Git 仓库的根目录。验证器按原始 `origin` 字符串和提交识别批次。仓库须包含上述提交，`origin` 为 `https://github.com/killbill/killbill.git`。[准备固定提交和 Python 环境](../README.zh-CN.md#复跑-kill-bill-全量数据)
 
 ```powershell
 $repo = 'C:/repos/killbill'
@@ -36,7 +36,7 @@ $flow = '.\.flow-venv\Scripts\python.exe'
 & $flow -B src/generate_dataset.py --repo $repo --commit $commit --question-file docs/questions/uncancel-paraphrase.json
 ```
 
-在命令打印的新 `Run directory` 下看结果。自动出题看两份问答 JSONL 及 `generation-report.json`。给定需求先看 `requirement-plan.json` 与同目录报告中的 `requirement_match`，再看 `architecture-design.jsonl`。离线问答看 `question-answer.jsonl` 和报告的 `question_route`。正式报告的绝对路径参与自动适配器匹配，迁移到其他机器可能触发补训。评审可用随附报告和权重核对既有实验。GitHub 对较大的 JSONL 和二进制权重可使用原始文件下载，再按题目 ID 或行号核对。[下载基础模型与配置环境](../README.md#本地模型与适配器准备) · [跨机器直接加载正式 Astra](../README.md#跨机器加载正式-astra)
+在命令打印的新 `Run directory` 下看结果。自动出题看两份问答 JSONL 及 `generation-report.json`。给定需求先看 `requirement-plan.json` 与同目录报告中的 `requirement_match`，再看 `architecture-design.jsonl`。离线问答看 `question-answer.jsonl` 和报告的 `question_route`。正式报告的绝对路径参与自动适配器匹配，迁移到其他机器可能触发补训。评审可用随附报告和权重核对既有实验。GitHub 对较大的 JSONL 和二进制权重可使用原始文件下载，再按题目 ID 或行号核对。[下载基础模型与配置环境](../README.zh-CN.md#本地模型与适配器准备) · [跨机器直接加载正式 Astra](../README.zh-CN.md#跨机器加载正式-astra)
 
 ## XML/JSON 首次自动生成验证
 
