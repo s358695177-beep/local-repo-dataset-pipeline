@@ -3,6 +3,7 @@
 import argparse
 import io
 import json
+import os
 import subprocess
 import sys
 from contextlib import ExitStack
@@ -23,6 +24,23 @@ from split_dataset import split_dataset
 
 
 OUTPUT_ROOT = Path(__file__).resolve().parents[1] / "outputs"
+
+
+def windows_output_path(path):
+    """Allow nested output paths when Windows long path support is disabled."""
+    value = str(path)
+    if os.name != "nt" or value.startswith("\\\\?\\"):
+        return path
+    if value.startswith("\\\\"):
+        return Path("\\\\?\\UNC\\" + value[2:])
+    return Path("\\\\?\\" + value)
+
+
+def display_output_path(path):
+    value = str(path)
+    if value.startswith("\\\\?\\UNC\\"):
+        return "\\\\" + value[8:]
+    return value.removeprefix("\\\\?\\")
 
 
 def read_jsonl(path):
@@ -164,23 +182,35 @@ def main():
     mode.add_argument("--requirement-file", type=Path, help="Ground a natural-language JSON requirement in source")
     mode.add_argument("--question-file", type=Path, help="Answer a local business or design question offline")
     parser.add_argument("--question-data-root", type=Path, help="Directory of published batches (defaults to outputs)")
+    parser.add_argument("--output-root", type=Path, help="Parent directory for the timestamped run (defaults to outputs)")
+    parser.add_argument("--progress", action="store_true", help="Print pipeline stage names as the run progresses")
     args = parser.parse_args()
     if args.question_data_root is not None and args.question_file is None:
         parser.error("--question-data-root requires --question-file")
     stage, output = "resolve_source", None
     report = {"requested_revision": args.commit}
+
+    def begin(name):
+        nonlocal stage
+        stage = name
+        if args.progress:
+            print(f"Progress: {name}", flush=True)
+
     try:
         repo = args.repo.resolve(strict=True)
         git = ["git", "--no-replace-objects", "-c", f"safe.directory={repo.as_posix()}", "-C", str(repo)]
         root = Path(subprocess.check_output(git + ["rev-parse", "--show-toplevel"])
                     .decode("utf-8").strip()).resolve()
-        if OUTPUT_ROOT.resolve().is_relative_to(root):
+        output_root = Path(display_output_path(args.output_root or OUTPUT_ROOT)).resolve()
+        if output_root.is_relative_to(root):
             raise ValueError("The pipeline output root is inside the input repository")
-        stage = "create_run_directory"
-        output = create_run_directory(OUTPUT_ROOT)
+        if args.output_root is not None:
+            output_root = windows_output_path(output_root)
+        begin("create_run_directory")
+        output = create_run_directory(output_root)
         report["output"] = str(output)
         print(f"Run directory: {output}", flush=True)
-        stage = "resolve_commit"
+        begin("resolve_commit")
         commit = subprocess.check_output(git + ["rev-parse", "--verify", "--end-of-options",
                                                 f"{args.commit}^{{commit}}"], stderr=subprocess.PIPE).decode("ascii").strip()
         repository = repository_identity(git, root)
@@ -213,13 +243,13 @@ def main():
                 json.dumps(request, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
             report.update(mode="requirement_file", requirement_input="requirement-input.json")
 
-        stage = "source_scan"
+        begin("source_scan")
         scan_dir = output / "source-scan"
         scan_report = scan(repo, commit, scan_dir, 120, 20)
         index = scan_dir / "source-index.jsonl"
         report["source_scan"] = {key: scan_report[key] for key in ("scanned_files", "fragment_count")}
 
-        stage = "flow_discovery"
+        begin("flow_discovery")
         graph_dir = output / "flow-discovery"
         flow_report = discover(repo, commit, index, graph_dir)
         graph = json.loads((graph_dir / "flow-discovery.json").read_text(encoding="utf-8"))
@@ -228,7 +258,7 @@ def main():
         report["flow_discovery"] = {key: flow_report[key] for key in ("entries", "traced_states")}
         source = SourceEvidence(git, repository, index, commit=commit)
 
-        stage = "candidate_discovery"
+        begin("candidate_discovery")
         topics, scan_rejects = gather(graph, source)
         if question is not None:
             stage = "question_file"
@@ -241,11 +271,11 @@ def main():
             report["question_phase"] = "completed"
             publish_question(output, row, report)
             return
-        stage = "design_rules"
+        begin("design_rules")
         rules_path = output / "design-rules.json"
         if request is None:
             designs, rule_rejects = design_rules(graph, source, topics, rules_path)
-            stage = "question_generation_and_validation"
+            begin("question_generation_and_validation")
             datasets, generation = generate_pilot(graph, source, *args.auto_pilot, topics=topics,
                                                    scan_rejects=scan_rejects, designs=designs,
                                                    rule_rejects=rule_rejects)
@@ -257,12 +287,12 @@ def main():
                 "schema_version": 1, "source": {"repo_url": repository, "commit_sha": commit},
                 "rules": [rule for _, _, rule in designs],
             }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
-        stage = "release_validation"
+        begin("release_validation")
         languages = {} if request is None else {"languages": request["output_languages"]}
         report["verification"].update(validate_release(datasets, report, designs, **languages))
         shortages = {task: count["shortfall"] for task, count in report["counts"].items() if count["shortfall"]}
         report["status"] = "shortfall" if shortages else "generated"
-        stage = "publish"
+        begin("publish")
         if shortages:
             report["failure"] = {"stage": "question_generation_and_validation",
                                  "reason": "Candidate pool exhausted after deduplication and evidence validation",
@@ -271,7 +301,7 @@ def main():
             datasets = {"architecture-design.jsonl": datasets["architecture-design.jsonl"]}
         publish(output, datasets, report)
         if not shortages and request is None:
-            stage = "dataset_split"
+            begin("dataset_split")
             manifest = split_dataset(output)
             report["dataset_split"] = {"manifest": "dataset/split-manifest.json", "seed": manifest["seed"],
                                        **{side: {field: stats[field] for field in ("questions", "records")}
