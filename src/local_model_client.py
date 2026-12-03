@@ -22,13 +22,14 @@ def check_adapter_files(adapter):
 
 
 class LocalDesignModel:
-    def __init__(self, report, *, adapter=None):
+    def __init__(self, report, *, adapter=None, model_paths=None):
         self.report = report
         self.process = None
         self.adapter = adapter
+        self.model_paths = model_paths
 
     def __enter__(self):
-        model, python = local_model_paths()
+        model, python = self.model_paths or local_model_paths()
         self.report.update(backend="local_transformers", model_dir=str(model), python=str(python),
                            status="starting", calls=[])
         missing = [name for name, path in (("REQUIREMENT_PYTHON", python), ("REQUIREMENT_MODEL_DIR", model / "config.json"))
@@ -46,7 +47,8 @@ class LocalDesignModel:
             self.process = subprocess.Popen(
                 command,
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=stderr,
-                encoding="utf-8", env=env, cwd=ROOT)
+                encoding="utf-8", env=env, cwd=ROOT,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         try:
             self.report.update(self.read())
         except (ValueError, OSError):

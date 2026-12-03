@@ -23,6 +23,7 @@ def main():
     report = {"status": "running", "stage": "prepare", "model_dir": str(args.model_dir),
               "training": {}, "seed": args.seed}
     try:
+        print("Astra phase: prepare", flush=True)
         if not torch.cuda.is_available() or not torch.cuda.is_bf16_supported():
             raise RuntimeError("The existing Astra trainer requires CUDA with BF16 support")
         torch.cuda.set_device(0)
@@ -44,11 +45,13 @@ def main():
         orders = [rng.sample(examples, len(examples)) for _ in range(EPOCHS)]
         report["epoch_record_ids"] = [[example.record["record_id"] for example in order] for order in orders]
         report["stage"] = "astra_training"
+        print("Astra phase: train", flush=True)
         train_method("astra", args, orders, calibration, report, report_file)
         astra = report["training"]["astra"]
         if astra["status"] != "succeeded":
             raise RuntimeError(f"Existing Astra trainer failed at {astra.get('stage', 'training')}; see training.astra")
         report["stage"] = "adapter_reload"
+        print("Astra phase: reload", flush=True)
         adapter = Path(astra["adapter_path"])
         model = attach_saved_adapter(load_base(args.model_dir), adapter)
         astra["verified_reloaded_tensors"] = check_reloaded_weights(model, adapter)

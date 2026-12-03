@@ -74,6 +74,47 @@ STRINGS = {
         "本地题库中没有这道示例题的{language}版本。",
         "स्थानीय प्रश्न बैंक में इस उदाहरण का {language} संस्करण नहीं है।"),
     "Verified against Git · {record}": ("已通过 Git 核验 · {record}", "Git से सत्यापित · {record}"),
+    "Model settings": ("模型设置", "मॉडल सेटिंग्स"),
+    "Download and fine-tune": ("下载并微调", "डाउनलोड और फ़ाइन-ट्यून करें"),
+    "Fine-tune": ("微调", "फ़ाइन-ट्यून करें"),
+    "Skip for now": ("暂时跳过", "अभी छोड़ें"),
+    "Back to question": ("返回提问", "प्रश्न पर लौटें"),
+    "Use existing adapter": ("使用已有适配器", "मौजूदा अडैप्टर इस्तेमाल करें"),
+    "A matching Astra adapter is ready for this project.": (
+        "此项目已有匹配的 Astra 适配器。", "इस प्रोजेक्ट के लिए मेल खाता Astra अडैप्टर तैयार है।"),
+    "Download the shared base model and fine-tune Astra on this project's verified training split.": (
+        "下载工作区共享的基础模型，再用此项目已核验的训练集微调 Astra。",
+        "साझा बेस मॉडल डाउनलोड करें और इस प्रोजेक्ट के सत्यापित प्रशिक्षण सेट पर Astra को फ़ाइन-ट्यून करें।"),
+    "The base model is already available. Fine-tune an Astra adapter for this project's verified training split.": (
+        "基础模型已可用。使用此项目已核验的训练集微调 Astra 适配器。",
+        "बेस मॉडल उपलब्ध है। इस प्रोजेक्ट के सत्यापित प्रशिक्षण सेट पर Astra अडैप्टर फ़ाइन-ट्यून करें।"),
+    "Shared model: {path}": ("共享模型位置：{path}", "साझा मॉडल: {path}"),
+    "Model setup skipped. The local question bank is ready.": (
+        "已跳过模型设置，本地题库可用。", "मॉडल सेटअप छोड़ा गया। स्थानीय प्रश्न बैंक तैयार है।"),
+    "Checking model and adapter compatibility...": (
+        "正在核对模型与适配器是否匹配……", "मॉडल और अडैप्टर की संगतता जाँची जा रही है…"),
+    "Preparing Astra...": ("正在准备 Astra……", "Astra तैयार किया जा रहा है…"),
+    "Importing the installed base model...": ("正在导入本机已有的基础模型……", "स्थापित बेस मॉडल आयात हो रहा है…"),
+    "Downloading the base model...": ("正在下载基础模型……", "बेस मॉडल डाउनलोड हो रहा है…"),
+    "Importing the matching Astra adapter...": ("正在导入匹配的 Astra 适配器……", "मेल खाता Astra अडैप्टर आयात हो रहा है…"),
+    "Preparing the verified training split...": ("正在准备已核验的训练集……", "सत्यापित प्रशिक्षण सेट तैयार हो रहा है…"),
+    "Calibrating and fine-tuning Astra...": ("正在校准并微调 Astra……", "Astra की कैलिब्रेशन और फ़ाइन-ट्यूनिंग चल रही है…"),
+    "Reloading and verifying the exported adapter...": (
+        "正在重新加载并核验导出的适配器……", "निर्यात किया गया अडैप्टर दोबारा लोड और सत्यापित हो रहा है…"),
+    "Astra adapter ready at {path}": ("Astra 适配器已就绪：{path}", "Astra अडैप्टर {path} में तैयार है"),
+    "Finding source evidence for the question...": ("正在为问题查找源码证据……", "प्रश्न के लिए स्रोत प्रमाण खोजे जा रहे हैं…"),
+    "Loading Astra and generating an answer...": ("正在加载 Astra 并生成答案……", "Astra लोड करके उत्तर बनाया जा रहा है…"),
+    "Astra answer with Git-verified evidence · {record}": (
+        "Astra 已回答，证据已通过 Git 核验 · {record}", "Git-सत्यापित प्रमाण वाला Astra उत्तर · {record}"),
+    "This project's training split could not be verified.": (
+        "无法核验此项目的训练集。", "इस प्रोजेक्ट का प्रशिक्षण सेट सत्यापित नहीं हो सका।"),
+    "Set up the local training Python environment before using Astra.": (
+        "请先配置本地训练 Python 环境，再使用 Astra।", "Astra चलाने से पहले स्थानीय प्रशिक्षण Python वातावरण तैयार करें।"),
+    "Download or training needs your approval.": ("下载或训练需要你的确认。", "डाउनलोड या प्रशिक्षण के लिए आपकी सहमति चाहिए।"),
+    "Astra setup failed. You can retry. See {path}.": (
+        "Astra 设置失败，可以重试。请查看 {path}。", "Astra सेटअप विफल रहा। फिर कोशिश कर सकते हैं। {path} देखें।"),
+    "Astra could not answer this question. You can retry. See {path}.": (
+        "Astra 未能回答此问题，可以重试。请查看 {path}।", "Astra इस प्रश्न का उत्तर नहीं दे सका। फिर कोशिश कर सकते हैं। {path} देखें।"),
     "A required file, folder, or program could not be found.": (
         "无法找到所需的文件、文件夹或程序。", "आवश्यक फ़ाइल, फ़ोल्डर या प्रोग्राम नहीं मिला।"),
     "Access was denied. Check permission for this path.": ("访问被拒绝，请检查此路径的权限。", "पहुँच नहीं मिली। इस पथ की अनुमतियाँ जाँचें।"),

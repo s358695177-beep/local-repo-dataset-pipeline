@@ -99,7 +99,7 @@ def model_available(model):
     return bool(shards) and all((model / name).is_file() for name in shards)
 
 
-def train_adapter(model, python, batch, dataset, report):
+def train_adapter(model, python, batch, dataset, report, *, progress=None):
     output = Path(report["output"]) / "astra-training"
     output.mkdir()
     command = [str(python), "-B", "-u", str(ROOT / "finetuning/train_question_astra.py"),
@@ -109,9 +109,20 @@ def train_adapter(model, python, batch, dataset, report):
     report["adapter_training"] = {"command": command, "report": str(output / "run-report.json")}
     env = os.environ | {"HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1", "PYTHONIOENCODING": "utf-8"}
     with (output / "training.log").open("w", encoding="utf-8") as stream:
-        finished = subprocess.run(command, cwd=ROOT, env=env, stdout=stream, stderr=subprocess.STDOUT, check=False)
-    if finished.returncode:
-        raise ValueError(f"Astra training or reload failed (exit {finished.returncode}); see {output / 'training.log'}")
+        if progress is None:
+            code = subprocess.run(command, cwd=ROOT, env=env, stdout=stream, stderr=subprocess.STDOUT).returncode
+        else:
+            with subprocess.Popen(command, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                  encoding="utf-8", errors="replace",
+                                  creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)) as process:
+                for line in process.stdout:
+                    stream.write(line)
+                    stream.flush()
+                    if line.startswith("Astra phase: "):
+                        progress(line.removeprefix("Astra phase: ").strip())
+                code = process.wait()
+    if code:
+        raise ValueError(f"Astra training or reload failed (exit {code}); see {output / 'training.log'}")
     return output / "run-report.json"
 
 

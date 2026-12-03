@@ -12,6 +12,7 @@ from tkinter import filedialog, ttk
 from tkinter.scrolledtext import ScrolledText
 
 from desktop_i18n import LANGUAGE_NAMES, translate
+from desktop_models import ask_with_adapter, inspect_setup, prepare_adapter
 from desktop_workspace import (
     Workspace, WorkspaceError, answer_language, display_path, example_question, find_answer, generate_bank,
     last_workspace, preferences, question_bank, settings_path, write_json,
@@ -62,6 +63,7 @@ class DesktopApp:
         self.workspace = None
         self.project = None
         self.last_result = None
+        self.generated_result = False
         self.example = None
         self.draft = False
         self.setting_question = False
@@ -99,7 +101,8 @@ class DesktopApp:
         self.style.configure("Horizontal.TProgressbar", background=ACCENT, troughcolor="#eee0e3")
         self.style.configure("WelcomeLanguage.TFrame", background="#710f26")
         self.style.configure("WelcomeLanguage.TLabel", background="#710f26", foreground=WHITE)
-        self.root.after(40, self.process_events)
+        self.event_poll = self.root.after(40, self.process_events)
+        self.root.bind("<Destroy>", self.cancel_event_poll, add="+")
         self.show_welcome()
 
     @property
@@ -247,6 +250,7 @@ class DesktopApp:
         self.remember()
         self.project = None
         self.last_result = None
+        self.generated_result = False
         self.example = None
         self.draft = False
         self.show_repository_screen()
@@ -318,8 +322,13 @@ class DesktopApp:
             ttk.Label(location, text=self.t(label), style="Muted.TLabel").pack(side="left", padx=(0, 6))
             ttk.Entry(location, state="readonly", textvariable=value, font=(self.font, 9)).pack(
                 side="left", fill="x", expand=True)
-        self.generate_button = ttk.Button(side, text=self.t("Generate question bank"), command=self.start_generation)
-        self.generate_button.pack(anchor="w")
+        project_actions = ttk.Frame(side)
+        project_actions.pack(fill="x")
+        self.generate_button = ttk.Button(project_actions, text=self.t("Generate question bank"),
+                                          command=self.start_generation)
+        self.generate_button.pack(side="left")
+        self.model_button = ttk.Button(project_actions, text=self.t("Model settings"), command=self.open_model_settings)
+        self.model_button.pack(side="left", padx=(6, 0))
 
         ttk.Label(ask, text=self.t("Ask a question"), style="Title.TLabel").pack(anchor="w")
         self.selected_name = tk.StringVar(self.root, value=self.t("Select a repository"))
@@ -384,6 +393,7 @@ class DesktopApp:
             if self.example:
                 self.set_question("")
             self.last_result = None
+            self.generated_result = False
             show_text(self.answer, "")
             show_text(self.evidence, "")
         self.project = project
@@ -411,6 +421,7 @@ class DesktopApp:
         available = self.project and self.banks.get(self.project.directory)
         self.ask_button.state(("!disabled",) if available and not self.busy else ("disabled",))
         self.example_button.state(("!disabled",) if available and not self.busy else ("disabled",))
+        self.model_button.state(("!disabled",) if available and not self.busy else ("disabled",))
         self.generate_button.state(("!disabled",) if self.project and not available and not self.busy else ("disabled",))
 
     def pick_local(self):
@@ -454,6 +465,48 @@ class DesktopApp:
     def bank_generated(self, project, bank):
         self.refresh_projects(selected=project)
         self.set_notice("Question bank ready at {path}", path=display_path(bank))
+        self.open_model_settings(first=True)
+
+    def open_model_settings(self, first=False):
+        project = self.project
+        self.run_job(lambda progress: inspect_setup(self.workspace, project, progress),
+                     partial(self.show_model_settings, first=first), "Checking model and adapter compatibility...")
+
+    def show_model_settings(self, plan, question=None, first=False):
+        if plan.ready:
+            message = "A matching Astra adapter is ready for this project."
+            action = "Use existing adapter"
+        elif plan.needs_download:
+            message = "Download the shared base model and fine-tune Astra on this project's verified training split."
+            action = "Download and fine-tune"
+        else:
+            message = "The base model is already available. Fine-tune an Astra adapter for this project's verified training split."
+            action = "Download and fine-tune" if first else "Fine-tune"
+        text = self.t(message) + "\n\n" + self.t("Shared model: {path}", path=display_path(plan.model))
+        skip = "Back to question" if question else "Skip for now"
+        choices = ((action, lambda: self.start_model(plan, question, consent=not plan.ready)),
+                   (skip, lambda: self.skip_model(question)))
+        self.dialog(text, choices=choices, title="Model settings", dismiss=choices[1][1])
+
+    def skip_model(self, question):
+        self.set_notice(MISS if question else "Model setup skipped. The local question bank is ready.")
+
+    def start_model(self, plan, question, *, consent):
+        language = self.language
+
+        def action(progress):
+            adapter = prepare_adapter(plan, progress, consent=consent)
+            if question is None:
+                return adapter
+            return ask_with_adapter(plan, adapter, question, language, progress, trained=consent)[0]
+
+        def complete(result):
+            if question is None:
+                self.set_notice("Astra adapter ready at {path}", path=display_path(result))
+            else:
+                self.show_answer(result, generated=True)
+
+        self.run_job(action, complete, "Preparing Astra...")
 
     def set_question(self, text, example=None, *, draft=False):
         self.setting_question = True
@@ -502,11 +555,26 @@ class DesktopApp:
             self.set_notice("Enter a question before selecting Ask.")
             self.question.focus_set()
             return
-        self.run_job(lambda _: find_answer(project, question), self.show_answer, "Checking the local question bank...")
+        def lookup(progress):
+            row = find_answer(project, question)
+            return (row, None) if row else (None, inspect_setup(self.workspace, project, progress))
 
-    def show_answer(self, row):
+        def complete(result):
+            row, plan = result
+            if row:
+                self.show_answer(row)
+            elif plan.ready:
+                self.start_model(plan, question, consent=False)
+            else:
+                self.show_answer(None)
+                self.show_model_settings(plan, question)
+
+        self.run_job(lookup, complete, "Checking the local question bank...")
+
+    def show_answer(self, row, *, generated=False):
         self.tabs.select(self.answer)
         self.last_result = row if row is not None else False
+        self.generated_result = generated
         self.render_result()
 
     def render_result(self):
@@ -518,7 +586,8 @@ class DesktopApp:
             self.set_notice(MISS)
             return
         try:
-            row = answer_language(self.project, self.last_result, self.language)
+            row = (self.last_result if self.generated_result else
+                   answer_language(self.project, self.last_result, self.language))
         except (OSError, ValueError, KeyError, TypeError) as error:
             self.show_error(error)
             return
@@ -530,7 +599,10 @@ class DesktopApp:
             self.set_notice(message, **values)
             return
         show_text(self.answer, answer_text(row, self.t))
-        self.set_notice("Verified against Git · {record}", record=row["record_id"])
+        if self.generated_result:
+            self.set_notice("Astra answer with Git-verified evidence · {record}", record=row["record_id"])
+        else:
+            self.set_notice("Verified against Git · {record}", record=row["record_id"])
 
     def run_job(self, action, on_success, message, **values):
         if self.busy:
@@ -550,6 +622,7 @@ class DesktopApp:
         Thread(target=work, daemon=True).start()
 
     def process_events(self):
+        self.event_poll = None
         while not self.events.empty():
             event, payload = self.events.get_nowait()
             if event == "progress":
@@ -565,7 +638,12 @@ class DesktopApp:
             else:
                 callback, result = payload
                 callback(result)
-        self.root.after(40, self.process_events)
+        self.event_poll = self.root.after(40, self.process_events)
+
+    def cancel_event_poll(self, event):
+        if event.widget is self.root and self.event_poll is not None:
+            self.root.after_cancel(self.event_poll)
+            self.event_poll = None
 
     def show_error(self, error):
         if isinstance(error, WorkspaceError):
@@ -584,19 +662,30 @@ class DesktopApp:
             text += "\n" + str(error.filename)
         self.dialog(text)
 
-    def dialog(self, text):
+    def dialog(self, text, *, choices=(), title="Local Repository Q&A", dismiss=None):
         dialog = tk.Toplevel(self.root)
-        dialog.title(self.t("Local Repository Q&A"))
+        dialog.title(self.t(title))
         dialog.transient(self.root)
         dialog.resizable(False, False)
         panel = ttk.Frame(dialog, padding=22)
         panel.pack(fill="both", expand=True)
         ttk.Label(panel, text=text, justify="left", wraplength=470).pack(anchor="w")
-        button = ttk.Button(panel, text=self.t("OK"), command=dialog.destroy, style="Primary.TButton")
-        button.pack(anchor="e", pady=(16, 0))
+        actions = ttk.Frame(panel)
+        actions.pack(anchor="e", pady=(16, 0))
+
+        def close(callback):
+            dialog.destroy()
+            if callback:
+                callback()
+
+        for index, (label, callback) in enumerate(choices or (("OK", None),)):
+            button = ttk.Button(actions, text=self.t(label), command=partial(close, callback),
+                                style="Primary.TButton" if index == 0 else "TButton")
+            button.pack(side="left", padx=4)
         dialog.grab_set()
         button.focus_set()
-        dialog.bind("<Escape>", lambda _: dialog.destroy())
+        dialog.bind("<Escape>", lambda _: close(dismiss))
+        dialog.protocol("WM_DELETE_WINDOW", partial(close, dismiss))
 
     def close(self):
         if self.busy:

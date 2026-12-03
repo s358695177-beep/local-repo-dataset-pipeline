@@ -246,12 +246,12 @@ def find_implementation(graph, source, topics, request, report, model):
     return topic, site["line"], anchor, "model_design", evidence, None, entry, query
 
 
-def generate_requirement(graph, source, topics, request, report, *, adapter=None):
+def generate_requirement(graph, source, topics, request, report, *, adapter=None, model_paths=None):
     raw = request["requirement"]
     report["model_backend"] = {"run_dir": report["output"]}
     backend = report["model_backend"]
     report["requirement_phase"] = "model_startup"
-    with LocalDesignModel(backend, adapter=adapter) as model:
+    with LocalDesignModel(backend, adapter=adapter, model_paths=model_paths) as model:
         report["requirement_phase"] = "source_retrieval"
         topic, start, anchor, category, evidence, contract, entry, query = find_implementation(
             graph, source, topics, request, report, model)

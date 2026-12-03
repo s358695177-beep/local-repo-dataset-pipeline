@@ -106,10 +106,10 @@ OBSERVED = {"zh-CN": "在此 Git 提交中核对以下调用或分支。", "en":
             "hi": "स्थिर Git कमिट में यह कॉल या शाखा देखें।"}
 
 
-def answer_business(graph, source, topics, request, report, adapter):
+def answer_business(graph, source, topics, request, report, adapter, *, model_paths=None):
     raw, language = request["question"], request["language"]
     report["model_backend"] = {"run_dir": report["output"]}
-    with LocalDesignModel(report["model_backend"], adapter=adapter) as model:
+    with LocalDesignModel(report["model_backend"], adapter=adapter, model_paths=model_paths) as model:
         report["question_phase"] = "source_retrieval"
         query = {"requirement": raw, "search_terms": concepts(raw) if language != "en" else ()}
         topic, _, anchor, _, evidence, _, entry, terms = find_implementation(graph, source, topics, query, report, model)
@@ -239,15 +239,15 @@ def business_output(draft, evidence_ids, language):
     return result
 
 
-def answer_miss(graph, source, topics, request, report, adapter):
+def answer_miss(graph, source, topics, request, report, adapter, *, model_paths=None):
     if question_task(request["question"]) == "business_qa":
-        return answer_business(graph, source, topics, request, report, adapter)
+        return answer_business(graph, source, topics, request, report, adapter, model_paths=model_paths)
     language = request["language"]
     data, rules = generate_requirement(graph, source, topics,
                                        {"requirement": request["question"], "input_language": language,
                                         "output_languages": [language],
                                         "search_terms": concepts(request["question"]) if language != "en" else ()},
-                                       report, adapter=adapter)
+                                       report, adapter=adapter, model_paths=model_paths)
     report["verification"].update(validate_release(data, report, rules, languages=[language]))
     (Path(report["output"]) / report["design_rules_file"]).write_text(json.dumps({
         "schema_version": 1, "source": data["architecture-design.jsonl"][0]["source"],

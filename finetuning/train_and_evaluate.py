@@ -144,6 +144,7 @@ def train_epochs(model, orders, args, result, report, report_file):
                   trainable_tensors=len(params), parameter_dtypes=sorted({str(value.dtype) for value in params.values()}))
     tokens_used, records_used = Counter(), Counter()
     initial_check = True
+    has_short_example = any(len(example.input_ids) <= 768 for example in orders[0])
     for epoch, examples in enumerate(orders, 1):
         example_tokens = [item.stats()["supervised_tokens"] for item in examples]
         consumed = Counter()
@@ -156,6 +157,24 @@ def train_epochs(model, orders, args, result, report, report_file):
                 optimizer.zero_grad(set_to_none=True)
                 for example, num_tokens in zip(examples[start:start + ACCUMULATION], batch_tokens, strict=True):
                     batch = example.batch(supervised=True)
+                    if initial_check and not has_short_example:
+                        # Keep some prompt tokens and the beginning of the answer in the
+                        # memory-bounded native loss probe. Train on the original batch.
+                        labels = batch["labels"][0]
+                        first = int((labels != -100).nonzero()[0].item())
+                        offset = max(0, min(first - 64, len(example.input_ids) - 768))
+                        probe = {key: value[:, offset:offset + 768] for key, value in batch.items()}
+                        targets = int((probe["labels"][0, 1:] != -100).sum().item())
+                        with torch.no_grad():
+                            native = model(**probe, use_cache=False).loss.item()
+                            compact = answer_loss_sum(model, probe, args.loss_chunk_size).item() / targets
+                        if not math.isclose(native, compact, rel_tol=2e-3, abs_tol=3e-3):
+                            raise RuntimeError(f"Chunked loss differs from native masked loss: {compact} vs {native}")
+                        result["masked_loss_check"] = {"record_id": example.record["record_id"],
+                                                       "native": native, "chunked": compact,
+                                                       "probe_offset": offset, "probe_length": 768,
+                                                       "supervised_tokens": targets}
+                        initial_check = False
                     summed_loss = answer_loss_sum(model, batch, args.loss_chunk_size)
                     if initial_check and len(example.input_ids) <= 768:
                         with torch.no_grad():
