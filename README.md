@@ -1,5 +1,9 @@
 # 代码仓问答数据生成
 
+**最新修订版 `20261203-081908-448784`** · [修订与复验说明](docs/data-quality-revision.md) · [业务问答 JSONL](outputs/20261203-081908-448784/business-qa.jsonl) · [架构设计 JSONL](outputs/20261203-081908-448784/architecture-design.jsonl) · [修订报告](outputs/20261203-081908-448784/revision-report.json)
+
+已有的微调与评测使用原批次 `20261202-200009-889082`。
+
 从本地 Java Git 仓库的源码自动生成业务问答和架构设计题，每道题输出简体中文、英文和印地语。入口发现支持 Java 的 JAX-RS、Spring MVC 组合路由注解和已识别的事件订阅。新产物写入输出目录，源码从固定提交的 Git 对象读取。
 
 首次评审请从[评审操作与交付物指南](docs/submission-guide.md)开始，可按题干查找交付文件、复跑命令、流程图和全量题目索引。

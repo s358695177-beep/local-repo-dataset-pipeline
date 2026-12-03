@@ -1,5 +1,9 @@
 # 评审操作与交付物指南
 
+**最新修订版 `20261203-081908-448784`** · [修订与复验说明](data-quality-revision.md) · [业务问答 JSONL](../outputs/20261203-081908-448784/business-qa.jsonl) · [架构设计 JSONL](../outputs/20261203-081908-448784/architecture-design.jsonl) · [修订报告](../outputs/20261203-081908-448784/revision-report.json)
+
+已有的微调与评测使用原批次 `20261202-200009-889082`。下文的题目索引、流程图和原批次复跑命令继续对应这份数据。
+
 正式批次是 `outputs/20261202-200009-889082/`，使用 Kill Bill 提交 `5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9`。批次含 **110 道业务题、50 道设计题、480 条三语记录**。[公开仓库](https://github.com/killbill/killbill) · [固定提交](https://github.com/killbill/killbill/commit/5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9) · [生成报告](../outputs/20261202-200009-889082/generation-report.json)
 
 ## 最短阅读路径
@@ -20,7 +24,7 @@ $flow = '.\.flow-venv\Scripts\python.exe'
 & $flow -B -m unittest discover -s tests -v
 ```
 
-只读复验将结果打印到终端。应看到 `triplets=160`、`design_rule_links=50`、`fixed_commit_evidence_spans=579` 和 `split_exact_source_lines=true`。当前回归为 54 项通过。[随附复验报告](../outputs/20261202-200009-889082/delivery-verification.json)
+只读复验将结果打印到终端。应看到 `triplets=160`、`design_rule_links=50`、`fixed_commit_evidence_spans=579` 和 `split_exact_source_lines=true`。当前 Python 回归为 55 项通过。[随附复验报告](../outputs/20261202-200009-889082/delivery-verification.json)
 
 如需看新生成的输出，沿用前面的变量，按目的任选一条。第一条自动生成两题共六条记录，将 `1 1` 换成 `110 50` 可全量生成。第二条按标签定义 ID 的响应头需求生成三语设计，需要已装好的本地模型环境。第三条用撤回取消的同义问法演示题库命中。
 
