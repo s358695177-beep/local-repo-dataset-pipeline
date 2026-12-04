@@ -26,6 +26,28 @@ On the same formal test set, Base Qwen2.5-1.5B-Instruct, LoRA and Astra each pro
 
 [Training and evaluation report](outputs/killbill-formal-release/finetuning/run-report.json) · [Scoring method and results](outputs/killbill-formal-release/finetuning/quality-evaluation.md) · [Blind scores](outputs/killbill-formal-release/finetuning/quality-blind-scores.lock.jsonl) · [Base](outputs/killbill-formal-release/finetuning/base-test-answers.jsonl) · [LoRA](outputs/killbill-formal-release/finetuning/lora-test-answers.jsonl) · [Astra](outputs/killbill-formal-release/finetuning/astra-test-answers.jsonl) · [LoRA adapter](outputs/killbill-formal-release/finetuning/lora-adapter) · [Astra adapter](outputs/killbill-formal-release/finetuning/astra-converted-adapter)
 
+## Pipeline overview
+
+```mermaid
+flowchart TD
+    repo(["Local repository at a pinned Git commit"]) --> scan["Scan source at the pinned commit<br/>(scan_source.py)"]
+    scan --> trace["Find entry points and trace calls<br/>(discover_flows.py)"]
+    trace --> mode{"Which workflow?"}
+    mode -->|"--auto-pilot"| select["Select questions and design rules<br/>(automatic_question_generation.py)"]
+    select --> compose["Compose trilingual Q&A<br/>(compose_automatic_qa.py)"]
+    compose --> validateAuto["Validate and write Q&A JSONL<br/>(dataset_validation.py, run_output.py)"]
+    validateAuto -->|"Question target met"| split["Split by source group<br/>(split_dataset.py)"]
+    split --> datasets(["Training and test JSONL"])
+    mode -->|"--requirement-file"| request(["Supplied requirement JSON"])
+    request --> locate["Find relevant source and calls<br/>(design_source_search.py)"]
+    locate --> evidence["Check excerpts against the Git commit<br/>(source_evidence.py)"]
+    evidence --> design["Draft a design with the local model<br/>(design_plan_content.py)"]
+    design --> validateReq["Validate and write design JSONL<br/>(dataset_validation.py, run_output.py)"]
+    validateReq --> proposal(["Architecture proposal in JSONL"])
+```
+
+Rounded nodes mark inputs and outputs. Rectangles show steps, and the diamond marks the workflow choice.
+
 <a name="core-scenarios"></a>
 ## Two core scenarios
 

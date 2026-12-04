@@ -26,6 +26,28 @@
 
 [प्रशिक्षण और मूल्यांकन रिपोर्ट](outputs/killbill-formal-release/finetuning/run-report.json) · [स्कोर देने का तरीका और परिणाम](outputs/killbill-formal-release/finetuning/quality-evaluation.md) · [ब्लाइंड स्कोर](outputs/killbill-formal-release/finetuning/quality-blind-scores.lock.jsonl) · [Base](outputs/killbill-formal-release/finetuning/base-test-answers.jsonl) · [LoRA](outputs/killbill-formal-release/finetuning/lora-test-answers.jsonl) · [Astra](outputs/killbill-formal-release/finetuning/astra-test-answers.jsonl) · [LoRA adapter](outputs/killbill-formal-release/finetuning/lora-adapter) · [Astra adapter](outputs/killbill-formal-release/finetuning/astra-converted-adapter)
 
+## कार्यप्रवाह का अवलोकन
+
+```mermaid
+flowchart TD
+    repo(["स्थानीय रिपॉज़िटरी और तय Git कमिट"]) --> scan["तय कमिट का स्रोत कोड स्कैन करें<br/>(scan_source.py)"]
+    scan --> trace["प्रवेश बिंदु ढूँढ़ें और कॉल का क्रम देखें<br/>(discover_flows.py)"]
+    trace --> mode{"कौन-सी प्रक्रिया चलानी है?"}
+    mode -->|"--auto-pilot"| select["प्रश्न और डिज़ाइन नियम चुनें<br/>(automatic_question_generation.py)"]
+    select --> compose["तीन भाषाओं में प्रश्नोत्तर तैयार करें<br/>(compose_automatic_qa.py)"]
+    compose --> validateAuto["प्रश्नोत्तर जाँचें और JSONL में लिखें<br/>(dataset_validation.py, run_output.py)"]
+    validateAuto -->|"प्रश्नों की तय संख्या पूरी"| split["स्रोत समूह के आधार पर डेटा बाँटें<br/>(split_dataset.py)"]
+    split --> datasets(["प्रशिक्षण और परीक्षण की JSONL फ़ाइलें"])
+    mode -->|"--requirement-file"| request(["दी गई आवश्यकता की JSON फ़ाइल"])
+    request --> locate["संबंधित स्रोत कोड और कॉल ढूँढ़ें<br/>(design_source_search.py)"]
+    locate --> evidence["कोड अंशों को Git कमिट से मिलाएँ<br/>(source_evidence.py)"]
+    evidence --> design["स्थानीय मॉडल से डिज़ाइन का मसौदा बनाएँ<br/>(design_plan_content.py)"]
+    design --> validateReq["डिज़ाइन जाँचें और JSONL में लिखें<br/>(dataset_validation.py, run_output.py)"]
+    validateReq --> proposal(["आर्किटेक्चर का प्रस्ताव JSONL में"])
+```
+
+गोल किनारों वाले नोड इनपुट या नतीजे दिखाते हैं। आयत चरण दिखाते हैं और हीरे का आकार प्रक्रिया का चुनाव दिखाता है।
+
 <a name="core-scenarios"></a>
 ## दो मुख्य कार्य
 

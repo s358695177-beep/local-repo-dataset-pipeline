@@ -26,6 +26,28 @@
 
 [训练评测运行报告](outputs/killbill-formal-release/finetuning/run-report.json) · [评分方法和结果](outputs/killbill-formal-release/finetuning/quality-evaluation.md) · [盲评分](outputs/killbill-formal-release/finetuning/quality-blind-scores.lock.jsonl) · [Base](outputs/killbill-formal-release/finetuning/base-test-answers.jsonl) · [LoRA](outputs/killbill-formal-release/finetuning/lora-test-answers.jsonl) · [Astra](outputs/killbill-formal-release/finetuning/astra-test-answers.jsonl) · [LoRA adapter](outputs/killbill-formal-release/finetuning/lora-adapter) · [Astra adapter](outputs/killbill-formal-release/finetuning/astra-converted-adapter)
 
+## 流程总览
+
+```mermaid
+flowchart TD
+    repo(["本地仓库及固定 Git 提交"]) --> scan["扫描固定提交的源码<br/>（scan_source.py）"]
+    scan --> trace["识别入口并追踪调用<br/>（discover_flows.py）"]
+    trace --> mode{"选择哪条流程？"}
+    mode -->|"--auto-pilot"| select["选择题目和设计规则<br/>（automatic_question_generation.py）"]
+    select --> compose["组装三语问答<br/>（compose_automatic_qa.py）"]
+    compose --> validateAuto["校验并写出问答 JSONL<br/>（dataset_validation.py, run_output.py）"]
+    validateAuto -->|"题量达标"| split["按来源组划分数据<br/>（split_dataset.py）"]
+    split --> datasets(["训练集和测试集 JSONL"])
+    mode -->|"--requirement-file"| request(["给定的需求 JSON"])
+    request --> locate["定位相关源码与调用<br/>（design_source_search.py）"]
+    locate --> evidence["对照 Git 提交核验源码片段<br/>（source_evidence.py）"]
+    evidence --> design["用本地模型拟定设计方案<br/>（design_plan_content.py）"]
+    design --> validateReq["校验并写出设计 JSONL<br/>（dataset_validation.py, run_output.py）"]
+    validateReq --> proposal(["架构设计方案 JSONL"])
+```
+
+圆角节点表示输入或产物，矩形表示执行步骤，菱形表示流程选择。
+
 <a name="core-scenarios"></a>
 ## 两个核心场景
 
