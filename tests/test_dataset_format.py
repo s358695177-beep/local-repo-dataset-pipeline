@@ -10,7 +10,7 @@ from jsonschema.exceptions import ValidationError
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from dataset_validation import SCHEMA, validate_record
+from data_pipeline.dataset_validation import SCHEMA, validate_record
 
 RECORDS = [
     json.loads(line)

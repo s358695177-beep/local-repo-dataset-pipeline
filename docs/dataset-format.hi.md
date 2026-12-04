@@ -20,7 +20,7 @@ flowchart LR
   C --> H["--requirement-file"] --> I["design_source_search.py"] --> J["local_model_backend.py"] --> K["design_plan_content.py"]
 ```
 
-[निर्माण CLI](../src/generate_dataset.py) · [स्रोत स्कैनर](../src/scan_source.py) · [कॉल ग्राफ़](../src/discover_flows.py) · [स्वचालित प्रश्न](../src/automatic_question_generation.py) · [डिज़ाइन नियम](../src/design_rules.py) · [तीन भाषाओं में लेखन](../src/compose_automatic_qa.py) · [बाहरी आवश्यकता](../src/requirement_design.py) · [स्रोत की खोज](../src/design_source_search.py)
+[निर्माण CLI](../src/generate_dataset.py) · [स्रोत स्कैनर](../src/source_analysis/scan_source.py) · [कॉल ग्राफ़](../src/source_analysis/discover_flows.py) · [स्वचालित प्रश्न](../src/qa_generation/automatic_question_generation.py) · [डिज़ाइन नियम](../src/qa_generation/design_rules.py) · [तीन भाषाओं में लेखन](../src/qa_generation/compose_automatic_qa.py) · [बाहरी आवश्यकता](../src/qa_generation/requirement_design.py) · [स्रोत की खोज](../src/source_analysis/design_source_search.py)
 
 <a name="shared-fields"></a>
 ## साझा फ़ील्ड
@@ -71,7 +71,7 @@ flowchart LR
 
 दोनों प्रकार के प्रश्न मिलाने के बाद हर `group_id` एक ही हिस्से में जाता है। निश्चित सीड के साथ लक्ष्य प्रश्नों के आधार पर 80/20 है और काम के प्रकारों का अनुपात यथासंभव कायम रहता है। `group_id`, `question_id` और `record_id` का कोई मेल दोनों हिस्सों में स्वीकार नहीं है। प्रशिक्षण और परीक्षण में मूल JSONL पंक्तियाँ अपने सापेक्ष क्रम में रहेंगी। फ़ोल्डर का नाम बदलने पर `release-layout.json` पुराने `source_batch` को बनाए रखता है।
 
-[सत्यापक](../src/dataset_validation.py) · [विभाजन](../src/split_dataset.py) · [औपचारिक निर्माण रिपोर्ट](../outputs/killbill-formal-release/generation-report.json)
+[सत्यापक](../src/data_pipeline/dataset_validation.py) · [विभाजन](../src/data_pipeline/split_dataset.py) · [औपचारिक निर्माण रिपोर्ट](../outputs/killbill-formal-release/generation-report.json)
 
 <a name="alpaca-export"></a>
 ## Alpaca निर्यात

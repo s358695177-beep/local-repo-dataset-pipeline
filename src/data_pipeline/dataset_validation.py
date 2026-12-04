@@ -6,7 +6,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 LANGUAGES = ("zh-CN", "en", "hi")
 
-SCHEMA = json.loads((Path(__file__).resolve().parents[1] / "schemas" / "record.schema.json")
+SCHEMA = json.loads((Path(__file__).resolve().parents[2] / "schemas" / "record.schema.json")
                     .read_text(encoding="utf-8"))
 VALIDATOR = Draft202012Validator(SCHEMA, format_checker=FormatChecker())
 

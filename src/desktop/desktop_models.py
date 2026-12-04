@@ -9,17 +9,19 @@ from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from astra_adapter_manager import (
+from data_pipeline.release_layout import artifact_path, batch_id
+from data_pipeline.run_output import OUTPUT_ROOT, create_run_directory, publish_question, windows_output_path
+from model_runtime.astra_adapter_manager import (
     digest, matching_adapter, matching_batches, model_available, train_adapter, verify_training_batch,
 )
-from automatic_question_generation import gather
-from desktop_workspace import (
+from model_runtime.local_model_client import ROOT, local_model_paths
+from qa_generation.automatic_question_generation import gather
+from qa_generation.question_answer import answer_miss
+from source_analysis.source_evidence import SourceEvidence
+
+from .desktop_workspace import (
     Project, WorkspaceError, checkout, display_path, git_process_options, question_bank, read_json, write_json,
 )
-from generate_dataset import OUTPUT_ROOT, SourceEvidence, create_run_directory, publish_question, windows_output_path
-from local_model_client import ROOT, local_model_paths
-from question_answer import answer_miss
-from release_layout import artifact_path, batch_id
 
 
 MODEL_ID = "Qwen/Qwen2.5-1.5B-Instruct"

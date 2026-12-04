@@ -5,12 +5,12 @@ from unittest import TestCase
 from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from desktop_workspace import (
+from desktop.desktop_workspace import (
     Project, Workspace, WorkspaceError, answer_language, display_path, find_answer, last_workspace, question_bank,
     write_json,
 )
-from split_dataset import INPUTS
-from astra_adapter_manager import digest
+from data_pipeline.split_dataset import INPUTS
+from model_runtime.astra_adapter_manager import digest
 
 
 class DesktopWorkspaceTests(TestCase):
@@ -21,7 +21,7 @@ class DesktopWorkspaceTests(TestCase):
             first = parent / "first" / "widget"
             second = parent / "second" / "widget"
             commit = "a" * 40
-            with patch("desktop_workspace.checkout", side_effect=[
+            with patch("desktop.desktop_workspace.checkout", side_effect=[
                 (first, [], commit, "https://github.com/team-a/widget.git"),
                 (second, [], commit, "https://github.com/team-b/widget.git"),
             ]):
@@ -68,9 +68,9 @@ class DesktopWorkspaceTests(TestCase):
         project = Project(Path("workspace/projects/items"), "items", "key", Path("checkout"),
                           "https://example.org/items.git", "a" * 40)
         bank = project.output_root / "run"
-        with (patch("desktop_workspace.question_bank", return_value=bank),
-              patch("desktop_workspace.checkout", return_value=(project.repo, ["git"], project.commit, project.repository)),
-              patch("desktop_workspace.lookup_question", return_value=None) as lookup):
+        with (patch("desktop.desktop_workspace.question_bank", return_value=bank),
+              patch("desktop.desktop_workspace.checkout", return_value=(project.repo, ["git"], project.commit, project.repository)),
+              patch("desktop.desktop_workspace.lookup_question", return_value=None) as lookup):
             self.assertIsNone(find_answer(project, "What does the lookup do?"))
         batches, request, source, reader, _ = lookup.call_args.args
         self.assertEqual(batches, [bank])
@@ -86,9 +86,9 @@ class DesktopWorkspaceTests(TestCase):
         hindi = original | {"language": "hi", "input": "प्रश्न"}
         unrelated = hindi | {"question_id": "other"}
         bank = project.output_root / "run"
-        with (patch("desktop_workspace.question_bank", return_value=bank),
-              patch("desktop_workspace.read_jsonl") as read,
-              patch("desktop_workspace.validate_record") as validate):
+        with (patch("desktop.desktop_workspace.question_bank", return_value=bank),
+              patch("desktop.desktop_workspace.read_jsonl") as read,
+              patch("desktop.desktop_workspace.validate_record") as validate):
             read.return_value = iter([unrelated, hindi])
             self.assertIs(answer_language(project, original, "hi"), hindi)
             validate.assert_called_once_with(hindi)

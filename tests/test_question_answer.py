@@ -7,8 +7,8 @@ from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from astra_adapter_manager import digest, matching_adapter, resolve_adapter
-from question_answer import business_output, lookup_question, question_task, read_question, semantic_key
+from model_runtime.astra_adapter_manager import digest, matching_adapter, resolve_adapter
+from qa_generation.question_answer import business_output, lookup_question, question_task, read_question, semantic_key
 
 
 ORIGINAL = ("A caller wants to withdraw the cancellation of subscription and sends the request to "
@@ -66,11 +66,11 @@ class QuestionTests(TestCase):
             python = root / "python.exe"
             python.touch()
             report = {"output": str(root / "run")}
-            with patch("astra_adapter_manager.local_model_paths", return_value=(root / "model", python)):
+            with patch("model_runtime.astra_adapter_manager.local_model_paths", return_value=(root / "model", python)):
                 with self.assertRaisesRegex(ValueError, "Download"):
                     resolve_adapter([], root, {}, report)
                 self.assertEqual(report["question_route"], "missing_model")
-                with patch("astra_adapter_manager.model_available", return_value=True):
+                with patch("model_runtime.astra_adapter_manager.model_available", return_value=True):
                     with self.assertRaisesRegex(ValueError, "dataset/train.jsonl"):
                         resolve_adapter([], root, {}, report)
                 self.assertEqual(report["question_route"], "missing_training_data")
@@ -142,11 +142,11 @@ class QuestionTests(TestCase):
             model = root / "model"
             trained_report = run / "astra-training/run-report.json"
             adapter = trained_report.parent / "astra-converted-adapter"
-            with (patch("astra_adapter_manager.local_model_paths", return_value=(model, python)),
-                  patch("astra_adapter_manager.model_available", return_value=True),
-                  patch("astra_adapter_manager.verify_training_batch", return_value={"batch": batch.name}),
-                  patch("astra_adapter_manager.train_adapter", return_value=trained_report) as train,
-                  patch("astra_adapter_manager.matching_adapter", return_value=adapter) as verify):
+            with (patch("model_runtime.astra_adapter_manager.local_model_paths", return_value=(model, python)),
+                  patch("model_runtime.astra_adapter_manager.model_available", return_value=True),
+                  patch("model_runtime.astra_adapter_manager.verify_training_batch", return_value={"batch": batch.name}),
+                  patch("model_runtime.astra_adapter_manager.train_adapter", return_value=trained_report) as train,
+                  patch("model_runtime.astra_adapter_manager.matching_adapter", return_value=adapter) as verify):
                 self.assertEqual(resolve_adapter([batch], root, {}, report), adapter)
             self.assertEqual(train.call_args.args[2], batch)
             self.assertEqual(verify.call_args.args[0], trained_report)

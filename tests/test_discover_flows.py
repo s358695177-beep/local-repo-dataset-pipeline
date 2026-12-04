@@ -6,7 +6,7 @@ import tree_sitter_java
 from tree_sitter import Language, Parser
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from discover_flows import JavaModel, find_entries, trace
+from source_analysis.discover_flows import JavaModel, find_entries, trace
 
 
 class FixtureEvidence:

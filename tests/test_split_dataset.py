@@ -7,7 +7,7 @@ from unittest import TestCase
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from split_dataset import ALPACA_FILES, INPUTS, SEED, export_alpaca, select_test_groups, split_dataset
+from data_pipeline.split_dataset import ALPACA_FILES, INPUTS, SEED, export_alpaca, select_test_groups, split_dataset
 
 
 class SplitDatasetTests(TestCase):

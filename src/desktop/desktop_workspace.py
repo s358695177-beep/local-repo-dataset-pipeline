@@ -10,17 +10,18 @@ from dataclasses import dataclass
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from astra_adapter_manager import digest, matching_batches
-from release_layout import batch_id
-from dataset_validation import LANGUAGES, validate_record
-from generate_dataset import SourceEvidence, display_output_path as display_path, read_jsonl, windows_output_path
-from question_answer import lookup_question
-from requirement_design import detect_language
-from scan_source import repository_identity
-from split_dataset import INPUTS
+from data_pipeline.dataset_validation import LANGUAGES, validate_record
+from data_pipeline.release_layout import batch_id
+from data_pipeline.run_output import display_output_path as display_path, read_jsonl, windows_output_path
+from data_pipeline.split_dataset import INPUTS
+from model_runtime.astra_adapter_manager import digest, matching_batches
+from qa_generation.question_answer import lookup_question
+from qa_generation.requirement_design import detect_language
+from source_analysis.scan_source import repository_identity
+from source_analysis.source_evidence import SourceEvidence
 
 
-PIPELINE = Path(__file__).with_name("generate_dataset.py")
+PIPELINE = Path(__file__).resolve().parents[1] / "generate_dataset.py"
 WORKSPACE_FORMAT = {"format": "dataset-pipeline-workspace", "version": 1}
 STARTER_COUNTS = (2, 2)
 GITHUB_URL = re.compile(r"https://(?:www\.)?github\.com/([A-Za-z0-9-]+)/([A-Za-z0-9_.-]+)/?", re.I)

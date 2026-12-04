@@ -6,9 +6,10 @@ import os
 import subprocess
 from pathlib import Path
 
-from local_model_client import ROOT, check_adapter_files, local_model_paths
-from release_layout import batch_id
-from split_dataset import read_run, summarize
+from data_pipeline.release_layout import batch_id
+from data_pipeline.split_dataset import read_run, summarize
+
+from .local_model_client import ROOT, check_adapter_files, local_model_paths
 
 
 def read_json(path):
@@ -36,7 +37,7 @@ def matching_batches(data_root, source):
 
 
 def verify_training_batch(batch, source):
-    from dataset_validation import validate_record
+    from data_pipeline.dataset_validation import validate_record
 
     dataset = batch / "dataset"
     train = dataset / "train.jsonl"

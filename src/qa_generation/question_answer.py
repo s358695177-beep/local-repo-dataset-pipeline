@@ -8,14 +8,14 @@ from pathlib import Path
 
 from jsonschema import ValidationError
 
-from automatic_question_generation import STATUSES, business_priority, verify_candidate
-from dataset_validation import validate_record, validate_release
-from design_plan_content import json_response
-from design_source_search import ImplementationEvidence
-from local_model_client import LocalDesignModel
-from requirement_design import concepts, detect_language, find_implementation, generate_requirement
-from split_dataset import INPUTS
-from compose_automatic_qa import workflow_qa
+from .automatic_question_generation import STATUSES, business_priority, verify_candidate
+from data_pipeline.dataset_validation import validate_record, validate_release
+from .design_plan_content import json_response
+from source_analysis.design_source_search import ImplementationEvidence
+from model_runtime.local_model_client import LocalDesignModel
+from .requirement_design import concepts, detect_language, find_implementation, generate_requirement
+from data_pipeline.split_dataset import INPUTS
+from .compose_automatic_qa import workflow_qa
 
 
 def read_question(path):

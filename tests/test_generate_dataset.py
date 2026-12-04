@@ -7,7 +7,9 @@ from unittest import TestCase
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from generate_dataset import SourceEvidence, create_run_directory, main
+from data_pipeline.run_output import create_run_directory
+from generate_dataset import main
+from source_analysis.source_evidence import SourceEvidence
 
 
 COMMIT = "a" * 40
@@ -61,7 +63,7 @@ class GeneratorTests(TestCase):
             parent = Path(temp) / "outputs"
             first = datetime(2026, 12, 2, 19, 16, 0, 123456)
             second = first.replace(microsecond=123457)
-            with patch("generate_dataset.datetime") as clock:
+            with patch("data_pipeline.run_output.datetime") as clock:
                 clock.now.side_effect = [first, first, second]
                 original = create_run_directory(parent)
                 replacement = create_run_directory(parent)
@@ -76,7 +78,7 @@ class GeneratorTests(TestCase):
         embedded = SourceEvidence(["git"], repository, Path("unused-index.jsonl"), {"sample": row}, commit=COMMIT)
         missing_text = SourceEvidence(["git"], repository, Path("index.jsonl"),
                                       {"sample": row | {"text": ""}}, commit=COMMIT)
-        with patch("generate_dataset.read_jsonl", return_value=iter([row])) as read:
+        with patch("source_analysis.source_evidence.read_jsonl", return_value=iter([row])) as read:
             self.assertEqual(embedded.fragment(["missing", "sample"], 1, 1), (row, "flow_graph"))
             read.assert_not_called()
             self.assertEqual(missing_text.fragment(["sample"], 1, 1), (row, "source_index"))
@@ -87,7 +89,7 @@ class GeneratorTests(TestCase):
         record = {"repository": repository, "commit": COMMIT, "fragment_id": "sample",
                   "path": "Sample.java", "start_line": 1, "end_line": 1, "text": "updated\n"}
         evidence = SourceEvidence(["git"], repository, None, {"sample": record}, commit=COMMIT)
-        with patch("generate_dataset.subprocess.check_output", return_value=b"committed\n") as git:
+        with patch("source_analysis.source_evidence.subprocess.check_output", return_value=b"committed\n") as git:
             with self.assertRaisesRegex(ValueError, "Fragment disagrees with fixed commit"):
                 evidence.extract("sample", "Sample.java", 1, 1, ["sample"], "fixture")
             git.assert_called_once_with(["git", "show", f"{COMMIT}:Sample.java"])

@@ -5,7 +5,7 @@ import re
 import subprocess
 from collections import Counter, deque
 
-from discover_flows import Language, Parser, f, nodes, tree_sitter_java
+from .discover_flows import Language, Parser, f, nodes, tree_sitter_java
 
 
 STOP = set("""a an and are as at be before by caller can change clients code compatible current default

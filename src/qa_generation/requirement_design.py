@@ -6,14 +6,14 @@ import re
 from pathlib import Path
 from types import SimpleNamespace
 
-from automatic_question_generation import (
+from .automatic_question_generation import (
     build_records, business_priority, compact, f, rule_anchor, statements, verify_candidate,
 )
-from dataset_validation import LANGUAGES
-from design_plan_content import generate_plan, json_response, present_plan, render_design
-from design_rules import infer_mechanism
-from design_source_search import ImplementationEvidence, location, top_entries, words
-from local_model_client import LocalDesignModel
+from data_pipeline.dataset_validation import LANGUAGES
+from .design_plan_content import generate_plan, json_response, present_plan, render_design
+from .design_rules import infer_mechanism
+from source_analysis.design_source_search import ImplementationEvidence, location, top_entries, words
+from model_runtime.local_model_client import LocalDesignModel
 
 
 # Normalize domain terms and their Java spellings into common search terms.

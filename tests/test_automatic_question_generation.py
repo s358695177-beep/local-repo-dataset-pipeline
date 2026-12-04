@@ -11,13 +11,13 @@ from jsonschema import ValidationError
 from tree_sitter import Language, Parser
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from automatic_question_generation import (Topic, ancestry, build_records, business_priority, business_semantics, canonical,
+from qa_generation.automatic_question_generation import (Topic, ancestry, build_records, business_priority, business_semantics, canonical,
                            design_operation, design_rules, design_semantics, identify, read_design_rules,
                            switch_dispatch, workflow_calls)
-from dataset_validation import validate_record
-from discover_flows import f, nodes
-from compose_automatic_qa import localized_scenario, switch_qa, workflow_design, workflow_qa
-from generate_dataset import SourceEvidence
+from data_pipeline.dataset_validation import validate_record
+from source_analysis.discover_flows import f, nodes
+from qa_generation.compose_automatic_qa import localized_scenario, switch_qa, workflow_design, workflow_qa
+from source_analysis.source_evidence import SourceEvidence
 
 
 class AutoQAPilotTest(TestCase):

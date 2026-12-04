@@ -20,7 +20,7 @@ flowchart LR
   C --> H["--requirement-file"] --> I["design_source_search.py"] --> J["local_model_backend.py"] --> K["design_plan_content.py"]
 ```
 
-[Generation CLI](../src/generate_dataset.py) · [Source scanner](../src/scan_source.py) · [Call graph](../src/discover_flows.py) · [Automatic generation](../src/automatic_question_generation.py) · [Design rules](../src/design_rules.py) · [Trilingual composition](../src/compose_automatic_qa.py) · [External requirements](../src/requirement_design.py) · [Source search](../src/design_source_search.py)
+[Generation CLI](../src/generate_dataset.py) · [Source scanner](../src/source_analysis/scan_source.py) · [Call graph](../src/source_analysis/discover_flows.py) · [Automatic generation](../src/qa_generation/automatic_question_generation.py) · [Design rules](../src/qa_generation/design_rules.py) · [Trilingual composition](../src/qa_generation/compose_automatic_qa.py) · [External requirements](../src/qa_generation/requirement_design.py) · [Source search](../src/source_analysis/design_source_search.py)
 
 <a name="shared-fields"></a>
 ## Shared fields
@@ -71,7 +71,7 @@ The validator checks the JSON Schema, citation IDs, repository-relative paths, i
 
 Combining both tasks, the splitter keeps each `group_id` in one partition. With a fixed seed, it targets an 80/20 question ratio and seeks a matching task mix. It checks disjoint `group_id`, `question_id` and `record_id` sets. The train and test files contain the original JSONL lines in their original relative order. The manifest keeps its historical `source_batch` after relocation through `release-layout.json`.
 
-[Validator](../src/dataset_validation.py) · [Splitter](../src/split_dataset.py) · [Formal generation report](../outputs/killbill-formal-release/generation-report.json)
+[Validator](../src/data_pipeline/dataset_validation.py) · [Splitter](../src/data_pipeline/split_dataset.py) · [Formal generation report](../outputs/killbill-formal-release/generation-report.json)
 
 <a name="alpaca-export"></a>
 ## Alpaca export

@@ -20,7 +20,7 @@ flowchart LR
   C --> H["--requirement-file"] --> I["design_source_search.py"] --> J["local_model_backend.py"] --> K["design_plan_content.py"]
 ```
 
-[生成入口](../src/generate_dataset.py) · [源码扫描](../src/scan_source.py) · [调用图](../src/discover_flows.py) · [自动选题](../src/automatic_question_generation.py) · [设计规则](../src/design_rules.py) · [三语组装](../src/compose_automatic_qa.py) · [外部需求](../src/requirement_design.py) · [源码检索](../src/design_source_search.py)
+[生成入口](../src/generate_dataset.py) · [源码扫描](../src/source_analysis/scan_source.py) · [调用图](../src/source_analysis/discover_flows.py) · [自动选题](../src/qa_generation/automatic_question_generation.py) · [设计规则](../src/qa_generation/design_rules.py) · [三语组装](../src/qa_generation/compose_automatic_qa.py) · [外部需求](../src/qa_generation/requirement_design.py) · [源码检索](../src/source_analysis/design_source_search.py)
 
 <a name="shared-fields"></a>
 ## 共享字段
@@ -71,7 +71,7 @@ flowchart LR
 
 划分合并两类题，每个 `group_id` 只放一侧。程序用固定种子，以独立题数的 80/20 比例为目标，同时尽量匹配两题型比例。校验 `group_id`、`question_id` 和 `record_id` 无交集。训练和测试文件沿用原 JSONL 行，保持各自的相对顺序。目录改名后，`release-layout.json` 让清单继续使用历史 `source_batch`。
 
-[校验器](../src/dataset_validation.py) · [划分](../src/split_dataset.py) · [正式生成报告](../outputs/killbill-formal-release/generation-report.json)
+[校验器](../src/data_pipeline/dataset_validation.py) · [划分](../src/data_pipeline/split_dataset.py) · [正式生成报告](../outputs/killbill-formal-release/generation-report.json)
 
 <a name="alpaca-export"></a>
 ## Alpaca 导出

@@ -2,7 +2,7 @@
 
 import re
 
-from discover_flows import TYPE_NODES, annotations, arguments, f, nodes, text
+from source_analysis.discover_flows import TYPE_NODES, annotations, arguments, f, nodes, text
 
 
 STOP = TYPE_NODES | {"lambda_expression", "class_body"}

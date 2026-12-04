@@ -7,10 +7,10 @@ from unittest import TestCase
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from automatic_question_generation import spring_repository_action
-from design_plan_content import explicit_control, present_plan, render_design, validate_plan
-from design_source_search import top_entries
-from requirement_design import locate, parse_contract, read_requirement
+from qa_generation.automatic_question_generation import spring_repository_action
+from qa_generation.design_plan_content import explicit_control, present_plan, render_design, validate_plan
+from source_analysis.design_source_search import top_entries
+from qa_generation.requirement_design import locate, parse_contract, read_requirement
 
 
 class RequirementDesignTests(TestCase):

@@ -4,7 +4,7 @@ import json
 import re
 from collections import Counter
 
-from compose_automatic_qa import claim
+from .compose_automatic_qa import claim
 
 
 def json_response(text):
