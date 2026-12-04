@@ -126,6 +126,8 @@ $rules.rules | Where-Object { $_.rule_id -eq 'design.3842832ce6a366b93b25' } | C
 
 同一目录分支的方案可对照 Accept 和查询参数两种触发约束。定位能力可对照插件指纹、套餐封装的原题与改写，也可读取歧义候选的实际报告。[本次复跑的三语证据](requirement-validation.md#本次复跑-自然语言与三语覆盖) · [本次复跑的定位证据](requirement-validation.md#本次复跑-外部需求定位范围)
 
+发票明细 `dryRun` 用例也从全新 Windows 解包目录使用本地模型复跑。Git 证据支持仅校验的拟议分支，Java 改动与验收尚未实施。[已发布的输入、设计推导和运行报告](requirement-validation.md#本次复跑-外部需求定位范围)。
+
 ## 工具操作总览
 
 ```mermaid

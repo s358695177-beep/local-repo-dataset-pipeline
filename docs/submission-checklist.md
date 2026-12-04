@@ -16,7 +16,7 @@
 | 三语证据、固定提交和分组划分 | 已通过 | 160 组同题三语，579 处源码证据通过 Git 原文复核；训练和测试的来源组、题目和记录标识互斥。[复验报告](../outputs/20261202-200009-889082/delivery-verification.json) · [划分清单](../outputs/20261202-200009-889082/dataset/split-manifest.json) |
 | 模块、入口及规则覆盖 | 已通过，Petclinic 本次复跑产物随附 | Kill Bill 统计见下文。Spring Petclinic 对固定提交复跑 2 道业务题和 2 道设计题，12 条三语记录及 9 处源码证据通过核验。[Kill Bill 报告](../outputs/20261202-200009-889082/generation-report.json) · [Petclinic 生成报告](../outputs/20261203-072710-575956/generation-report.json) · [Petclinic 业务题](../outputs/20261203-072710-575956/business-qa.jsonl) · [Petclinic 设计题](../outputs/20261203-072710-575956/architecture-design.jsonl) |
 | 全批语义质量和设计可行性 | 数据质量与设计方案静态评审已通过 | 修订 10 道业务题面和 44 道设计题，54 项定向问题已解决，待核实 0 项。复验 160 道题、480 条三语记录、612 处固定提交证据和原来源组划分。设计实施后测试实际执行 0 条。[原评审](semantic-review.md) · [修订与复验说明](data-quality-revision.md) · [业务数据](../outputs/20261203-081908-448784/business-qa.jsonl) · [设计数据](../outputs/20261203-081908-448784/architecture-design.jsonl) · [复验报告](../outputs/20261203-081908-448784/revision-report.json) |
-| 生成器回归 | 已通过 | 当前代码的 65 项 Python 测试通过。历史 `--auto-pilot 1 1` 生成两题六条记录，并正常划分。小批报告 `outputs/20261203-013636-138538/generation-report.json` |
+| 生成器回归 | 已通过 | 从全新 Windows 解包目录运行，65 项 Python 测试通过。`--auto-pilot 1 1` 生成两题 6 条三语记录。全量复跑的业务、设计、训练与测试四份 JSONL 的 SHA-256 均与对照批次一致。[复跑及哈希对比](../README.zh-CN.md#复跑-kill-bill-全量数据) |
 | 查询元数据按响应格式首次自动生成 | 已通过生成与独立复验 | 固定提交上直接运行 `--auto-pilot 110 50`。目录的 XML 和 JSON 数组入口均保留正文并用响应头返回命中状态，账户 JSON 对象入口在正文追加元数据。复验 160 道题、480 条三语记录和 627 处 Git 证据。[样例与命令](submission-guide.md#xmljson-首次自动生成验证) · [设计 JSONL](../outputs/20261203-085409-537854/architecture-design.jsonl) · [独立复验报告](../outputs/20261203-085409-537854/delivery-verification.json) |
 | 可选微调与同集评测 | 已通过 | 两组适配器权重哈希与报告相符。三组答案各 96 条，与原测试记录的 ID 和顺序一致。[微调运行报告](../outputs/20261202-200009-889082/finetuning/run-report.json) · [抽样盲评](reports/quality-evaluation.zh-CN.md) |
 
@@ -34,7 +34,7 @@
 | 简体中文，目录无匹配事件改用查询参数，输出三语 | 同为 `CatalogResource.java:391–393`。按 `diagnostics=true` 启用 `application/json` 和 `code=NO_MATCHING_EVENT`。三版共享 `repo.qa.d916640680c99c9e0300` 及五处 Git 证据。 | 三语 JSONL `outputs/20261203-013636-450406/architecture-design.jsonl` · 方案 `outputs/20261203-013636-450406/design-rules.json` · 报告 `outputs/20261203-013636-450406/generation-report.json` |
 | 简体中文，未说明查哪一种目录对象 | 返回 4 个并列候选，加上套餐、阶段、产品或价目表中的具体对象即可缩小范围。 | [歧义输入](requirements/ambiguous-catalog.json) · 失败报告 `outputs/20261203-013701-650664/generation-report.json` |
 
-目录同一分支的验收从“省略和显式发送 Accept 选项”改为“固定普通 Accept，只有第二次带 `diagnostics=true`”。两版都断言原默认纯文本 400，改写后三语均断言启用时收到 JSON 和 `NO_MATCHING_EVENT`。两版都给了取消分支和成功分支的隔离回归预期。
+同一目录分支的原方案比较省略和显式发送 Accept 选项。改写后的方案固定普通 Accept 请求头，仅对比缺省与 `diagnostics=true`。两版都断言原默认纯文本 400，改写后的三语均断言开启时返回 JSON 和 `NO_MATCHING_EVENT`。两版均为已取消分支和成功分支提供独立回归预期。
 
 ```powershell
 $repo = 'C:/repos/killbill'
@@ -88,7 +88,7 @@ $commit = '6b2ad3e46f086bcafdb102314a605e837f582e1e'
 
 ## 可选微调与评估
 
-基础模型为本地 Qwen2.5-1.5B-Instruct。标准 LoRA 和 Astra 对 384 条三语记录各训练两轮、各完成 96 次优化器更新。训练 rank 均为 4，导出分别为 4 和 8。三组用同一测试集产生 96／96 条答案。原版、LoRA、Astra 的 JSON 可解析数分别为 0／96、58／96、45／96，截断数为 7／96、18／96、24／96。[运行配置](../outputs/20261202-200009-889082/finetuning/run-report.json) · [原版答案](../outputs/20261202-200009-889082/finetuning/base-test-answers.jsonl) · [LoRA 答案](../outputs/20261202-200009-889082/finetuning/lora-test-answers.jsonl) · [Astra 答案](../outputs/20261202-200009-889082/finetuning/astra-test-answers.jsonl)
+基础模型为本地 Qwen2.5-1.5B-Instruct。标准 LoRA 和 Astra 对 384 条三语记录各训练两轮、各完成 96 次优化器更新。训练 rank 均为 4，导出分别为 4 和 8。三组使用同一测试集，每组各生成 96 条答案。原版、LoRA、Astra 的 JSON 可解析数分别为 0/96、58/96、45/96，截断数为 7/96、18/96、24/96。[运行配置](../outputs/20261202-200009-889082/finetuning/run-report.json) · [原版答案](../outputs/20261202-200009-889082/finetuning/base-test-answers.jsonl) · [LoRA 答案](../outputs/20261202-200009-889082/finetuning/lora-test-answers.jsonl) · [Astra 答案](../outputs/20261202-200009-889082/finetuning/astra-test-answers.jsonl)
 
 Codex 抽取 12 道独立题，业务和设计各 6 道，保留三语共 36 条记录、108 份匿名答案。评分锁定后揭晓模型。原版、LoRA、Astra 分别为 2.50、3.14、3.50 分，满分 6。Astra 相比原版在 36 条语言记录上为 23 胜、10 平、3 负。单评审小样本的分数与 96 条全量自动指标分开计算。[质量报告](reports/quality-evaluation.zh-CN.md) · [逐题分](../outputs/20261202-200009-889082/finetuning/quality-scores.jsonl)
 

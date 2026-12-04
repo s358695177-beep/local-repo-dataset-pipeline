@@ -136,6 +136,8 @@ This question used the formal batch's automatic generation path. To try the sepa
 
 For the same catalog branch, compare Accept-driven and query-parameter-driven triggers. To check source localization, compare the original requests and paraphrases for plug-in fingerprints and plan wrapping, or inspect the report listing ambiguous candidates. [Natural-language and trilingual reproduction evidence](requirement-validation.en.md#reproduction-runs-for-natural-language-and-three-language-coverage) · [Source localization reproduction evidence](requirement-validation.en.md#reproduction-runs-for-locating-external-requirements)
 
+The invoice-item `dryRun` case was also reproduced from a fresh Windows extraction using the local model. Its Git evidence supports a proposed validation-only branch. The Java change and its acceptance tests remain proposals. See the published [input, design trace and run report](requirement-validation.en.md#reproduction-runs-for-locating-external-requirements).
+
 <a name="tool-overview"></a>
 ## Tool overview
 

@@ -2,11 +2,36 @@
 
 [English](README.md) · **简体中文** · [हिन्दी](README.hi.md)
 
-**XML／JSON 首次自动生成验证 `20261203-085409-537854`** · [响应契约与样例](docs/submission-guide.md#xmljson-首次自动生成验证) · [架构设计 JSONL](outputs/20261203-085409-537854/architecture-design.jsonl) · [独立复验报告](outputs/20261203-085409-537854/delivery-verification.json)
+## 从这里开始
 
-**逐题静态修订版 `20261203-081908-448784`** · [修订与复验说明](docs/data-quality-revision.md) · [业务问答 JSONL](outputs/20261203-081908-448784/business-qa.jsonl) · [架构设计 JSONL](outputs/20261203-081908-448784/architecture-design.jsonl) · [修订报告](outputs/20261203-081908-448784/revision-report.json)
+| 评审目的 | 入口 | 预期结果 |
+|---|---|---|
+| 只读复验正式批次，再快速生成 | 运行下方两条 PowerShell 命令。 | 核对 160 道题、480 条记录和 579 处源码引用。快速运行生成两道题，共中英印三语 6 条记录。 |
+| 从业务答案追到源码 | [付款分派和推导](docs/submission-guide.md#业务样题) · [源码第 745–764 行](https://github.com/killbill/killbill/blob/5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9/jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/PaymentResource.java#L745-L764) · [业务 JSONL](outputs/20261202-200009-889082/business-qa.jsonl) | 找到 `repo.qa.509d700084a978c65b0b`。沿 `reasoning_trace` 核对 `AUTHORIZE`、`PURCHASE` 和 `CREDIT` 各自的支付 API，以及默认分支的 HTTP 412。 |
+| 从外部需求追到方案 | [发票明细 `dryRun` 输入](outputs/20261203-070929-286989/requirement-input.json) · [设计、源码证据和 `design_trace`](outputs/20261203-070929-286989/architecture-design.jsonl) · [运行报告](outputs/20261203-070929-286989/generation-report.json) | 拟议方案复用原校验。有效输入启用 `dryRun=true` 时返回 HTTP 204，写入调用为零。默认沿用原写入路径。 |
+| 核对全部交付物 | [评审指南](docs/submission-guide.md) · [验收清单](docs/submission-checklist.md) · [全量复跑](#复跑-kill-bill-全量数据) | 查找全量题目索引、覆盖情况、源码与划分校验，以及模型评测细节。 |
 
-已有的微调与评测使用原批次 `20261202-200009-889082`。
+克隆仓库或解开 GitHub 下载的源码归档后，在项目根目录打开 PowerShell。将 `$repo` 改为本机 Kill Bill 仓库路径。[准备固定提交与 Python](#复跑-kill-bill-全量数据)。如复用现有流水线环境，将 `$flow` 设为其 Python 的绝对路径。
+
+```powershell
+$repo = 'C:/repos/killbill'
+$commit = '5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9'
+$flow = '.\.flow-venv\Scripts\python.exe'
+& $flow -B src/verify_release.py --repo $repo --run-dir 'outputs/20261202-200009-889082'
+& $flow -B src/generate_dataset.py --repo $repo --commit $commit --auto-pilot 1 1
+```
+
+### 三个批次的用途
+
+| 批次 | 用途 | Git 源码引用 |
+|---|---|---:|
+| `20261202-200009-889082` | 正式训练和评测。[训练集](outputs/20261202-200009-889082/dataset/train.jsonl) · [测试集](outputs/20261202-200009-889082/dataset/test.jsonl) · [LoRA](outputs/20261202-200009-889082/finetuning/lora-adapter/adapter_model.safetensors) · [Astra](outputs/20261202-200009-889082/finetuning/astra-converted-adapter/adapter_model.safetensors) · [运行报告](outputs/20261202-200009-889082/finetuning/run-report.json) · [原版答复](outputs/20261202-200009-889082/finetuning/base-test-answers.jsonl) · [LoRA 答复](outputs/20261202-200009-889082/finetuning/lora-test-answers.jsonl) · [Astra 答复](outputs/20261202-200009-889082/finetuning/astra-test-answers.jsonl) · [抽样盲评](docs/reports/quality-evaluation.zh-CN.md) | 579 |
+| `20261203-081908-448784` | 逐题静态修订。父子发票汇总保留迟到的不同子发票，同一子发票的重放去重。[设计样例 `repo.qa.946e33f1ba346e3f004e`](docs/data-quality-revision.md#对照示例) · [修订报告](outputs/20261203-081908-448784/revision-report.json) | 612 |
+| `20261203-085409-537854` | 全量自动生成对照批次。按[全量复跑](#复跑-kill-bill-全量数据)比较四份 JSONL 哈希。[XML／JSON 契约](docs/submission-guide.md#xmljson-首次自动生成验证) · [设计 JSONL](outputs/20261203-085409-537854/architecture-design.jsonl) · [复验报告](outputs/20261203-085409-537854/delivery-verification.json) | 627 |
+
+Git 复验核对源码原文、位置及记录关联。验收条件是拟议 Java 改造的设计产物，静态修订记录的实施后测试为 0 项。正式测试集上，原版、LoRA 和 Astra 各生成 96 条答案。Codex 对抽取的 12 道独立题做三语盲评，覆盖 36 条测试记录和 108 份答案。[抽样和评分方法](docs/reports/quality-evaluation.zh-CN.md)
+
+Windows 复验通过 65 项 Python 测试。全量复跑的四份 JSONL SHA-256 与自动生成对照批次一致。本地模型生成的 `dryRun` 设计通过 Git 证据核验。两组正式适配器均在正式批次中。迁移后自动匹配因原绝对路径失效，[显式路径 Astra 演示](#跨机器加载正式-astra)通过。[固定版本基础模型](#本地模型与适配器准备)单独下载。
 
 从本地 Java Git 仓库的源码自动生成业务问答和架构设计题，每道题输出简体中文、英文和印地语。入口发现支持 Java 的 JAX-RS、Spring MVC 组合路由注解和已识别的事件订阅。新产物写入输出目录，源码从固定提交的 Git 对象读取。
 
@@ -46,14 +71,22 @@ git -C $repo cat-file -e "$commit^{commit}"
 
 ```powershell
 py -3.14 -m venv .flow-venv
-.\.flow-venv\Scripts\python.exe -m pip install -r requirements-flow.txt
+$flow = '.\.flow-venv\Scripts\python.exe'
+& $flow -m pip install -r requirements-flow.txt
 ```
 
-```powershell
-$repo = 'C:/repos/killbill'
-$commit = '5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9'
+全量运行生成 110 道业务题和 50 道设计题。复验终端打印的新目录，再与随附对照批次比较两份问答和训练、测试文件。预期为 480 条记录、627 处 Git 源码引用、训练与测试来源组互斥，训练 384 条、测试 96 条。
 
-.\.flow-venv\Scripts\python.exe -B src/generate_dataset.py --repo $repo --commit $commit --auto-pilot 110 50
+```powershell
+& $flow -B src/generate_dataset.py --repo $repo --commit $commit --auto-pilot 110 50
+$run = Read-Host 'Paste the Run directory printed above'
+& $flow -B src/verify_release.py --repo $repo --run-dir $run
+$baseline = 'outputs/20261203-085409-537854'
+foreach ($file in 'business-qa.jsonl','architecture-design.jsonl','dataset/train.jsonl','dataset/test.jsonl') {
+    $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $run $file)).Hash
+    $expected = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $baseline $file)).Hash
+    [pscustomobject]@{ File = $file; Match = ($actual -eq $expected); Actual = $actual; Expected = $expected }
+}
 ```
 
 每次运行按系统本地时间在项目的 `outputs/` 下创建新的 `YYYYMMDD-HHMMSS-ffffff` 目录，并在终端打印实际路径。`source-scan/` 和 `flow-discovery/` 保存本次索引、调用图和各阶段报告。两份问答 JSONL 分别包含 330 和 150 条记录。问答校验通过后，程序自动划分训练集和测试集。`design-rules.json` 保存动态设计候选及证据，`generation-report.json` 记录题目覆盖、校验结果和缺额。流程失败时保留已经写出的文件，终端和报告会注明失败阶段及原因。
@@ -184,15 +217,21 @@ Astra 的长度诊断、监督与提示诊断及参考答案改写对照使用 `
 
 ### 本地模型与适配器准备
 
-以下是正式运行使用的 Windows Python 3.12 和 CUDA 12.8 PyTorch 配置。补训需要 CUDA BF16。基础模型保存到项目目录外，已下载的模型可直接指向包含 `config.json`、tokenizer 文件和 `model.safetensors` 的目录，也支持带索引的分片权重。可用 `REQUIREMENT_PYTHON` 指定其他符合依赖的 Python。[模型页面](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct) · [训练与推理依赖](requirements-train.txt)
+以下是正式运行使用的 Windows Python 3.12 和 CUDA 12.8 PyTorch 配置。补训需要 CUDA BF16。基础模型保存到项目目录外，已下载的模型可直接指向包含 `config.json`、tokenizer 文件和 `model.safetensors` 的目录，也支持带索引的分片权重。可用 `REQUIREMENT_PYTHON` 指定其他符合依赖的 Python。[模型页面](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct/tree/989aa7980e4cf806f80c7fef2b1adb7bc71aa306) · [训练与推理依赖](requirements-train.txt)
+
+基础模型单独下载。使用下方固定版本，推理前核对权重哈希。
 
 ```powershell
 py -3.12 -m venv .train-venv
 .\.train-venv\Scripts\python.exe -m pip install torch==2.9.1+cu128 --index-url https://download.pytorch.org/whl/cu128
 .\.train-venv\Scripts\python.exe -m pip install -r requirements-train.txt
 $model = Join-Path (Split-Path (Get-Location).Path -Parent) 'models/Qwen2.5-1.5B-Instruct'
-# 首次下载时执行。已有模型时将 $model 设为实际路径。
-.\.train-venv\Scripts\hf.exe download Qwen/Qwen2.5-1.5B-Instruct --local-dir $model --include '*.json' '*.safetensors' 'merges.txt'
+# Download only if needed. Otherwise set $model to the existing model directory.
+.\.train-venv\Scripts\hf.exe download Qwen/Qwen2.5-1.5B-Instruct --revision 989aa7980e4cf806f80c7fef2b1adb7bc71aa306 --local-dir $model --include '*.json' '*.safetensors' 'merges.txt'
+$expected = 'dd924a11b4c220f385b51ffa522daea7c9f3d850e31b162bb5661df483c6d3ee'
+if ((Get-FileHash -Algorithm SHA256 (Join-Path $model 'model.safetensors')).Hash -ne $expected) {
+    throw 'Base model weight hash mismatch'
+}
 $env:REQUIREMENT_MODEL_DIR = $model
 ```
 

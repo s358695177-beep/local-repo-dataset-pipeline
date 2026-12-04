@@ -2,11 +2,36 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · **हिन्दी**
 
-**पहले स्वचालित रन में XML/JSON का सत्यापन, `20261203-085409-537854`** · [रिस्पॉन्स अनुबंध और उदाहरण](docs/reviewer-guide.hi.md#xmljson-verification-on-first-generation) · [आर्किटेक्चर डिज़ाइन JSONL](outputs/20261203-085409-537854/architecture-design.jsonl) · [स्वतंत्र सत्यापन रिपोर्ट](outputs/20261203-085409-537854/delivery-verification.json)
+## यहाँ से शुरू करें
 
-**प्रश्नवार स्थैतिक संशोधन, `20261203-081908-448784`** · [संशोधन और सत्यापन का विवरण](docs/data-quality-revision.hi.md) · [व्यावसायिक प्रश्नोत्तर JSONL](outputs/20261203-081908-448784/business-qa.jsonl) · [आर्किटेक्चर डिज़ाइन JSONL](outputs/20261203-081908-448784/architecture-design.jsonl) · [संशोधन रिपोर्ट](outputs/20261203-081908-448784/revision-report.json)
+| समीक्षा | कहाँ देखें | अपेक्षित परिणाम |
+|---|---|---|
+| औपचारिक बैच जाँचें और छोटा नमूना बनाएँ | नीचे दिए दो PowerShell आदेश चलाएँ। | केवल-पठन जाँच में 160 प्रश्न, 480 रिकॉर्ड और स्रोत के 579 अंश सत्यापित होते हैं। छोटे रन में दो प्रश्नों के तीनों भाषा संस्करण, कुल 6 रिकॉर्ड बनते हैं। |
+| व्यावसायिक उत्तर को स्रोत से मिलाएँ | [भुगतान डिस्पैच और तर्क](docs/reviewer-guide.hi.md#business-qa-example) · [स्रोत पंक्तियाँ 745–764](https://github.com/killbill/killbill/blob/5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9/jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/PaymentResource.java#L745-L764) · [व्यावसायिक JSONL](outputs/20261202-200009-889082/business-qa.jsonl) | `repo.qa.509d700084a978c65b0b` खोजें। `reasoning_trace` से `AUTHORIZE`, `PURCHASE` और `CREDIT` की भुगतान API कॉल तथा डिफ़ॉल्ट शाखा का HTTP 412 देखें। |
+| बाहरी आवश्यकता से डिज़ाइन तक देखें | [इनवॉइस आइटम का `dryRun` इनपुट](outputs/20261203-070929-286989/requirement-input.json) · [डिज़ाइन, स्रोत प्रमाण और `design_trace`](outputs/20261203-070929-286989/architecture-design.jsonl) · [रन रिपोर्ट](outputs/20261203-070929-286989/generation-report.json) | प्रस्ताव में वही सत्यापन रहता है। मान्य इनपुट और `dryRun=true` पर HTTP 204 लौटता है और लिखने की कोई कॉल नहीं होती। डिफ़ॉल्ट व्यवहार में मूल लेखन पथ रहता है। |
+| पूरी प्रस्तुति की समीक्षा करें | [समीक्षक मार्गदर्शिका](docs/reviewer-guide.hi.md) · [जाँच-सूची](docs/submission-checklist.hi.md) · [पूरा डेटासेट फिर बनाएँ](#regenerate-the-full-kill-bill-dataset) | प्रश्न अनुक्रमणिका, कवरेज, स्रोत और विभाजन की जाँच तथा मॉडल मूल्यांकन देखें। |
 
-मौजूदा फ़ाइन-ट्यूनिंग और मूल्यांकन मूल बैच `20261202-200009-889082` पर किए गए थे।
+रिपॉज़िटरी क्लोन करें या GitHub का स्रोत आर्काइव निकालें। परियोजना की मूल निर्देशिका में PowerShell खोलें। `$repo` में स्थानीय Kill Bill चेकआउट का पथ दें। [तय कमिट और Python तैयार करें](#regenerate-the-full-kill-bill-dataset)। मौजूदा पाइपलाइन परिवेश का उपयोग करने के लिए `$flow` में उसके Python का निरपेक्ष पथ दें।
+
+```powershell
+$repo = 'C:/repos/killbill'
+$commit = '5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9'
+$flow = '.\.flow-venv\Scripts\python.exe'
+& $flow -B src/verify_release.py --repo $repo --run-dir 'outputs/20261202-200009-889082'
+& $flow -B src/generate_dataset.py --repo $repo --commit $commit --auto-pilot 1 1
+```
+
+### तीन बैचों का उद्देश्य
+
+| बैच | उद्देश्य | Git प्रमाण अंश |
+|---|---|---:|
+| `20261202-200009-889082` | औपचारिक प्रशिक्षण और मूल्यांकन। [प्रशिक्षण](outputs/20261202-200009-889082/dataset/train.jsonl) · [परीक्षण](outputs/20261202-200009-889082/dataset/test.jsonl) · [LoRA](outputs/20261202-200009-889082/finetuning/lora-adapter/adapter_model.safetensors) · [Astra](outputs/20261202-200009-889082/finetuning/astra-converted-adapter/adapter_model.safetensors) · [रन रिपोर्ट](outputs/20261202-200009-889082/finetuning/run-report.json) · [आधार मॉडल के उत्तर](outputs/20261202-200009-889082/finetuning/base-test-answers.jsonl) · [LoRA के उत्तर](outputs/20261202-200009-889082/finetuning/lora-test-answers.jsonl) · [Astra के उत्तर](outputs/20261202-200009-889082/finetuning/astra-test-answers.jsonl) · [ब्लाइंड समीक्षा](docs/reports/quality-evaluation.hi.md) | 579 |
+| `20261203-081908-448784` | प्रश्नवार स्थैतिक संशोधन। मूल इनवॉइस के एकत्रीकरण में देर से आए अलग अधीनस्थ इनवॉइस गिने जाते हैं और उसी अधीनस्थ इनवॉइस का रीप्ले हटाया जाता है। [डिज़ाइन उदाहरण `repo.qa.946e33f1ba346e3f004e`](docs/data-quality-revision.hi.md#before-and-after-examples) · [संशोधन रिपोर्ट](outputs/20261203-081908-448784/revision-report.json) | 612 |
+| `20261203-085409-537854` | पूरे स्वचालित रन का संदर्भ बैच। [पूरा रन फिर चलाकर](#regenerate-the-full-kill-bill-dataset) चारों JSONL के हैश मिलाएँ। [XML/JSON अनुबंध](docs/reviewer-guide.hi.md#xmljson-verification-on-first-generation) · [डिज़ाइन JSONL](outputs/20261203-085409-537854/architecture-design.jsonl) · [सत्यापन](outputs/20261203-085409-537854/delivery-verification.json) | 627 |
+
+Git सत्यापन स्रोत अंश, स्थान और रिकॉर्ड से उनका संबंध जाँचता है। स्वीकृति मानदंड प्रस्तावित Java बदलावों का हिस्सा हैं। स्थैतिक संशोधन में बदलाव लागू करने के बाद चले परीक्षणों की संख्या 0 है। औपचारिक परीक्षण सेट पर आधार मॉडल, LoRA और Astra ने प्रत्येक 96 उत्तर दिए। Codex की ब्लाइंड समीक्षा में 12 अलग प्रश्नों के तीन भाषा संस्करण लिए गए, कुल 36 परीक्षण रिकॉर्ड और 108 उत्तर। [नमूना चयन और अंक प्रक्रिया](docs/reports/quality-evaluation.hi.md)
+
+Windows पर सभी 65 Python परीक्षण सफल हुए। पूरे रन की चारों JSONL फ़ाइलों के SHA-256 स्वचालित संदर्भ बैच से मिले। स्थानीय मॉडल से बने `dryRun` डिज़ाइन का Git प्रमाण सत्यापित हुआ। दोनों जारी अडैप्टर औपचारिक बैच में हैं। स्थान बदलने पर पुराने निरपेक्ष पथों से स्वचालित मिलान विफल हुआ, जबकि [स्पष्ट पथ वाला Astra डेमो](#load-the-released-astra-adapter-on-another-machine) सफल रहा। [तय आधार मॉडल](#local-model-and-adapter-setup) अलग से डाउनलोड करें।
 
 स्थानीय Java Git रिपॉज़िटरी से व्यावसायिक प्रश्नोत्तर और आर्किटेक्चर डिज़ाइन प्रश्न बनाएँ। हर प्रश्न सरलीकृत चीनी, अंग्रेज़ी और हिन्दी में मिलता है। एंट्री पॉइंट की खोज JAX-RS, संयोजित Spring MVC रूटिंग एनोटेशन और पहचाने गए इवेंट सब्सक्रिप्शन को संभालती है। नई फ़ाइलें आउटपुट निर्देशिका में लिखी जाती हैं। स्रोत तय कमिट के Git ऑब्जेक्ट से पढ़ा जाता है।
 
@@ -48,14 +73,22 @@ Python 3.14 से `.flow-venv` बनाएँ। [डेटा पाइपल
 
 ```powershell
 py -3.14 -m venv .flow-venv
-.\.flow-venv\Scripts\python.exe -m pip install -r requirements-flow.txt
+$flow = '.\.flow-venv\Scripts\python.exe'
+& $flow -m pip install -r requirements-flow.txt
 ```
 
-```powershell
-$repo = 'C:/repos/killbill'
-$commit = '5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9'
+पूरा रन 110 व्यावसायिक और 50 डिज़ाइन प्रश्न बनाता है। टर्मिनल में दिखी नई निर्देशिका सत्यापित करें। फिर दोनों प्रश्नोत्तर फ़ाइलों और प्रशिक्षण व परीक्षण फ़ाइलों को साथ दिए संदर्भ बैच से मिलाएँ। अपेक्षित हैं 480 रिकॉर्ड, 627 Git प्रमाण अंश, अलग स्रोत समूह, 384 प्रशिक्षण और 96 परीक्षण रिकॉर्ड।
 
-.\.flow-venv\Scripts\python.exe -B src/generate_dataset.py --repo $repo --commit $commit --auto-pilot 110 50
+```powershell
+& $flow -B src/generate_dataset.py --repo $repo --commit $commit --auto-pilot 110 50
+$run = Read-Host 'Paste the Run directory printed above'
+& $flow -B src/verify_release.py --repo $repo --run-dir $run
+$baseline = 'outputs/20261203-085409-537854'
+foreach ($file in 'business-qa.jsonl','architecture-design.jsonl','dataset/train.jsonl','dataset/test.jsonl') {
+    $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $run $file)).Hash
+    $expected = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $baseline $file)).Hash
+    [pscustomobject]@{ File = $file; Match = ($actual -eq $expected); Actual = $actual; Expected = $expected }
+}
 ```
 
 हर रन स्थानीय सिस्टम समय से परियोजना के `outputs/` में `YYYYMMDD-HHMMSS-ffffff` निर्देशिका बनाता है और उसका वास्तविक पथ दिखाता है। स्रोत अनुक्रमणिका, कॉल ग्राफ़ और चरणों की रिपोर्ट `source-scan/` और `flow-discovery/` में रहती हैं। दोनों प्रश्नोत्तर JSONL में क्रमशः 330 और 150 रिकॉर्ड हैं। सत्यापन के बाद टूल डेटा को प्रशिक्षण और परीक्षण सेट में बाँटता है। `design-rules.json` में मिले डिज़ाइन उम्मीदवार और प्रमाण हैं। `generation-report.json` में कवरेज, सत्यापन परिणाम और कमियाँ हैं। किसी चरण की विफलता पर पहले से लिखी फ़ाइलें उपलब्ध रहती हैं। टर्मिनल और रिपोर्ट बताते हैं कि कौन सा चरण क्यों विफल हुआ।
@@ -192,15 +225,21 @@ Astra के लंबाई निदान, सुपरविज़न और
 <a name="local-model-and-adapter-setup"></a>
 ### स्थानीय मॉडल और अडैप्टर की तैयारी
 
-औपचारिक रन में Windows पर Python 3.12 और PyTorch CUDA 12.8 का नीचे दिया सेटअप उपयोग हुआ। अडैप्टर प्रशिक्षण के लिए BF16 सहित CUDA चाहिए। आधार मॉडल परियोजना की निर्देशिका से बाहर रखें। `config.json`, टोकनाइज़र फ़ाइलें और `model.safetensors` वाली किसी मौजूदा निर्देशिका या इंडेक्स सहित विभाजित वज़न का पथ दें। अन्य संगत इंटरप्रेटर के लिए `REQUIREMENT_PYTHON` सेट करें। [मॉडल पेज](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct) · [प्रशिक्षण और इन्फ़रेंस निर्भरताएँ](requirements-train.txt)
+औपचारिक रन में Windows पर Python 3.12 और PyTorch CUDA 12.8 का नीचे दिया सेटअप उपयोग हुआ। अडैप्टर प्रशिक्षण के लिए BF16 सहित CUDA चाहिए। आधार मॉडल परियोजना की निर्देशिका से बाहर रखें। `config.json`, टोकनाइज़र फ़ाइलें और `model.safetensors` वाली किसी मौजूदा निर्देशिका या इंडेक्स सहित विभाजित वज़न का पथ दें। अन्य संगत इंटरप्रेटर के लिए `REQUIREMENT_PYTHON` सेट करें। [मॉडल पेज](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct/tree/989aa7980e4cf806f80c7fef2b1adb7bc71aa306) · [प्रशिक्षण और इन्फ़रेंस निर्भरताएँ](requirements-train.txt)
+
+नीचे दिया तय आधार चेकपॉइंट लें और इन्फ़रेंस से पहले वज़न का हैश मिलाएँ।
 
 ```powershell
 py -3.12 -m venv .train-venv
 .\.train-venv\Scripts\python.exe -m pip install torch==2.9.1+cu128 --index-url https://download.pytorch.org/whl/cu128
 .\.train-venv\Scripts\python.exe -m pip install -r requirements-train.txt
 $model = Join-Path (Split-Path (Get-Location).Path -Parent) 'models/Qwen2.5-1.5B-Instruct'
-# 首次下载时执行。已有模型时将 $model 设为实际路径。
-.\.train-venv\Scripts\hf.exe download Qwen/Qwen2.5-1.5B-Instruct --local-dir $model --include '*.json' '*.safetensors' 'merges.txt'
+# Download only if needed. Otherwise set $model to the existing model directory.
+.\.train-venv\Scripts\hf.exe download Qwen/Qwen2.5-1.5B-Instruct --revision 989aa7980e4cf806f80c7fef2b1adb7bc71aa306 --local-dir $model --include '*.json' '*.safetensors' 'merges.txt'
+$expected = 'dd924a11b4c220f385b51ffa522daea7c9f3d850e31b162bb5661df483c6d3ee'
+if ((Get-FileHash -Algorithm SHA256 (Join-Path $model 'model.safetensors')).Hash -ne $expected) {
+    throw 'Base model weight hash mismatch'
+}
 $env:REQUIREMENT_MODEL_DIR = $model
 ```
 

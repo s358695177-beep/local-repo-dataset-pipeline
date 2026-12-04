@@ -2,11 +2,36 @@
 
 **English** · [简体中文](README.zh-CN.md) · [हिन्दी](README.hi.md)
 
-**First-generation XML/JSON verification, `20261203-085409-537854`** · [Response contracts and examples](docs/reviewer-guide.en.md#xmljson-verification-on-first-generation) · [Architecture design JSONL](outputs/20261203-085409-537854/architecture-design.jsonl) · [Independent verification report](outputs/20261203-085409-537854/delivery-verification.json)
+## Start here
 
-**Question-by-question static revision, `20261203-081908-448784`** · [Revision and verification notes](docs/data-quality-revision.en.md) · [Business Q&A JSONL](outputs/20261203-081908-448784/business-qa.jsonl) · [Architecture design JSONL](outputs/20261203-081908-448784/architecture-design.jsonl) · [Revision report](outputs/20261203-081908-448784/revision-report.json)
+| Review | Where to start | What to expect |
+|---|---|---|
+| Verify the formal batch, then generate a quick sample | Run the two PowerShell commands below. | Read-only verification of 160 questions, 480 records and 579 source spans. The quick run creates two questions and 6 records in English, Simplified Chinese and Hindi. |
+| Follow a business answer to source | [Payment dispatch and reasoning](docs/reviewer-guide.en.md#business-qa-example) · [Source lines 745–764](https://github.com/killbill/killbill/blob/5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9/jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/PaymentResource.java#L745-L764) · [Business JSONL](outputs/20261202-200009-889082/business-qa.jsonl) | Find `repo.qa.509d700084a978c65b0b`. Follow `reasoning_trace` from `AUTHORIZE`, `PURCHASE` and `CREDIT` to their payment API calls, and from the default branch to HTTP 412. |
+| Follow an external requirement through design | [Invoice-item `dryRun` input](outputs/20261203-070929-286989/requirement-input.json) · [Design, source evidence and `design_trace`](outputs/20261203-070929-286989/architecture-design.jsonl) · [Run report](outputs/20261203-070929-286989/generation-report.json) | The proposed change preserves validation and returns HTTP 204 with no write when `dryRun=true` and input is valid. The existing write path remains the default. |
+| Review the full submission | [Reviewer guide](docs/reviewer-guide.en.md) · [Submission checklist](docs/submission-checklist.en.md) · [Full regeneration](#regenerate-the-full-kill-bill-dataset) | Full question index, coverage, source and split checks, and model evaluation details. |
 
-The existing fine-tuning and evaluation runs used the original batch, `20261202-200009-889082`.
+Open PowerShell at the project root from a clone or an extracted GitHub archive. Replace `$repo` with the path to your local Kill Bill checkout. [Set up the pinned checkout and Python](#regenerate-the-full-kill-bill-dataset). If reusing a pipeline environment, point `$flow` to its absolute Python path.
+
+```powershell
+$repo = 'C:/repos/killbill'
+$commit = '5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9'
+$flow = '.\.flow-venv\Scripts\python.exe'
+& $flow -B src/verify_release.py --repo $repo --run-dir 'outputs/20261202-200009-889082'
+& $flow -B src/generate_dataset.py --repo $repo --commit $commit --auto-pilot 1 1
+```
+
+### Which batch to use
+
+| Batch | Purpose | Git evidence spans |
+|---|---|---:|
+| `20261202-200009-889082` | Formal training and evaluation. [Train](outputs/20261202-200009-889082/dataset/train.jsonl) · [Test](outputs/20261202-200009-889082/dataset/test.jsonl) · [LoRA](outputs/20261202-200009-889082/finetuning/lora-adapter/adapter_model.safetensors) · [Astra](outputs/20261202-200009-889082/finetuning/astra-converted-adapter/adapter_model.safetensors) · [Run report](outputs/20261202-200009-889082/finetuning/run-report.json) · [Base answers](outputs/20261202-200009-889082/finetuning/base-test-answers.jsonl) · [LoRA answers](outputs/20261202-200009-889082/finetuning/lora-test-answers.jsonl) · [Astra answers](outputs/20261202-200009-889082/finetuning/astra-test-answers.jsonl) · [Blind review](docs/reports/quality-evaluation.en.md) | 579 |
+| `20261203-081908-448784` | Item-by-item static revision. In parent-child invoice aggregation, count late distinct child invoices and deduplicate replays of the same child invoice. [Design example `repo.qa.946e33f1ba346e3f004e`](docs/data-quality-revision.en.md#before-and-after-examples) · [Revision report](outputs/20261203-081908-448784/revision-report.json) | 612 |
+| `20261203-085409-537854` | Full automatic-generation reference. Compare the four JSONL hashes in the [full rerun](#regenerate-the-full-kill-bill-dataset). [XML/JSON contracts](docs/reviewer-guide.en.md#xmljson-verification-on-first-generation) · [Design JSONL](outputs/20261203-085409-537854/architecture-design.jsonl) · [Verification](outputs/20261203-085409-537854/delivery-verification.json) | 627 |
+
+Git verification checks excerpts, locations and record associations. Acceptance checks describe proposed Java changes. The static revision records 0 tests executed after implementation. On the formal test set, the base model, LoRA and Astra each produced 96 answers. The Codex blind review sampled 12 unique questions in three languages, covering 36 test records and 108 answers. [Scoring and sampling method](docs/reports/quality-evaluation.en.md)
+
+Windows verification passed 65 Python tests. A full rerun matched all four JSONL SHA-256 hashes in the automatic-generation reference batch. The local-model `dryRun` run passed Git evidence checks. Both released adapters are in the formal batch. The [explicit-path Astra demo](#load-the-released-astra-adapter-on-another-machine) passed after relocation, where automatic matching rejected the old absolute paths. Download the [pinned base checkpoint](#local-model-and-adapter-setup) separately.
 
 Generate business Q&A and architecture design questions from a local Java Git repository, with every question available in Simplified Chinese, English, and Hindi. Entry discovery supports JAX-RS, composed Spring MVC routing annotations, and recognized event subscriptions. New artifacts go to the output directory. Source is read from Git objects at the pinned commit.
 
@@ -48,14 +73,22 @@ Create `.flow-venv` using Python 3.14. [Data pipeline dependencies](requirements
 
 ```powershell
 py -3.14 -m venv .flow-venv
-.\.flow-venv\Scripts\python.exe -m pip install -r requirements-flow.txt
+$flow = '.\.flow-venv\Scripts\python.exe'
+& $flow -m pip install -r requirements-flow.txt
 ```
 
-```powershell
-$repo = 'C:/repos/killbill'
-$commit = '5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9'
+The full run writes 110 business and 50 design questions. Verify the printed run directory, then compare the two Q&A files and the train and test files to the bundled reference. Expect 480 records, 627 Git evidence spans and disjoint source groups, with 384 training and 96 test rows.
 
-.\.flow-venv\Scripts\python.exe -B src/generate_dataset.py --repo $repo --commit $commit --auto-pilot 110 50
+```powershell
+& $flow -B src/generate_dataset.py --repo $repo --commit $commit --auto-pilot 110 50
+$run = Read-Host 'Paste the Run directory printed above'
+& $flow -B src/verify_release.py --repo $repo --run-dir $run
+$baseline = 'outputs/20261203-085409-537854'
+foreach ($file in 'business-qa.jsonl','architecture-design.jsonl','dataset/train.jsonl','dataset/test.jsonl') {
+    $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $run $file)).Hash
+    $expected = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $baseline $file)).Hash
+    [pscustomobject]@{ File = $file; Match = ($actual -eq $expected); Actual = $actual; Expected = $expected }
+}
 ```
 
 Each run creates a `YYYYMMDD-HHMMSS-ffffff` directory under the project's `outputs/` using the local system time and prints its actual path. `source-scan/` and `flow-discovery/` hold the index, call graph, and stage reports. The two Q&A JSONL files contain 330 and 150 records respectively. After validation the tool splits the data into training and test sets. `design-rules.json` records discovered design candidates and evidence. `generation-report.json` records coverage, validation results, and gaps. If a stage fails, the files already written remain available and the terminal and report identify the failed stage and cause.
@@ -192,15 +225,21 @@ Astra's length diagnostic, supervision and prompt diagnostic, and reference-answ
 <a name="local-model-and-adapter-setup"></a>
 ### Local model and adapter setup
 
-The formal run used the following Windows Python 3.12 and PyTorch CUDA 12.8 setup. Adapter training requires CUDA with BF16. Keep the base model outside the project directory. Point to an existing directory containing `config.json`, tokenizer files, and `model.safetensors`, or indexed sharded weights. Set `REQUIREMENT_PYTHON` to use another compatible interpreter. [Model page](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct) · [Training and inference dependencies](requirements-train.txt)
+The formal run used the following Windows Python 3.12 and PyTorch CUDA 12.8 setup. Adapter training requires CUDA with BF16. Keep the base model outside the project directory. Point to an existing directory containing `config.json`, tokenizer files, and `model.safetensors`, or indexed sharded weights. Set `REQUIREMENT_PYTHON` to use another compatible interpreter. [Model page](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct/tree/989aa7980e4cf806f80c7fef2b1adb7bc71aa306) · [Training and inference dependencies](requirements-train.txt)
+
+Use the pinned base checkpoint below and check the weight hash before inference.
 
 ```powershell
 py -3.12 -m venv .train-venv
 .\.train-venv\Scripts\python.exe -m pip install torch==2.9.1+cu128 --index-url https://download.pytorch.org/whl/cu128
 .\.train-venv\Scripts\python.exe -m pip install -r requirements-train.txt
 $model = Join-Path (Split-Path (Get-Location).Path -Parent) 'models/Qwen2.5-1.5B-Instruct'
-# 首次下载时执行。已有模型时将 $model 设为实际路径。
-.\.train-venv\Scripts\hf.exe download Qwen/Qwen2.5-1.5B-Instruct --local-dir $model --include '*.json' '*.safetensors' 'merges.txt'
+# Download only if needed. Otherwise set $model to the existing model directory.
+.\.train-venv\Scripts\hf.exe download Qwen/Qwen2.5-1.5B-Instruct --revision 989aa7980e4cf806f80c7fef2b1adb7bc71aa306 --local-dir $model --include '*.json' '*.safetensors' 'merges.txt'
+$expected = 'dd924a11b4c220f385b51ffa522daea7c9f3d850e31b162bb5661df483c6d3ee'
+if ((Get-FileHash -Algorithm SHA256 (Join-Path $model 'model.safetensors')).Hash -ne $expected) {
+    throw 'Base model weight hash mismatch'
+}
 $env:REQUIREMENT_MODEL_DIR = $model
 ```
 

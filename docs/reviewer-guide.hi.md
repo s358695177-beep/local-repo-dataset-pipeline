@@ -131,6 +131,8 @@ $rules.rules | Where-Object { $_.rule_id -eq 'design.3842832ce6a366b93b25' } | C
 
 उसी कैटलॉग शाखा के लिए Accept और क्वेरी पैरामीटर से लागू होने वाले ट्रिगर की तुलना करें। स्रोत खोज की जाँच के लिए प्लग-इन फ़िंगरप्रिंट और प्लान रैपिंग के मूल अनुरोध व नए शब्दों वाले अनुरोध मिलाएँ, या संदिग्ध उम्मीदवारों की रिपोर्ट देखें। [स्वाभाविक भाषा और तीन भाषाओं के रन का प्रमाण](requirement-validation.hi.md#reproduction-runs-for-natural-language-and-three-language-coverage) · [स्रोत खोज के रन का प्रमाण](requirement-validation.hi.md#reproduction-runs-for-locating-external-requirements)
 
+इनवॉइस आइटम का `dryRun` केस नई Windows निर्देशिका में निकालकर स्थानीय मॉडल से फिर चलाया गया। Git प्रमाण केवल सत्यापन वाली प्रस्तावित शाखा का समर्थन करता है। Java बदलाव और स्वीकृति परीक्षण अभी प्रस्ताव हैं। [प्रकाशित इनपुट, डिज़ाइन ट्रेस और रन रिपोर्ट](requirement-validation.hi.md#reproduction-runs-for-locating-external-requirements) देखें।
+
 <a name="tool-overview"></a>
 ## टूल का परिचय
 
