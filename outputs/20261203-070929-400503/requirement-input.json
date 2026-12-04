@@ -1,7 +1,0 @@
-{
-  "requirement": "For the installed plugin listing, provide an opt-in digest under the response header `X-Plugin-Fingerprint` when `includeFingerprint=true`. Hash only sorted plugin names. A version-only update must keep the same digest, while renaming a plugin must change it. Keep the current JSON body and omit the header by default.",
-  "input_language": "en",
-  "output_languages": [
-    "en"
-  ]
-}

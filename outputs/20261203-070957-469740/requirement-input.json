@@ -1,7 +1,0 @@
-{
-  "requirement": "目录查询找不到匹配事件时，允许调用方选择获取结构化诊断。默认响应保持兼容。",
-  "input_language": "zh-CN",
-  "output_languages": [
-    "zh-CN"
-  ]
-}

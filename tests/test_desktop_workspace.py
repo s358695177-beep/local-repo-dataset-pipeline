@@ -57,7 +57,11 @@ class DesktopWorkspaceTests(TestCase):
                 "input_sha256": {name: digest(batch / name) for name in INPUTS},
             })
             self.assertEqual(Path(display_path(question_bank(project))), batch)
-            (batch / "business-qa.jsonl").write_text("changed", encoding="utf-8")
+            stable_batch = batch.with_name("formal-release")
+            batch.rename(stable_batch)
+            write_json(stable_batch / "release-layout.json", {"source_batch": batch.name})
+            self.assertEqual(Path(display_path(question_bank(project))), stable_batch)
+            (stable_batch / "business-qa.jsonl").write_text("changed", encoding="utf-8")
             self.assertIsNone(question_bank(project))
 
     def test_desktop_miss_uses_only_the_selected_english_corpus(self):

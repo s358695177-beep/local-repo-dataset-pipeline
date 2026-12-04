@@ -7,6 +7,7 @@ import subprocess
 from pathlib import Path
 
 from local_model_client import ROOT, check_adapter_files, local_model_paths
+from release_layout import batch_id
 from split_dataset import read_run, summarize
 
 
@@ -26,11 +27,12 @@ def matching_batches(data_root, source):
             report = read_json(path)
             if (report["status"] == "generated" and report.get("mode") not in {"question_file", "requirement_file"}
                     and report["repository"] == source["repo_url"] and report["commit"] == source["commit_sha"]):
-                batches.append((report["totals"]["record_count"],
+                batches.append(((path.parent / "finetuning/run-report.json").is_file(),
+                                report["totals"]["record_count"],
                                 (path.parent / "delivery-verification.json").is_file(), path.parent))
         except (OSError, ValueError, KeyError, TypeError):
             continue
-    return [path for _, _, path in sorted(batches, reverse=True)]
+    return [path for _, _, _, path in sorted(batches, reverse=True)]
 
 
 def verify_training_batch(batch, source):
@@ -44,7 +46,8 @@ def verify_training_batch(batch, source):
         raise ValueError(f"{batch.name}: missing " + ", ".join(missing))
     rows, lines, _, actual_source, input_hashes = read_run(batch)
     manifest = read_json(manifest_path)
-    if (actual_source != source or manifest["source"] != source or manifest["source_batch"] != batch.name
+    historical_batch = batch_id(batch)
+    if (actual_source != source or manifest["source"] != source or manifest["source_batch"] != historical_batch
             or manifest["input_sha256"] != input_hashes):
         raise ValueError(f"{batch.name}: source batch or upstream JSONL hashes differ")
     with train.open("rb") as stream:
@@ -58,7 +61,8 @@ def verify_training_batch(batch, source):
     if (not training or len({row["record_id"] for row in training}) != len(training)
             or summarize(training, len({row["question_id"] for row in rows})) != manifest["splits"]["train"]):
         raise ValueError(f"{batch.name}: training split differs from its manifest")
-    return {"batch": batch.name, "source": source,
+    return {"batch": historical_batch, "source": source,
+            "batch_directory": str(batch.resolve()),
             "paths_and_sha256": {path.name: {"path": str(path.resolve()), "sha256": digest(path)}
                                  for path in (train, manifest_path)}}
 
@@ -71,12 +75,25 @@ def matching_adapter(path, model, dataset):
             or Path(report["model_dir"]).resolve() != model
             or actual["source"] != dataset["source"] or actual["batch"] != dataset["batch"]):
         raise ValueError("model, source or training batch mismatch")
+    # The bundled report is immutable. Allow its former dataset and adapter paths
+    # only when the verified batch has moved and the report lives inside that batch.
+    directory = Path(dataset["batch_directory"]) if "batch_directory" in dataset else None
+    relocated = (directory is not None and directory.name != dataset["batch"]
+                 and path.resolve() == directory / "finetuning/run-report.json")
     for name, entry in dataset["paths_and_sha256"].items():
         saved = actual["paths_and_sha256"][name]
-        if saved["sha256"] != entry["sha256"] or Path(saved["path"]).resolve() != Path(entry["path"]).resolve():
+        saved_path = Path(saved["path"])
+        path_matches = saved_path.resolve() == Path(entry["path"]).resolve()
+        if relocated:
+            path_matches |= saved_path.parts[-3:] == (dataset["batch"], "dataset", name)
+        if saved["sha256"] != entry["sha256"] or not path_matches:
             raise ValueError(f"{name} path or hash mismatch")
     adapter = path.parent / "astra-converted-adapter"
-    if Path(astra["adapter_path"]).resolve() != adapter.resolve() or not check_adapter_files(adapter):
+    saved_adapter = Path(astra["adapter_path"])
+    path_matches = saved_adapter.resolve() == adapter.resolve()
+    if relocated:
+        path_matches |= saved_adapter.parts[-3:] == (dataset["batch"], "finetuning", adapter.name)
+    if not path_matches or not check_adapter_files(adapter):
         raise ValueError("converted Astra adapter files missing or path mismatch")
     config = read_json(adapter / "adapter_config.json")
     if (config["peft_type"] != "LORA" or config["init_lora_weights"] is not True

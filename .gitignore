@@ -3,6 +3,8 @@
 !/.gitignore
 !/.gitattributes
 !/README.md
+!/README.zh-CN.md
+!/README.hi.md
 !/requirements-flow.txt
 !/requirements-train.txt
 !/docs/
@@ -12,10 +14,10 @@
 !/finetuning/
 !/outputs/
 /outputs/*
-!/outputs/20261202-200009-889082/
-!/outputs/20261203-081908-448784/
-!/outputs/20261203-085409-537854/
-!/outputs/question-astra-isolation-c23ef42cb3c2490ea31804149f36f017/
+!/outputs/killbill-formal-release/
+!/outputs/killbill-reviewed-dataset/
+!/outputs/killbill-regeneration-reference/
+!/outputs/spring-petclinic-validation/
 
 # Local environments, package downloads, generated caches and credentials.
 .venv/

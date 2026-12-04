@@ -1,3 +1,0 @@
-{
-  "requirement": "Design the following change for `PluginInfoResource.getPluginsInfo`. Expose a canonical content fingerprint for `getPluginsInfo` so clients can compare two reads."
-}

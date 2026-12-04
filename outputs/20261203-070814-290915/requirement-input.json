@@ -1,9 +1,0 @@
-{
-  "requirement": "查询目录中某个订阅在指定日期的套餐时，如果找不到匹配事件，仅在查询参数 `diagnostics=true` 时以 `application/json` 返回结构化诊断 `code=NO_MATCHING_EVENT`。默认响应保持兼容。",
-  "input_language": "zh-CN",
-  "output_languages": [
-    "zh-CN",
-    "en",
-    "hi"
-  ]
-}

@@ -5,6 +5,7 @@ import hashlib
 import io
 import json
 import random
+import re
 from collections import Counter, defaultdict
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -12,11 +13,14 @@ from tempfile import TemporaryDirectory
 from jsonschema import ValidationError
 
 from dataset_validation import LANGUAGES, validate_record
+from release_layout import batch_id
 
 
 INPUTS = {"business-qa.jsonl": "business_qa", "architecture-design.jsonl": "architecture_design"}
 SEED = 20261202
 TEST_DENOMINATOR = 5
+SIDES = ("train", "test")
+ALPACA_FILES = {"train_alpaca.jsonl", "test_alpaca.jsonl", "dataset_info.json"}
 
 
 def read_run(run_dir):
@@ -114,9 +118,62 @@ def summarize(rows, total_questions):
     return result
 
 
+def read_split(run_dir, rows, original_lines, source, hashes):
+    directory = run_dir / "dataset"
+    manifest = json.loads((directory / "split-manifest.json").read_text(encoding="utf-8"))
+    if (manifest["input_sha256"] != hashes or manifest["source"] != source
+            or manifest["source_batch"] != batch_id(run_dir)):
+        raise ValueError("Split manifest does not describe this release")
+    split_bytes = {side: (directory / f"{side}.jsonl").read_bytes() for side in SIDES}
+    splits = {side: [json.loads(line) for line in io.BytesIO(data)] for side, data in split_bytes.items()}
+    validate_partition(rows, splits)
+    total = len({row["question_id"] for row in rows})
+    for side, part in splits.items():
+        if summarize(part, total) != manifest["splits"][side]:
+            raise ValueError(f"Split manifest statistics differ for {side}")
+        if split_bytes[side] != b"".join(original_lines[row["record_id"]] for row in part):
+            raise ValueError(f"Source JSONL lines were changed in {side}")
+    return splits, manifest
+
+
+def write_alpaca(directory, splits, source):
+    registry = {}
+    repo_name = source["repo_url"].rstrip("/").split("/")[-1].removesuffix(".git")
+    dataset_name = re.sub(r"[^a-z0-9]+", "_", repo_name.lower()).strip("_") or "repository"
+    for side in SIDES:
+        filename = f"{side}_alpaca.jsonl"
+        with (directory / filename).open("w", encoding="utf-8", newline="\n") as stream:
+            for row in splits[side]:
+                record = {
+                    "instruction": row["input"],
+                    "input": json.dumps(row["evidence"], ensure_ascii=False),
+                    "output": json.dumps(row["output"], ensure_ascii=False),
+                }
+                stream.write(json.dumps(record, ensure_ascii=False) + "\n")
+        registry[f"{dataset_name}_{side}"] = {
+            "file_name": filename,
+            "formatting": "alpaca",
+            "columns": {"prompt": "instruction", "query": "input", "response": "output"},
+        }
+    (directory / "dataset_info.json").write_text(
+        json.dumps(registry, indent=2) + "\n", encoding="utf-8", newline="\n")
+
+
+def export_alpaca(run_dir):
+    rows, lines, _, source, hashes = read_run(run_dir)
+    splits, _ = read_split(run_dir, rows, lines, source, hashes)
+    directory = run_dir / "dataset"
+    with TemporaryDirectory(dir=directory, prefix=".alpaca-") as temp:
+        staging = Path(temp)
+        write_alpaca(staging, splits, source)
+        for filename in sorted(ALPACA_FILES - {"dataset_info.json"}) + ["dataset_info.json"]:
+            (staging / filename).replace(directory / filename)
+    return {side: len(part) for side, part in splits.items()}
+
+
 def publish_split(run_dir, splits, lines, manifest):
     output = run_dir / "dataset"
-    filenames = {"train.jsonl", "test.jsonl", "split-manifest.json"}
+    filenames = {"train.jsonl", "test.jsonl", "split-manifest.json"} | ALPACA_FILES
     with TemporaryDirectory(dir=run_dir, prefix=".split-") as temp:
         staging = Path(temp) / "next"
         staging.mkdir()
@@ -126,6 +183,7 @@ def publish_split(run_dir, splits, lines, manifest):
                     stream.write(lines[row["record_id"]])
         (staging / "split-manifest.json").write_text(
             json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+        write_alpaca(staging, splits, manifest["source"])
 
         previous = Path(temp) / "previous"
         if output.exists():
@@ -157,7 +215,7 @@ def split_dataset(run_dir, *, seed=SEED):
     total_questions = len({row["question_id"] for row in rows})
     totals_by_task = {task: sum(counts[task] for counts in groups.values()) for task in INPUTS.values()}
     manifest = {
-        "source_batch": run_dir.name, "source": source,
+        "source_batch": batch_id(run_dir), "source": source,
         "input_sha256": hashes, "seed": seed, "ratio_basis": "independent_questions",
         "target_ratio": ratios,
         "target_questions": {side: {"total": total_questions * ratio,
@@ -173,11 +231,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-dir", required=True, type=Path)
     parser.add_argument("--seed", type=int, default=SEED, help=f"Random seed (default {SEED})")
+    parser.add_argument("--export-alpaca-only", action="store_true",
+                        help="Validate the existing split and export it without changing the original JSONL")
     args = parser.parse_args()
     try:
+        if args.export_alpaca_only:
+            for side, count in export_alpaca(args.run_dir.resolve(strict=True)).items():
+                print(f"{side}_alpaca.jsonl: {count} records")
+            return
         manifest = split_dataset(args.run_dir, seed=args.seed)
-    except (ValueError, OSError) as error:
-        parser.exit(1, f"Dataset split failed for {args.run_dir}: {error}\n")
+    except (ValueError, OSError, KeyError) as error:
+        parser.exit(1, f"Dataset split or export failed for {args.run_dir}: {error}\n")
     for side, stats in manifest["splits"].items():
         print(f"{side}: {stats['questions']} questions, {stats['records']} records")
 

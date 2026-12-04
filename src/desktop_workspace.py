@@ -11,6 +11,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from astra_adapter_manager import digest, matching_batches
+from release_layout import batch_id
 from dataset_validation import LANGUAGES, validate_record
 from generate_dataset import SourceEvidence, display_output_path as display_path, read_jsonl, windows_output_path
 from question_answer import lookup_question
@@ -233,7 +234,7 @@ def question_bank(project):
     for batch in matching_batches(windows_output_path(project.output_root), project.source):
         try:
             manifest = read_json(batch / "dataset" / "split-manifest.json")
-            if (manifest["source_batch"] == batch.name and manifest["source"] == project.source
+            if (manifest["source_batch"] == batch_id(batch) and manifest["source"] == project.source
                     and set(manifest["input_sha256"]) == set(INPUTS)
                     and all(digest(batch / name) == sha for name, sha in manifest["input_sha256"].items())):
                 return batch

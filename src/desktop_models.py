@@ -9,7 +9,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from astra_adapter_manager import digest, matching_adapter, model_available, train_adapter, verify_training_batch
+from astra_adapter_manager import (
+    digest, matching_adapter, matching_batches, model_available, train_adapter, verify_training_batch,
+)
 from automatic_question_generation import gather
 from desktop_workspace import (
     Project, WorkspaceError, checkout, display_path, git_process_options, question_bank, read_json, write_json,
@@ -17,6 +19,7 @@ from desktop_workspace import (
 from generate_dataset import OUTPUT_ROOT, SourceEvidence, create_run_directory, publish_question, windows_output_path
 from local_model_client import ROOT, local_model_paths
 from question_answer import answer_miss
+from release_layout import artifact_path, batch_id
 
 
 MODEL_ID = "Qwen/Qwen2.5-1.5B-Instruct"
@@ -80,21 +83,23 @@ def project_adapter(plan):
 
 
 def legacy_adapter(plan, original_model):
-    # The historical report is checked in its original paths before any project import.
-    batch = OUTPUT_ROOT / plan.bank.name
-    report = batch / "finetuning/run-report.json"
-    if not report.is_file() or not model_available(original_model):
+    if not model_available(original_model):
         return None
-    try:
-        dataset = verify_training_batch(batch, plan.project.source)
-        if training_identity(dataset) != training_identity(plan.dataset):
-            return None
-        matching_adapter(report, original_model, dataset)
-        if plan.installed != original_model and model_fingerprint(original_model) != plan.fingerprint:
-            return None
-        return report
-    except (OSError, ValueError, KeyError, TypeError):
-        return None
+    for batch in matching_batches(OUTPUT_ROOT, plan.project.source):
+        report = batch / "finetuning/run-report.json"
+        if not report.is_file() or batch_id(batch) != plan.dataset["batch"]:
+            continue
+        try:
+            dataset = verify_training_batch(batch, plan.project.source)
+            if training_identity(dataset) != training_identity(plan.dataset):
+                continue
+            matching_adapter(report, original_model, dataset)
+            if plan.installed != original_model and model_fingerprint(original_model) != plan.fingerprint:
+                return None
+            return report
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+    return None
 
 
 def inspect_setup(workspace, project, progress):
@@ -219,7 +224,7 @@ def prepare_adapter(plan, progress, *, consent=False):
 def ask_with_adapter(plan, adapter, question, language, progress, *, trained=False):
     run = create_run_directory(windows_output_path(plan.project.directory / "answers" / plan.project.commit))
     report = {"mode": "desktop_question", "output": str(run), "commit": plan.project.commit,
-              "repository": plan.project.repository, "adapter": str(adapter), "training_batch": plan.bank.name,
+              "repository": plan.project.repository, "adapter": str(adapter), "training_batch": plan.dataset["batch"],
               "question_route": "trained_adapter_generation" if trained else "existing_adapter_generation",
               "verification": {}}
     write_json(run / "question-input.json", {"question": question, "language": language})
@@ -230,11 +235,12 @@ def ask_with_adapter(plan, adapter, question, language, progress, *, trained=Fal
         if not adapter_path.is_relative_to(adapter_root):
             raise ValueError("The selected adapter is outside this project")
         _, git, commit, repository = checkout(project.repo, project.commit)
-        graph = read_json(plan.bank / "flow-discovery/flow-discovery.json")
+        graph = read_json(artifact_path(plan.bank, "flow-discovery/flow-discovery.json"))
         if ({"repo_url": repository, "commit_sha": commit} != project.source
                 or graph["repository"] != repository or graph["commit"] != commit):
             raise ValueError("Source checkout or call graph does not match the project")
-        source = SourceEvidence(git, repository, plan.bank / "source-scan/source-index.jsonl", commit=commit)
+        source = SourceEvidence(git, repository, artifact_path(plan.bank, "source-scan/source-index.jsonl"),
+                                commit=commit)
         progress("Finding source evidence for the question...")
         topics, _ = gather(graph, source)
         progress("Loading Astra and generating an answer...")

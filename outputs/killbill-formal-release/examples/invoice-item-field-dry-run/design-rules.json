@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "source": {
+    "repo_url": "https://github.com/killbill/killbill.git",
+    "commit_sha": "5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9"
+  },
+  "rules": [
+    {
+      "rule_id": "requirement.00cc8aad5b85d153b9ab",
+      "category": "model_design",
+      "anchor": {
+        "method_id": "jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/InvoiceItemResource.java:8240",
+        "entry": "InvoiceItemResource.modifyInvoiceItemCustomFields",
+        "file_path": "jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/InvoiceItemResource.java",
+        "start_line": 150,
+        "end_line": 158
+      },
+      "contract": null,
+      "plan": {
+        "goal": "Allow `dryRun=true` to validate without writing.",
+        "facts": [
+          [
+            "entry",
+            "The fixed revision contains this statement: `return super.modifyCustomFields(id, customFields,`"
+          ],
+          [
+            "implementation-1",
+            "The fixed revision contains this statement: `return Response.status(Status.NO_CONTENT).build();`"
+          ]
+        ],
+        "changes": [
+          [
+            "implementation-1",
+            "Bind `dryRun` as an optional Boolean at `modifyInvoiceItemCustomFields`. In the verified implementation, run all existing validation first. If `dryRun=true`, return HTTP 204 immediately before `customFieldUserApi.updateCustomFields`. Otherwise run the unchanged write and response path. Default all other callers to the original behavior.",
+            "A new branch must stay aligned with validation on the ordinary path. Reusing validation before the branch avoids maintaining a separate set of field checks."
+          ]
+        ],
+        "constraints": [
+          "Use the same validation and preserve errors and ordinary writes for existing callers."
+        ],
+        "checks": [
+          [
+            "Set `dryRun=true` and submit fields that satisfy the existing validation. Spy on `customFieldUserApi.updateCustomFields`.",
+            "Return HTTP 204 and make zero calls to `customFieldUserApi.updateCustomFields`."
+          ],
+          [
+            "Omit `dryRun` and submit the same valid payload.",
+            "Match the old response and make the ordinary call to `customFieldUserApi.updateCustomFields`."
+          ],
+          [
+            "Set `dryRun=true` and omit the value read by `cur.getCustomFieldId()`.",
+            "Match the fixed-revision validation error and make zero calls to `customFieldUserApi.updateCustomFields`."
+          ]
+        ]
+      },
+      "requirement": {
+        "en": "For invoice item custom-field updates, support `dryRun=true`. Validate the same fields as the normal request and return HTTP 204 for valid input without calling the persistence operation. With the flag omitted, preserve the usual write and response. Show an invalid field still follows the existing error path."
+      },
+      "evidence": [
+        {
+          "evidence_id": "entry",
+          "file_path": "jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/InvoiceItemResource.java",
+          "start_line": 144,
+          "end_line": 158,
+          "code": "    @Path(\"/{invoiceItemId:\" + UUID_PATTERN + \"}/\" + CUSTOM_FIELDS)\n    @Consumes(APPLICATION_JSON)\n    @Produces(APPLICATION_JSON)\n    @Operation(summary = \"Modify custom fields to invoice item\")\n    @ApiResponses(value = {@ApiResponse(responseCode = \"204\", description = \"Successful operation\"),\n                           @ApiResponse(responseCode = \"400\", description = \"Invalid invoice item id supplied\")})\n    public Response modifyInvoiceItemCustomFields(@PathParam(ID_PARAM_NAME) final UUID id,\n                                                  final List<CustomFieldJson> customFields,\n                                                  @HeaderParam(HDR_CREATED_BY) final String createdBy,\n                                                  @HeaderParam(HDR_REASON) final String reason,\n                                                  @HeaderParam(HDR_COMMENT) final String comment,\n                                                  @jakarta.ws.rs.core.Context final HttpServletRequest request) throws CustomFieldApiException {\n        return super.modifyCustomFields(id, customFields,\n                                        context.createCallContextNoAccountId(createdBy, reason, comment, request));\n    }\n"
+        },
+        {
+          "evidence_id": "implementation-1",
+          "file_path": "jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/JaxRsResourceBase.java",
+          "start_line": 277,
+          "end_line": 289,
+          "code": "    protected Response modifyCustomFields(final UUID id,\n                                          final List<CustomFieldJson> customFields,\n                                          final CallContext context) throws CustomFieldApiException {\n        final LinkedList<CustomField> input = new LinkedList<CustomField>();\n        for (final CustomFieldJson cur : customFields) {\n            verifyNonNullOrEmpty(cur.getCustomFieldId(), \"CustomFieldJson id needs to be set\");\n            verifyNonNullOrEmpty(cur.getValue(), \"CustomFieldJson value needs to be set\");\n            input.add(new StringCustomField(cur.getCustomFieldId(), cur.getName(), cur.getValue(), getObjectType(), id, context.getCreatedDate()));\n        }\n\n        customFieldUserApi.updateCustomFields(input, context);\n        return Response.status(Status.NO_CONTENT).build();\n    }\n"
+        },
+        {
+          "evidence_id": "implementation-2",
+          "file_path": "jaxrs/src/main/java/org/killbill/billing/jaxrs/json/CustomFieldJson.java",
+          "start_line": 62,
+          "end_line": 64,
+          "code": "    public UUID getCustomFieldId() {\n        return customFieldId;\n    }\n"
+        }
+      ]
+    }
+  ]
+}

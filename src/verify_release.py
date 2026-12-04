@@ -9,9 +9,10 @@ from pathlib import Path
 from jsonschema import ValidationError
 
 from dataset_validation import validate_release
-from generate_dataset import SourceEvidence, read_jsonl
+from generate_dataset import SourceEvidence
+from release_layout import artifact_path
 from scan_source import repository_identity
-from split_dataset import INPUTS, read_run, summarize, validate_partition
+from split_dataset import INPUTS, read_run, read_split
 
 
 def verify(run_dir, repo):
@@ -32,7 +33,8 @@ def verify(run_dir, repo):
     if repository_identity(git, root) != source["repo_url"]:
         raise ValueError("The verification checkout is not the release repository")
     subprocess.check_call(git + ["cat-file", "-e", f"{commit}^{{commit}}"])
-    evidence = SourceEvidence(git, source["repo_url"], run_dir / "source-scan/source-index.jsonl", commit=commit)
+    evidence = SourceEvidence(git, source["repo_url"], artifact_path(run_dir, "source-scan/source-index.jsonl"),
+                              commit=commit)
     spans = 0
     for question in generation["selected"]:
         for location in question["evidence"]:
@@ -44,18 +46,7 @@ def verify(run_dir, repo):
                 raise ValueError(f"Exported evidence differs from Git: {question['question_id']}")
             spans += 1
 
-    directory = run_dir / "dataset"
-    manifest = json.loads((directory / "split-manifest.json").read_text(encoding="utf-8"))
-    if manifest["input_sha256"] != hashes or manifest["source"] != source or manifest["source_batch"] != run_dir.name:
-        raise ValueError("Split manifest does not describe this release")
-    splits = {side: list(read_jsonl(directory / f"{side}.jsonl")) for side in ("train", "test")}
-    validate_partition(rows, splits)
-    for side, part in splits.items():
-        if summarize(part, checks["triplets"]) != manifest["splits"][side]:
-            raise ValueError(f"Split manifest statistics differ for {side}")
-        payload = b"".join(original_lines[row["record_id"]] for row in part)
-        if (directory / f"{side}.jsonl").read_bytes() != payload:
-            raise ValueError(f"Source JSONL lines were changed in {side}")
+    _, manifest = read_split(run_dir, rows, original_lines, source, hashes)
 
     return {
         "source": source, "run": run_dir.name, "input_sha256": hashes,

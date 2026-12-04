@@ -5,15 +5,16 @@ import hashlib
 import json
 import os
 import re
-import shutil
 import sys
 from collections import defaultdict
 from pathlib import Path
+from shutil import copyfile
 
 from automatic_question_generation import gather
 from compose_automatic_qa import claim, reviewed_design, workflow_qa
 from dataset_validation import LANGUAGES, validate_record
 from generate_dataset import OUTPUT_ROOT, SourceEvidence, create_run_directory, publish, read_jsonl
+from release_layout import artifact_path, batch_id
 from split_dataset import INPUTS, split_dataset
 from verify_release import verify
 
@@ -158,7 +159,8 @@ def compare_records(datasets, baseline, cases):
 
 def revise(baseline, repo, cases_path):
     cases = load_json(cases_path)
-    if cases["baseline"] != baseline.name:
+    historical_batch = batch_id(baseline)
+    if cases["baseline"] != historical_batch:
         raise ValueError("Review cases are for a different baseline")
     original_hashes = hashes(baseline)
     baseline_verification = verify(baseline, repo)
@@ -166,18 +168,23 @@ def revise(baseline, repo, cases_path):
     print(f"Run directory: {output}", flush=True)
 
     try:
-        return revise_run(baseline, repo, cases, baseline_verification, original_hashes, output)
+        return revise_run(baseline, repo, cases, baseline_verification, original_hashes, output, historical_batch)
     except (OSError, ValueError, KeyError) as error:
         write_json(output / "revision-failure.json", {"status": "failed", "reason": str(error)})
         raise
 
 
-def revise_run(baseline, repo, cases, baseline_verification, original_hashes, output):
+def revise_run(baseline, repo, cases, baseline_verification, original_hashes, output, historical_batch):
     report = load_json(baseline / "generation-report.json")
     if report["commit"] != cases["commit"]:
         raise ValueError("Review cases are for a different Git commit")
-    for directory in ("source-scan", "flow-discovery"):
-        shutil.copytree(baseline / directory, output / directory)
+    for name in ("source-scan/source-index.jsonl", "source-scan/source-index-report.json",
+                 "flow-discovery/flow-discovery.json", "flow-discovery/flow-discovery-report.json"):
+        artifact = artifact_path(baseline, name)
+        if artifact.is_file():
+            destination = output / name
+            destination.parent.mkdir(exist_ok=True)
+            copyfile(artifact, destination)
     git = ["git", "--no-replace-objects", "-c", f"safe.directory={repo.as_posix()}", "-C", str(repo)]
     graph = load_json(output / "flow-discovery/flow-discovery.json")
     if (graph["commit"], graph["repository"]) != (report["commit"], report["repository"]):
@@ -238,7 +245,7 @@ def revise_run(baseline, repo, cases, baseline_verification, original_hashes, ou
             print(f"Checked and checkpointed {len(cases[category])} {category} questions", flush=True)
 
     report.update(mode="quality_revision", status="revised", output=str(output),
-                  revision_of=baseline.name, model_called=False)
+                  revision_of=historical_batch, model_called=False)
     differences = compare_records(datasets, baseline, cases)
     write_json(output / rules_path, rules_file)
     publish(output, datasets, report)
@@ -269,7 +276,7 @@ def revise_run(baseline, repo, cases, baseline_verification, original_hashes, ou
             }, ensure_ascii=False) + "\n")
     total_questions = verification["verification"]["triplets"]
     write_json(output / "revision-report.json", {
-        "baseline": baseline.name, "commit": cases["commit"], "release_questions_reverified": total_questions,
+        "baseline": historical_batch, "commit": cases["commit"], "release_questions_reverified": total_questions,
         "targeted_questions": len(fixes), "resolved": len(fixes) - len(pending),
         "static_review_pending": pending, "retained_questions": total_questions - len(fixes),
         "archived_business_scope_notes_carried_forward": len(original_notes),

@@ -100,6 +100,37 @@ class QuestionTests(TestCase):
             with self.assertRaisesRegex(ValueError, "weights"):
                 matching_adapter(run, model, dataset)
 
+    def test_relocated_report_keeps_historical_paths_and_verifies_current_hashes(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            old = root / "historic"
+            new = root / "release"
+            model = root / "model"
+            adapter = new / "finetuning/astra-converted-adapter"
+            adapter.mkdir(parents=True)
+            (adapter / "adapter_config.json").write_text(json.dumps({
+                "peft_type": "LORA", "init_lora_weights": True, "r": 8,
+                "base_model_name_or_path": str(model),
+            }), encoding="utf-8")
+            weights = adapter / "adapter_model.safetensors"
+            weights.write_bytes(b"fixture")
+            report = adapter.parent / "run-report.json"
+            historical = {"source": {"commit_sha": "a" * 40}, "batch": old.name,
+                          "paths_and_sha256": {"train.jsonl": {"sha256": "same",
+                                                              "path": str(old / "dataset/train.jsonl")}}}
+            report.write_text(json.dumps({
+                "status": "succeeded", "model_dir": str(model), "dataset": historical,
+                "training": {"astra": {"status": "succeeded", "exported_rank": 8,
+                                       "adapter_path": str(old / "finetuning" / adapter.name),
+                                       "adapter_sha256": digest(weights)}},
+            }), encoding="utf-8")
+            relocated = historical | {"batch_directory": str(new), "paths_and_sha256": {
+                "train.jsonl": {"sha256": "same", "path": str(new / "dataset/train.jsonl")}}}
+            self.assertEqual(matching_adapter(report, model, relocated), adapter)
+            relocated["paths_and_sha256"]["train.jsonl"]["sha256"] = "modified"
+            with self.assertRaisesRegex(ValueError, "hash mismatch"):
+                matching_adapter(report, model, relocated)
+
     def test_missing_adapter_dispatches_trainer_and_returns_checked_export(self):
         with TemporaryDirectory() as temp:
             root = Path(temp)

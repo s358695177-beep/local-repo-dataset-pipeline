@@ -1,233 +1,174 @@
-# 代码仓问答数据生成
+# 本地代码仓问答数据流水线
 
 [English](README.md) · **简体中文** · [हिन्दी](README.hi.md)
 
 ## 从这里开始
 
-| 评审目的 | 入口 | 预期结果 |
-|---|---|---|
-| 只读复验正式批次，再快速生成 | 运行下方两条 PowerShell 命令。 | 核对 160 道题、480 条记录和 579 处源码引用。快速运行生成两道题，共中英印三语 6 条记录。 |
-| 从业务答案追到源码 | [付款分派和推导](docs/submission-guide.md#业务样题) · [源码第 745–764 行](https://github.com/killbill/killbill/blob/5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9/jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/PaymentResource.java#L745-L764) · [业务 JSONL](outputs/20261202-200009-889082/business-qa.jsonl) | 找到 `repo.qa.509d700084a978c65b0b`。沿 `reasoning_trace` 核对 `AUTHORIZE`、`PURCHASE` 和 `CREDIT` 各自的支付 API，以及默认分支的 HTTP 412。 |
-| 从外部需求追到方案 | [发票明细 `dryRun` 输入](outputs/20261203-070929-286989/requirement-input.json) · [设计、源码证据和 `design_trace`](outputs/20261203-070929-286989/architecture-design.jsonl) · [运行报告](outputs/20261203-070929-286989/generation-report.json) | 拟议方案复用原校验。有效输入启用 `dryRun=true` 时返回 HTTP 204，写入调用为零。默认沿用原写入路径。 |
-| 核对全部交付物 | [评审指南](docs/submission-guide.md) · [验收清单](docs/submission-checklist.md) · [全量复跑](#复跑-kill-bill-全量数据) | 查找全量题目索引、覆盖情况、源码与划分校验，以及模型评测细节。 |
+本项目是 **2025 Interview Homework D** 的交付。工具从本地 Java Git 仓库自动生成有源码依据的业务问答和设计样例，也接受新的设计需求。Kill Bill 数据包含 110 道业务题、50 道设计题，每题有英文、简体中文和印地语各一条，共 480 条记录。
 
-克隆仓库或解开 GitHub 下载的源码归档后，在项目根目录打开 PowerShell。将 `$repo` 改为本机 Kill Bill 仓库路径。[准备固定提交与 Python](#复跑-kill-bill-全量数据)。如复用现有流水线环境，将 `$flow` 设为其 Python 的绝对路径。
+先看下面的正式交付和两个样例。想亲手运行，可按顺序执行 Windows PowerShell 命令。自动生成流程无需模型权重或 API Key。
+
+[正式交付](#formal-delivery) · [两个核心场景](#core-scenarios) · [如何复跑](#first-run-setup) · [系统设计与 Schema](docs/dataset-format.md)
+
+<a name="formal-delivery"></a>
+## 正式交付
+
+| 材料 | 打开哪里 | 用途 |
+|---|---|---|
+| [正式交付](outputs/killbill-formal-release) | [业务 JSONL](outputs/killbill-formal-release/business-qa.jsonl) · [设计 JSONL](outputs/killbill-formal-release/architecture-design.jsonl) · [生成报告](outputs/killbill-formal-release/generation-report.json) · [Git 复验](outputs/killbill-formal-release/delivery-verification.json) | 发布的 LoRA 和 Astra 只用这一批训练和评测。复核了 579 处 Git 源码引用。原始训练集 384 条，测试集 96 条，来源组无交集。 |
+| [逐题静态修订](outputs/killbill-reviewed-dataset) | [修订报告](outputs/killbill-reviewed-dataset/revision-report.json) · [逐题复验记录](outputs/killbill-reviewed-dataset/revision-full-review.jsonl) · [设计 JSONL](outputs/killbill-reviewed-dataset/architecture-design.jsonl) | 逐题修复 54 项问题，并复核 612 处引用。例如，迟到的不同子发票仍应计入父发票汇总，同一张子发票的重放应去重。拟议的 Java 改造尚未实施。实施后测试执行数为 0。 |
+| [全量复跑对照](outputs/killbill-regeneration-reference) | [设计 JSONL](outputs/killbill-regeneration-reference/architecture-design.jsonl) · [Git 复验](outputs/killbill-regeneration-reference/delivery-verification.json) | 全量首次自动生成的哈希对照，复核了 627 处 Git 源码引用。查询可选元数据对 XML 和 JSON 顶层数组使用 `X-Lookup-Match`，对已确认的 JSON 对象使用 `lookupMeta.matchState`。 |
+| [跨仓验证](outputs/spring-petclinic-validation) | [业务 JSONL](outputs/spring-petclinic-validation/business-qa.jsonl) · [设计 JSONL](outputs/spring-petclinic-validation/architecture-design.jsonl) · [生成报告](outputs/spring-petclinic-validation/generation-report.json) · [Git 复验](outputs/spring-petclinic-validation/delivery-verification.json) | 在 Spring Petclinic 提交 `6b2ad3e46f086bcafdb102314a605e837f582e1e` 上生成了 2 道业务题和 2 道设计题，验证 Spring MVC 支持。包含 12 条记录和 9 处已核验的 Git 引用。 |
+
+[原始训练集](outputs/killbill-formal-release/dataset/train.jsonl) · [原始测试集](outputs/killbill-formal-release/dataset/test.jsonl) · [划分清单](outputs/killbill-formal-release/dataset/split-manifest.json) · [Alpaca 训练集](outputs/killbill-formal-release/dataset/train_alpaca.jsonl) · [Alpaca 测试集](outputs/killbill-formal-release/dataset/test_alpaca.jsonl) · [LLaMA-Factory 注册文件](outputs/killbill-formal-release/dataset/dataset_info.json)
+
+原版 Qwen2.5-1.5B-Instruct、LoRA 和 Astra 在同一正式测试集上各生成 96 条答案。Codex 盲评抽取了 12 道独立题的三语版本，每组 36 份答案，共 108 份。三组均分依次为 2.50、3.14 和 3.50，满分 6 分。评审发现部分印地语设计答案截断后缺少验收条件。评分结论限于抽样。Alpaca 文件来自原样保留的正式划分，供兼容工具加载。
+
+[训练评测运行报告](outputs/killbill-formal-release/finetuning/run-report.json) · [评分方法和结果](outputs/killbill-formal-release/finetuning/quality-evaluation.md) · [盲评分](outputs/killbill-formal-release/finetuning/quality-blind-scores.lock.jsonl) · [Base](outputs/killbill-formal-release/finetuning/base-test-answers.jsonl) · [LoRA](outputs/killbill-formal-release/finetuning/lora-test-answers.jsonl) · [Astra](outputs/killbill-formal-release/finetuning/astra-test-answers.jsonl) · [LoRA adapter](outputs/killbill-formal-release/finetuning/lora-adapter) · [Astra adapter](outputs/killbill-formal-release/finetuning/astra-converted-adapter)
+
+<a name="core-scenarios"></a>
+## 两个核心场景
+
+<a name="business-qa-example"></a>
+### 业务问答：付款分派
+
+在正式业务 JSONL 中找到 `repo.qa.509d700084a978c65b0b.zh-cn`。沿 `reasoning_trace` 查看 `evidence` 引用的 `PaymentResource.java`。`AUTHORIZE`、`PURCHASE` 和 `CREDIT` 各自分派到对应付款 API。不支持的交易类型走原有 HTTP 412 分支。分派完成后才组装响应。
+
+[业务 JSONL](outputs/killbill-formal-release/business-qa.jsonl) · [源码行](https://github.com/killbill/killbill/blob/5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9/jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/PaymentResource.java#L745-L764)
+
+<a name="external-requirement-example"></a>
+### 架构设计：发票明细干跑
+
+一次真实的本地 Qwen 运行定位到发票明细自定义字段入口和共享写入方法。方案先执行原有字段校验，再按开关分流。输入有效且 `dryRun=true` 时，拟返回 HTTP 204 且不写数据。省略开关时保留原写入和响应，无效数据沿用原错误路径。这些行为和验收条件属于设计建议。Git 复验确认的是引用的代码及位置。
+
+[原始需求](outputs/killbill-formal-release/examples/invoice-item-field-dry-run/input.json) · [带证据和推导的方案](outputs/killbill-formal-release/examples/invoice-item-field-dry-run/architecture-design.jsonl) · [结构化方案](outputs/killbill-formal-release/examples/invoice-item-field-dry-run/requirement-plan.json) · [模型运行报告](outputs/killbill-formal-release/examples/invoice-item-field-dry-run/generation-report.json)
+
+## 如何复跑
+
+<a name="first-run-setup"></a>
+<a name="pipeline-environment"></a>
+### 首次运行准备
+
+在本项目根目录打开 **Windows PowerShell**。确认已安装 Git 和带 Windows `py` 启动器的 Python 3.14。把 `C:/repos/killbill` 替换成已有仓库路径，或者在可写的父目录下选择一个新位置。克隆、获取提交和安装依赖需要联网。保留当前窗口，后续命令会使用 `$repo`、`$commit` 和 `$flow`。
 
 ```powershell
+git --version
+py -3.14 -V
+Get-Item -LiteralPath './requirements-flow.txt' -ErrorAction Stop
 $repo = 'C:/repos/killbill'
 $commit = '5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9'
+if (-not (Test-Path -LiteralPath $repo)) {
+    git clone --no-checkout https://github.com/killbill/killbill.git $repo
+    if ($LASTEXITCODE -ne 0) { throw 'Kill Bill clone failed' }
+}
+$sourceOrigin = git -C $repo config --get remote.origin.url
+if ($LASTEXITCODE -ne 0 -or $sourceOrigin -cne 'https://github.com/killbill/killbill.git') {
+    throw 'Set $repo to the Kill Bill checkout with the expected origin'
+}
+git -C $repo cat-file -e "$commit^{commit}" 2>$null
+if ($LASTEXITCODE -ne 0) {
+    git -C $repo fetch origin
+    if ($LASTEXITCODE -ne 0) { throw 'Kill Bill fetch failed' }
+    git -C $repo cat-file -e "$commit^{commit}"
+    if ($LASTEXITCODE -ne 0) { throw 'Pinned Kill Bill commit is missing' }
+}
+py -3.14 -m venv .flow-venv
+if ($LASTEXITCODE -ne 0) { throw 'Could not create .flow-venv' }
 $flow = '.\.flow-venv\Scripts\python.exe'
-& $flow -B src/verify_release.py --repo $repo --run-dir 'outputs/20261202-200009-889082'
+& $flow -m pip install -r requirements-flow.txt
+if ($LASTEXITCODE -ne 0) { throw 'Pipeline dependencies failed to install' }
+```
+
+### 复验交付并生成小样例
+
+第一条命令只读复验随附的正式批次。第二条命令生成 2 道题、6 条记录，两份文件各 3 条。打开 `Run directory:` 后打印的新时间戳目录，查看 `business-qa.jsonl`、`architecture-design.jsonl` 和 `generation-report.json`。
+
+```powershell
+$formal = 'outputs/killbill-formal-release'
+& $flow -B src/verify_release.py --repo $repo --run-dir $formal
+if ($LASTEXITCODE -ne 0) { throw 'Formal release verification failed' }
 & $flow -B src/generate_dataset.py --repo $repo --commit $commit --auto-pilot 1 1
 ```
 
-### 三个批次的用途
+<a name="regenerate-the-full-kill-bill-dataset"></a>
+### 复跑 Kill Bill 全量数据
 
-| 批次 | 用途 | Git 源码引用 |
-|---|---|---:|
-| `20261202-200009-889082` | 正式训练和评测。[训练集](outputs/20261202-200009-889082/dataset/train.jsonl) · [测试集](outputs/20261202-200009-889082/dataset/test.jsonl) · [LoRA](outputs/20261202-200009-889082/finetuning/lora-adapter/adapter_model.safetensors) · [Astra](outputs/20261202-200009-889082/finetuning/astra-converted-adapter/adapter_model.safetensors) · [运行报告](outputs/20261202-200009-889082/finetuning/run-report.json) · [原版答复](outputs/20261202-200009-889082/finetuning/base-test-answers.jsonl) · [LoRA 答复](outputs/20261202-200009-889082/finetuning/lora-test-answers.jsonl) · [Astra 答复](outputs/20261202-200009-889082/finetuning/astra-test-answers.jsonl) · [抽样盲评](docs/reports/quality-evaluation.zh-CN.md) | 579 |
-| `20261203-081908-448784` | 逐题静态修订。父子发票汇总保留迟到的不同子发票，同一子发票的重放去重。[设计样例 `repo.qa.946e33f1ba346e3f004e`](docs/data-quality-revision.md#对照示例) · [修订报告](outputs/20261203-081908-448784/revision-report.json) | 612 |
-| `20261203-085409-537854` | 全量自动生成对照批次。按[全量复跑](#复跑-kill-bill-全量数据)比较四份 JSONL 哈希。[XML／JSON 契约](docs/submission-guide.md#xmljson-首次自动生成验证) · [设计 JSONL](outputs/20261203-085409-537854/architecture-design.jsonl) · [复验报告](outputs/20261203-085409-537854/delivery-verification.json) | 627 |
-
-Git 复验核对源码原文、位置及记录关联。验收条件是拟议 Java 改造的设计产物，静态修订记录的实施后测试为 0 项。正式测试集上，原版、LoRA 和 Astra 各生成 96 条答案。Codex 对抽取的 12 道独立题做三语盲评，覆盖 36 条测试记录和 108 份答案。[抽样和评分方法](docs/reports/quality-evaluation.zh-CN.md)
-
-Windows 复验通过 65 项 Python 测试。全量复跑的四份 JSONL SHA-256 与自动生成对照批次一致。本地模型生成的 `dryRun` 设计通过 Git 证据核验。两组正式适配器均在正式批次中。迁移后自动匹配因原绝对路径失效，[显式路径 Astra 演示](#跨机器加载正式-astra)通过。[固定版本基础模型](#本地模型与适配器准备)单独下载。
-
-从本地 Java Git 仓库的源码自动生成业务问答和架构设计题，每道题输出简体中文、英文和印地语。入口发现支持 Java 的 JAX-RS、Spring MVC 组合路由注解和已识别的事件订阅。新产物写入输出目录，源码从固定提交的 Git 对象读取。
-
-首次评审请从[评审操作与交付物指南](docs/submission-guide.md)开始，可按题干查找交付文件、复跑命令、流程图和全量题目索引。
-
-[三语页面对照清单](docs/documentation-languages.json)列出所有说明页和对应的原始报告。
-
-《2025 Interview Homework D》的提交材料见[验收清单](docs/submission-checklist.md)和[系统设计与数据格式](docs/dataset-format.md)。[Kill Bill 验收批次](outputs/20261202-200009-889082/generation-report.json)含 110 道业务题和 50 道设计题，共 480 条三语记录，按来源组划分为 384 条训练记录和 96 条测试记录。
-
-验收清单包含[付款分派业务样题和账户查询设计样题](docs/submission-checklist.md#各核对一道真实题)。[业务数据](outputs/20261202-200009-889082/business-qa.jsonl) · [设计数据](outputs/20261202-200009-889082/architecture-design.jsonl) · [划分清单](outputs/20261202-200009-889082/dataset/split-manifest.json)
-
-## Windows 桌面工具
-
-在项目根目录启动 Tkinter 界面。首次启动默认英文，右上角可切换 English、简体中文和 हिन्दी。程序会记住工作区和语言。
+先在当前 PowerShell 会话完成上面的准备。全量运行产出 160 道题、480 条记录。按提示粘贴刚打印的运行路径，复验新产物，并将四份 JSONL 与随附对照比较。预期复核 627 处 Git 源码引用，训练 384 条、测试 96 条，四项均为 `Match = True`。生成报告列出了覆盖的模块、入口类型和规则。
 
 ```powershell
-.\.flow-venv\Scripts\python.exe -B src/desktop_app.py
-```
-
-在工作区添加本地 Git 仓库或公开的 GitHub 链接。桌面工具按项目与固定提交生成并复用三语题库。先查题库，未命中时可用匹配的 Astra 适配器，或由用户选择是否准备模型。Windows 上已验证复用现有模型和适配器的推理，以及训练后自动重试。首次下载由模拟测试覆盖。本次交付 Python 源码，暂未打包 EXE。 [桌面端启动、工作区与模型设置](docs/windows-desktop.zh-CN.md)
-
-## 复跑 Kill Bill 全量数据
-
-从项目根目录使用 PowerShell。将各示例中的 `C:/repos/killbill` 替换为评审机器上 Kill Bill Git 仓库的根目录，路径可以用单引号包住。复验提交批次或命中题库需要仓库包含下文固定提交，且 `origin` 为 `https://github.com/killbill/killbill.git`。
-
-首次准备源码时，把 `C:/repos/killbill` 换成项目外的目标路径，执行以下命令。已有仓库可直接执行最后两条核对 URL 与提交，缺少该提交时先 `git -C $repo fetch origin`。工具直接读取固定提交中的 Git 对象。
-
-```powershell
-$repo = 'C:/repos/killbill'
-$commit = '5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9'
-git clone --no-checkout https://github.com/killbill/killbill.git $repo
-git -C $repo remote get-url origin
-git -C $repo cat-file -e "$commit^{commit}"
-```
-
-使用 Python 3.14 建立 `.flow-venv`。[数据流水线依赖](requirements-flow.txt)
-
-```powershell
-py -3.14 -m venv .flow-venv
-$flow = '.\.flow-venv\Scripts\python.exe'
-& $flow -m pip install -r requirements-flow.txt
-```
-
-全量运行生成 110 道业务题和 50 道设计题。复验终端打印的新目录，再与随附对照批次比较两份问答和训练、测试文件。预期为 480 条记录、627 处 Git 源码引用、训练与测试来源组互斥，训练 384 条、测试 96 条。
-
-```powershell
+$reference = 'outputs/killbill-regeneration-reference'
+& $flow -B -m unittest discover -s tests -v
+if ($LASTEXITCODE -ne 0) { throw 'Python regression failed' }
+& $flow -B src/verify_release.py --repo $repo --run-dir $reference
+if ($LASTEXITCODE -ne 0) { throw 'Reference release verification failed' }
 & $flow -B src/generate_dataset.py --repo $repo --commit $commit --auto-pilot 110 50
-$run = Read-Host 'Paste the Run directory printed above'
+if ($LASTEXITCODE -ne 0) { throw 'Generation failed. See generation-report.json.' }
+$run = Read-Host 'Paste only the path after Run directory:'
 & $flow -B src/verify_release.py --repo $repo --run-dir $run
-$baseline = 'outputs/20261203-085409-537854'
+if ($LASTEXITCODE -ne 0) { throw 'New run verification failed' }
 foreach ($file in 'business-qa.jsonl','architecture-design.jsonl','dataset/train.jsonl','dataset/test.jsonl') {
     $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $run $file)).Hash
-    $expected = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $baseline $file)).Hash
+    $expected = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $reference $file)).Hash
     [pscustomobject]@{ File = $file; Match = ($actual -eq $expected); Actual = $actual; Expected = $expected }
 }
 ```
 
-每次运行按系统本地时间在项目的 `outputs/` 下创建新的 `YYYYMMDD-HHMMSS-ffffff` 目录，并在终端打印实际路径。`source-scan/` 和 `flow-discovery/` 保存本次索引、调用图和各阶段报告。两份问答 JSONL 分别包含 330 和 150 条记录。问答校验通过后，程序自动划分训练集和测试集。`design-rules.json` 保存动态设计候选及证据，`generation-report.json` 记录题目覆盖、校验结果和缺额。流程失败时保留已经写出的文件，终端和报告会注明失败阶段及原因。
+### 题库查询和 Alpaca 导出
 
-## 为一条外部需求生成设计
+复用上面已定义的变量。订阅问题应命中随附题库，新的 `generation-report.json` 中显示 `question_route=corpus_hit`。第二条命令核验已有划分，只重写三个 Alpaca 文件。导出保留原行顺序，并将题目放入 `instruction`、序列化的源码证据放入 `input`、完整结构化答案放入 `output`。每种语言有 128 条训练数据和 32 条测试数据。在 LLaMA-Factory 中，把 `dataset_dir` 设成正式 `dataset/` 目录，训练选 `killbill_train`，评测选 `killbill_test`。格式见官方说明。
 
-把需求保存为 UTF-8 JSON。`requirement` 是唯一必填字段，可以用简体中文、英文或印地语写一次，默认以原语言返回。
+[Qwen](https://qwen15.readthedocs.io/en/stable/training/llama_factory.html) · [LLaMA-Factory](https://github.com/hiyouga/LlamaFactory/blob/main/data/README.md)
 
-```json
-{
-  "requirement": "查询目录中某个订阅在指定日期的套餐时，如果找不到匹配事件，允许调用方选择获取结构化诊断。默认响应保持兼容。"
+已逐条核对导出的 JSONL 与注册配置。本机没有 LLaMA-Factory 环境，未执行框架预处理。
+
+```powershell
+& $flow -B src/generate_dataset.py --repo $repo --commit $commit --question-file docs/questions/uncancel-paraphrase.json
+& $flow -B src/split_dataset.py --run-dir $formal --export-alpaca-only
+```
+
+### 复验其他对照批次
+
+使用同一 PowerShell 环境。将 Petclinic 路径改为本机路径，仓库的 `origin` 须为 `https://github.com/spring-projects/spring-petclinic.git`。以下命令只读复验逐题修订批次和跨仓样例。三个 Kill Bill 批次共用逐字节相同的源码索引和调用图。请将四个稳定目录一同保留在 `outputs/` 下。
+
+```powershell
+$revision = 'outputs/killbill-reviewed-dataset'
+& $flow -B src/verify_release.py --repo $repo --run-dir $revision
+
+$petclinic = 'C:/repos/spring-petclinic'
+$petclinicCommit = '6b2ad3e46f086bcafdb102314a605e837f582e1e'
+if (-not (Test-Path -LiteralPath $petclinic)) {
+    git clone --no-checkout https://github.com/spring-projects/spring-petclinic.git $petclinic
+    if ($LASTEXITCODE -ne 0) { throw 'Spring Petclinic clone failed' }
 }
-```
-
-可以通过 `output_languages` 指定语言。下例同时指定查询参数、媒体类型和诊断码。
-
-```json
-{
-  "requirement": "查询目录中某个订阅在指定日期的套餐时，如果找不到匹配事件，仅在查询参数 `diagnostics=true` 时以 `application/json` 返回结构化诊断 `code=NO_MATCHING_EVENT`。默认响应保持兼容。",
-  "output_languages": ["zh-CN", "en", "hi"]
+git -C $petclinic cat-file -e "$petclinicCommit^{commit}" 2>$null
+if ($LASTEXITCODE -ne 0) {
+    git -C $petclinic fetch origin
+    if ($LASTEXITCODE -ne 0) { throw 'Spring Petclinic fetch failed' }
 }
+& $flow -B src/verify_release.py --repo $petclinic --run-dir outputs/spring-petclinic-validation
 ```
 
-从项目根目录执行。命令所用的 JSON 文件都在 [docs/requirements](docs/requirements) 中。
+如需重做逐题静态修订，使用审查用例文件。程序会写入新的时间戳批次。
 
 ```powershell
-$repo = 'C:/repos/killbill'
-$commit = '5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9'
-
-.\.flow-venv\Scripts\python.exe -B src/generate_dataset.py --repo $repo --commit $commit --requirement-file docs/requirements/before-subscription-start.json
-.\.flow-venv\Scripts\python.exe -B src/generate_dataset.py --repo $repo --commit $commit --requirement-file docs/requirements/account-lookup-metadata.json
-.\.flow-venv\Scripts\python.exe -B src/generate_dataset.py --repo $repo --commit $commit --requirement-file docs/requirements/after-subscription-cancel.json
-.\.flow-venv\Scripts\python.exe -B src/generate_dataset.py --repo $repo --commit $commit --requirement-file docs/requirements/catalog-diagnostics-query.json
+& $flow -B src/revise_dataset.py --repo $repo --run-dir $formal --review-cases docs/data-quality-revision-cases.json
 ```
 
-每次输出一份设计的单语或多语 JSONL。各版本共享 `question_id`、来源组、Git 原文证据和同一份结构化方案。工具从源码索引和调用图检索业务入口及下游实现，使用本地 Qwen2.5-1.5B-Instruct 按需求生成现状、变更、取舍和验收。调用图无法确认绑定时，报告标出阅读候选及缺口。只说“目录查询找不到匹配事件”会同时匹配套餐、阶段、产品和价目表，工具会列出位置以便补充所查对象。
+<a name="local-model-and-adapter-setup"></a>
+### 可选：本地模型和适配器
 
-题库之外也可以直接提出需求，例如给发票明细自定义字段更新增加只校验的试运行。示例只含一个自然语言字段。
-
-```json
-{
-  "requirement": "For invoice item custom-field updates, support `dryRun=true`. Validate the same fields as the normal request and return HTTP 204 for valid input without calling the persistence operation. With the flag omitted, preserve the usual write and response. Show an invalid field still follows the existing error path."
-}
-```
-
-```powershell
-.\.flow-venv\Scripts\python.exe -B src/generate_dataset.py --repo $repo --commit $commit --requirement-file docs/requirements/invoice-item-field-dry-run.json
-```
-
-外部需求默认从项目同级的 `models/Qwen2.5-1.5B-Instruct` 加载权重，并使用 `.train-venv` 的 PyTorch 和 Transformers。模型离线运行，无需 API Key。源码现状引用固定提交的语句。工具会结合请求中明确的开关、状态和兼容性约束校核方案，并把原模型建议留在报告中。结果目录包含需求快照、`requirement-plan.json`、`design-rules.json` 和 `architecture-design.jsonl`。生成报告记录源码候选、实际后端、设备、阶段、校验和失败原因。自动出题继续使用本地规则，运行 `--auto-pilot` 时无需训练环境或模型。[本地模型与适配器准备](#本地模型与适配器准备)
-
-原题、改写、变更约束和题库外功能的历史结果及复跑命令见[通用外部需求实跑](docs/requirement-validation.md)。
-
-## 用本地题库和 Astra 回答问题
-
-`--question-file` 受理业务问答和设计问答。输入是 UTF-8 JSON，只有一个非空 `question` 字符串，默认用提问所用的简体中文、英文或印地语作答。实现见[离线问答](src/question_answer.py)和[Astra 适配器管理](src/astra_adapter_manager.py)。
-
-```json
-{"question": "网络超时后，客户端可能重发取消订阅请求，怎样保证只生效一次？"}
-```
-
-从项目根目录复跑下面两条 Kill Bill 实例。
-
-```powershell
-$repo = 'C:/repos/killbill'
-$commit = '5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9'
-.\.flow-venv\Scripts\python.exe -B src/generate_dataset.py --repo $repo --commit $commit --question-file docs/questions/uncancel-paraphrase.json
-.\.flow-venv\Scripts\python.exe -B src/generate_dataset.py --repo $repo --commit $commit --question-file docs/questions/tag-header-constraint.json
-```
-
-题库查找限定于同仓库、同 Git 提交和同语言。同义命中使用保守的短语归一化，保留目标、操作对象和完整约束。命中时 Git 证据重新核验，原记录写进新目录的 `question-answer.jsonl`。无法确认等价或问题新增约束时，流程继续尝试本地生成。
-
-未命中时，默认基础模型为项目同级的 `models/Qwen2.5-1.5B-Instruct`。下载目标为 `Qwen/Qwen2.5-1.5B-Instruct` 的 safetensors 权重及 tokenizer，也可用 `REQUIREMENT_MODEL_DIR` 指定本地目录。适配器必须通过运行报告核对基础模型路径、源码提交、训练批次、训练文件及划分清单的哈希，以及转换后权重哈希。Kill Bill 当前正式适配器位于 `outputs/20261202-200009-889082/finetuning/astra-converted-adapter`。
-
-当前自动复用还匹配原运行报告记录的模型、数据集及适配器绝对路径。评审机器上的项目或模型路径变化时，现有流程可能转入适配器训练。只读复验和题库命中只需要匹配源码仓库与提交。跨机器试用正式权重时，可显式指定本地模型和适配器路径。[跨机器加载正式 Astra](#跨机器加载正式-astra)
-
-只有匹配训练集可用时才为缺失的适配器启动 Astra。训练、导出和重载复用已有流程，新适配器保存在本次时间目录的 `astra-training/astra-converted-adapter/`，同一训练来源的后续请求可以复用。 `--question-data-root` 可指定独立的已生成批次集合，用于隔离验证。缺模型或缺数据时，报告给出路径或缺失项及原命令。
-
-每次运行在打印的时间目录中保存 `question-input.json` 和 `generation-report.json`。成功时还有 `question-answer.jsonl`。 `question_route` 区分题库命中、已有适配器生成、训练后生成和依赖缺失。生成报告列出实际加载的适配器、Git 证据和模型阶段。
-
-以下表格中的链接指向当前可用产物。以代码格式保留的 `outputs/` 路径是历史运行记录，对应文件当前未随工作区提供。
-
-| 实跑 | 结果 | 产物或历史路径 |
-|---|---|---|
-| 同义业务题，模型路径指向不存在的隔离目录 | 命中原英文题和固定提交的证据，未调用模型 | 答复 `outputs/20261203-031519-439314/question-answer.jsonl` · 报告 `outputs/20261203-031519-439314/generation-report.json` |
-| 新增名称响应头约束 | 题库未命中，加载正式 Astra 并核对 112 个张量。设计约束覆盖启用、默认关闭和原错误响应 | 答复 `outputs/20261203-031659-141828/question-answer.jsonl` · 报告 `outputs/20261203-031659-141828/generation-report.json` |
-| 业务题追加上下文顺序和成功状态 | 题库未命中，加载正式 Astra。用其识别的取消撤回调用及逐行核验的源码，确认两次上下文创建的顺序和 HTTP 204 | 答复 `outputs/20261203-032416-136454/question-answer.jsonl` · 报告 `outputs/20261203-032416-136454/generation-report.json` |
-| 缺基础模型／缺匹配数据 | 两次均以退出码 1 报告实际缺口 | 缺模型 `outputs/20261203-031048-408959/generation-report.json` · 缺数据 `outputs/20261203-031049-931112/generation-report.json` |
-| 缺适配器，隔离小批 | 6 条训练记录跑两轮，真实更新 2 次，重载后回答；再次运行复用新适配器 | [隔离批次](outputs/question-astra-isolation-c23ef42cb3c2490ea31804149f36f017/isolation.json) · 训练报告 `outputs/20261203-031405-875864/astra-training/run-report.json` · 训练后答复 `outputs/20261203-031405-875864/question-answer.jsonl` · 复用报告 `outputs/20261203-031638-469015/generation-report.json` |
-| 原生成入口回归 | `--requirement-file` 生成 3 条，`--auto-pilot 1 1` 生成 6 条 | 需求报告 `outputs/20261203-031756-938458/generation-report.json` · 自动报告 `outputs/20261203-031045-089621/generation-report.json` |
-
-隔离训练用下面的命令复跑。缓存已存在时会直接复用本次导出的适配器。
-
-```powershell
-$isolation = 'outputs/question-astra-isolation-c23ef42cb3c2490ea31804149f36f017'
-.\.flow-venv\Scripts\python.exe -B src/generate_dataset.py --repo $repo --commit $commit --question-file docs/questions/tag-header-constraint.json --question-data-root $isolation
-.\.flow-venv\Scripts\python.exe -B src/generate_dataset.py --repo $repo --commit $commit --question-file docs/questions/uncancel-context.json
-```
-
-## 划分已有批次
-
-从项目根目录运行以下命令。命令直接读取该批次的两份原始问答 JSONL。
-
-```powershell
-.\.flow-venv\Scripts\python.exe -B src/split_dataset.py --run-dir outputs/20261202-200009-889082
-```
-
-训练和评估分别读取批次 `dataset/` 下的 `train.jsonl` 和 `test.jsonl`。`split-manifest.json` 记录输入哈希、源码提交、随机种子、目标与实际统计，以及两侧的来源组。默认种子为 `20261202`。分组时按独立题数取最接近 80/20 的整组方案，再尽量贴合各题型的目标比例。两种任务和三语记录按 `group_id` 一起分配。重复运行更新同一个 `dataset/`，原始问答可按输入哈希核对。
-
-只读复验已有批次时，使用下面的命令。它重新检查 JSONL、固定提交证据和既有划分。
-
-```powershell
-$repo = 'C:/repos/killbill'
-.\.flow-venv\Scripts\python.exe -B src/verify_release.py --repo $repo --run-dir outputs/20261202-200009-889082
-```
-
-## 切换仓库
-
-`--commit` 省略时解析输入仓库的 `HEAD`。每次运行从同一固定提交重新扫描和构建调用图，各阶段读取本次目录里的上游文件。源码仓保持只读。
-
-Spring Petclinic 在 `6b2ad3e46f086bcafdb102314a605e837f582e1e` 本次复跑了 `--auto-pilot 2 2`，覆盖 Spring MVC 的读取和写入。[命令和范围](docs/submission-checklist.md#spring-petclinic) · [本次生成报告](outputs/20261203-072710-575956/generation-report.json)
-
-## 可选的本地微调
-
-正式训练和评测使用验收批次 `20261202-200009-889082`。原版 Qwen2.5-1.5B-Instruct、标准 LoRA 和 Astra 分别对同一份测试集生成了 96 条答案。三语 Codex 抽样盲评选取 12 道独立题，平均分分别为 2.50、3.14 和 3.50，满分 6。运行配置、逐条结果、Astra 的验收局限和改写对照详见[验收清单](docs/submission-checklist.md)。[正式运行报告](outputs/20261202-200009-889082/finetuning/run-report.json) · [抽样盲评](docs/reports/quality-evaluation.zh-CN.md) · [标准 LoRA](outputs/20261202-200009-889082/finetuning/lora-adapter/adapter_model.safetensors) · [Astra 转换权重](outputs/20261202-200009-889082/finetuning/astra-converted-adapter/adapter_model.safetensors)
-
-Astra 的长度诊断、监督与提示诊断及参考答案改写对照使用 `finetuning/experiments/` 下的脚本。[当前复跑命令](docs/submission-checklist.md#astra-实验复跑)
-
-### 本地模型与适配器准备
-
-以下是正式运行使用的 Windows Python 3.12 和 CUDA 12.8 PyTorch 配置。补训需要 CUDA BF16。基础模型保存到项目目录外，已下载的模型可直接指向包含 `config.json`、tokenizer 文件和 `model.safetensors` 的目录，也支持带索引的分片权重。可用 `REQUIREMENT_PYTHON` 指定其他符合依赖的 Python。[模型页面](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct/tree/989aa7980e4cf806f80c7fef2b1adb7bc71aa306) · [训练与推理依赖](requirements-train.txt)
-
-基础模型单独下载。使用下方固定版本，推理前核对权重哈希。
+如果只想看现有结果或运行离线规则生成，到此即可。若要生成新需求的设计或演示适配器，还需要 Python 3.12 和兼容的 PyTorch 环境。下面复现 Windows CUDA 12.8 环境。兼容的 PyTorch 也可以用 CPU 推理。Astra 训练需要支持 BF16 的 CUDA GPU。若已下载固定模型，请把 `$model` 指向本地目录。
 
 ```powershell
 py -3.12 -m venv .train-venv
-.\.train-venv\Scripts\python.exe -m pip install torch==2.9.1+cu128 --index-url https://download.pytorch.org/whl/cu128
-.\.train-venv\Scripts\python.exe -m pip install -r requirements-train.txt
+$train = '.\.train-venv\Scripts\python.exe'
+& $train -m pip install torch==2.9.1+cu128 --index-url https://download.pytorch.org/whl/cu128
+& $train -m pip install -r requirements-train.txt
 $model = Join-Path (Split-Path (Get-Location).Path -Parent) 'models/Qwen2.5-1.5B-Instruct'
-# Download only if needed. Otherwise set $model to the existing model directory.
-.\.train-venv\Scripts\hf.exe download Qwen/Qwen2.5-1.5B-Instruct --revision 989aa7980e4cf806f80c7fef2b1adb7bc71aa306 --local-dir $model --include '*.json' '*.safetensors' 'merges.txt'
+if (-not (Test-Path -LiteralPath (Join-Path $model 'model.safetensors'))) {
+    .\.train-venv\Scripts\hf.exe download Qwen/Qwen2.5-1.5B-Instruct --revision 989aa7980e4cf806f80c7fef2b1adb7bc71aa306 --local-dir $model --include '*.json' '*.safetensors' 'merges.txt'
+    if ($LASTEXITCODE -ne 0) { throw 'Base model download failed' }
+}
 $expected = 'dd924a11b4c220f385b51ffa522daea7c9f3d850e31b162bb5661df483c6d3ee'
 if ((Get-FileHash -Algorithm SHA256 (Join-Path $model 'model.safetensors')).Hash -ne $expected) {
     throw 'Base model weight hash mismatch'
@@ -235,20 +176,29 @@ if ((Get-FileHash -Algorithm SHA256 (Join-Path $model 'model.safetensors')).Hash
 $env:REQUIREMENT_MODEL_DIR = $model
 ```
 
-### 跨机器加载正式 Astra
-
-核对既有结果时，直接打开正式运行报告和评测答案。要在新路径试用正式权重，可先对照原报告核验哈希，再向本地后端传入两个显式路径。以下命令只做一次独立推理，保留原报告及评测文件。输出的第一条 JSON 含 `adapter_path` 和已核对的 `adapter_reload` 张量数，第二条是示例回答。[原运行报告](outputs/20261202-200009-889082/finetuning/run-report.json) · [本地后端](finetuning/local_model_backend.py)
+完成两套环境准备后运行 `dryRun` 示例，到新运行目录查看 `architecture-design.jsonl` 和 `generation-report.json`。后一段先核对正式 Astra 权重哈希，再用显式路径生成一条样例，期间不训练。原模型路径不变时，批次改名后仍可匹配随附适配器。基础模型路径若与训练报告不同，请用显式路径演示。CLI 查题未命中又没有匹配适配器时，可能启动训练。
 
 ```powershell
-$formal = 'outputs/20261202-200009-889082/finetuning'
-$adapter = Join-Path $formal 'astra-converted-adapter'
-$report = Get-Content -Encoding UTF8 -Raw (Join-Path $formal 'run-report.json') | ConvertFrom-Json
-$actual = (Get-FileHash -Algorithm SHA256 (Join-Path $adapter 'adapter_model.safetensors')).Hash
-if ($actual -ne $report.training.astra.adapter_sha256) { throw 'Astra weight hash mismatch' }
-'{"messages":[{"role":"user","content":"Summarize the role of a billing subscription."}],"max_new_tokens":32}' |
-    .\.train-venv\Scripts\python.exe -B finetuning/local_model_backend.py $env:REQUIREMENT_MODEL_DIR $adapter
+$inputFile = Join-Path $formal 'examples/invoice-item-field-dry-run/input.json'
+& $flow -B src/generate_dataset.py --repo $repo --commit $commit --requirement-file $inputFile
 ```
 
-回归测试使用 `.\.flow-venv\Scripts\python.exe -B -m unittest discover -s tests -v`。
+```powershell
+$finetuning = Join-Path $formal 'finetuning'
+$adapter = Join-Path $finetuning 'astra-converted-adapter'
+$report = Get-Content -Encoding UTF8 -Raw (Join-Path $finetuning 'run-report.json') | ConvertFrom-Json
+if ((Get-FileHash -Algorithm SHA256 (Join-Path $adapter 'adapter_model.safetensors')).Hash -ne $report.training.astra.adapter_sha256) {
+    throw 'Astra weight hash mismatch'
+}
+'{"messages":[{"role":"user","content":"Summarize the role of a billing subscription."}],"max_new_tokens":32}' |
+    & $train -B finetuning/local_model_backend.py $model $adapter
+```
 
-字段和证据校验规则见[数据格式](docs/dataset-format.md)。
+如需另行复跑原 LoRA 和 Astra 训练，使用原始 JSONL 和 smoke 报告中保留的校准样本清单。请写入新目录，保留已发布的权重和评测。
+
+```powershell
+$trainingRun = Join-Path 'outputs' ('training-' + (Get-Date -Format 'yyyyMMdd-HHmmss-ffffff'))
+& $train -B finetuning/train_and_evaluate.py --model-dir $model --dataset-dir (Join-Path $formal 'dataset') --smoke-report (Join-Path $formal 'finetuning-smoke/smoke-report.json') --output-dir $trainingRun
+```
+
+Tkinter 桌面工具的启动和工作区操作见桌面说明。题库查询在本地完成。首次下载模型使用模拟测试，已有适配器推理和训练后重试在 Windows 实测过。本次交付含 Python 源码。 [桌面使用说明](docs/windows-desktop.zh-CN.md)

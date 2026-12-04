@@ -7,7 +7,7 @@ from unittest import TestCase
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from split_dataset import INPUTS, SEED, select_test_groups, split_dataset
+from split_dataset import ALPACA_FILES, INPUTS, SEED, export_alpaca, select_test_groups, split_dataset
 
 
 class SplitDatasetTests(TestCase):
@@ -36,7 +36,7 @@ class SplitDatasetTests(TestCase):
             manifest = split_dataset(path)
             output = path / "dataset"
             first = {file.name: file.read_bytes() for file in output.iterdir()}
-            self.assertEqual(set(first), {"train.jsonl", "test.jsonl", "split-manifest.json"})
+            self.assertEqual(set(first), {"train.jsonl", "test.jsonl", "split-manifest.json"} | ALPACA_FILES)
             self.assertEqual(manifest["splits"]["test"]["questions"], 2)
             self.assertEqual([stats["questions"] for stats in manifest["splits"]["test"]["by_task_type"].values()], [1, 1])
             for field in ("group_id", "question_id", "record_id"):
@@ -49,6 +49,29 @@ class SplitDatasetTests(TestCase):
             self.assertEqual(split_dataset(path), manifest)
             self.assertEqual({file.name: file.read_bytes() for file in output.iterdir()}, first)
             self.assertEqual({name: (path / name).read_bytes() for name in INPUTS}, originals)
+
+    def test_relocated_export_preserves_original_rows_and_tracks_a_new_split(self):
+        with TemporaryDirectory() as temp:
+            path = Path(temp)
+            (path / "release-layout.json").write_text('{"source_batch":"historic"}', encoding="utf-8")
+            self.write_run(path, {"business_qa": [f"qa.{i}" for i in range(8)],
+                                  "architecture_design": [f"design.{i}" for i in range(8)]})
+            dataset = path / "dataset"
+            manifest = split_dataset(path)
+            self.assertEqual(manifest["source_batch"], "historic")
+            first = {file.name: file.read_bytes() for file in dataset.iterdir()}
+            self.assertEqual(export_alpaca(path), {side: manifest["splits"][side]["records"]
+                                                  for side in ("train", "test")})
+            self.assertEqual(first, {file.name: file.read_bytes() for file in dataset.iterdir()})
+            self.assertNotEqual(split_dataset(path, seed=42)["splits"]["test"]["group_ids"],
+                                manifest["splits"]["test"]["group_ids"])
+            for side in ("train", "test"):
+                original = (dataset / f"{side}.jsonl").read_bytes().splitlines()
+                converted = (dataset / f"{side}_alpaca.jsonl").read_bytes().splitlines()
+                for source, result in zip(map(json.loads, original), map(json.loads, converted), strict=True):
+                    self.assertEqual(result["instruction"], source["input"])
+                    self.assertEqual(json.loads(result["input"]), source["evidence"])
+                    self.assertEqual(json.loads(result["output"]), source["output"])
 
     def test_groups_are_reproducible_for_same_seed_in_any_input_order(self):
         groups = {str(n): Counter(business_qa=1, architecture_design=1) for n in range(30)}

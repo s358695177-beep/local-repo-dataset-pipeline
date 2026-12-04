@@ -1,3 +1,0 @@
-{
-  "requirement": "Two calls listing the installed plugins should yield a comparable digest of plugin information. Make the digest independent of the order that the plugin registry happens to use."
-}
