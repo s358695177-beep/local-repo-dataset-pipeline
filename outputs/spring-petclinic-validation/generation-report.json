@@ -1,13 +1,25 @@
 {
   "requested_revision": "6b2ad3e46f086bcafdb102314a605e837f582e1e",
-  "output": "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\outputs\\20261203-072710-575956",
+  "command": [
+    "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\.flow-venv\\Scripts\\python.exe",
+    "-B",
+    "-m",
+    "data_pipeline.generate_dataset",
+    "--repo",
+    "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline-local-archive\\git-evidence-migration\\pc",
+    "--commit",
+    "6b2ad3e46f086bcafdb102314a605e837f582e1e",
+    "--auto-pilot",
+    "2",
+    "2",
+    "--output-root",
+    "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline-local-archive\\git-evidence-migration/module-petclinic"
+  ],
+  "output": "\\\\?\\D:\\Helltravel\\HSBCDREAM\\dataset-pipeline-local-archive\\git-evidence-migration\\module-petclinic\\20261205-074335-723036",
   "commit": "6b2ad3e46f086bcafdb102314a605e837f582e1e",
   "repository": "https://github.com/spring-projects/spring-petclinic.git",
-  "source_scan": {
-    "scanned_files": 123,
-    "fragment_count": 339
-  },
   "flow_discovery": {
+    "java_files": 50,
     "entries": {
       "http": 17
     },
@@ -72,11 +84,8 @@
             "end_line": 181,
             "code": "\t\tOptional<Owner> optionalOwner = this.owners.findById(ownerId);\n"
           },
-          "fragment_ids": [
-            "06848ca365e7b2613cfc8370a8a7b8db681249eed4e7dee45f812e2003e14a11"
-          ],
           "provenance": "fixed_commit_entry_branch",
-          "code_source": "source_index"
+          "code_source": "fixed_git_commit"
         },
         {
           "evidence": {
@@ -86,11 +95,8 @@
             "end_line": 179,
             "code": "\tpublic ModelAndView showOwner(@PathVariable(\"ownerId\") int ownerId) {\n"
           },
-          "fragment_ids": [
-            "06848ca365e7b2613cfc8370a8a7b8db681249eed4e7dee45f812e2003e14a11"
-          ],
           "provenance": "fixed_commit_entry_signature",
-          "code_source": "source_index"
+          "code_source": "fixed_git_commit"
         }
       ]
     },
@@ -120,11 +126,8 @@
             "end_line": 126,
             "code": "\t\t\tthis.owners.saveAndFlush(owner);\n"
           },
-          "fragment_ids": [
-            "00f51d5bd429a76e97eb044d5e3054b4a1589d824d9408927ca8520ad0ba25bf"
-          ],
           "provenance": "fixed_commit_entry_branch",
-          "code_source": "source_index"
+          "code_source": "fixed_git_commit"
         },
         {
           "evidence": {
@@ -134,11 +137,8 @@
             "end_line": 108,
             "code": "\tpublic String processCreationForm(Owner owner, @Valid Pet pet, BindingResult result,\n"
           },
-          "fragment_ids": [
-            "92834a121f482f6637c3c92b8247f2c2c606bb4facda55a6fd6de4c60f90a41b"
-          ],
           "provenance": "fixed_commit_entry_signature",
-          "code_source": "source_index"
+          "code_source": "fixed_git_commit"
         }
       ]
     },
@@ -169,11 +169,8 @@
             "end_line": 181,
             "code": "\t\tOptional<Owner> optionalOwner = this.owners.findById(ownerId);\n"
           },
-          "fragment_ids": [
-            "06848ca365e7b2613cfc8370a8a7b8db681249eed4e7dee45f812e2003e14a11"
-          ],
           "provenance": "fixed_commit_entry_branch",
-          "code_source": "source_index"
+          "code_source": "fixed_git_commit"
         },
         {
           "evidence": {
@@ -183,11 +180,8 @@
             "end_line": 179,
             "code": "\tpublic ModelAndView showOwner(@PathVariable(\"ownerId\") int ownerId) {\n"
           },
-          "fragment_ids": [
-            "06848ca365e7b2613cfc8370a8a7b8db681249eed4e7dee45f812e2003e14a11"
-          ],
           "provenance": "fixed_commit_entry_signature",
-          "code_source": "source_index"
+          "code_source": "fixed_git_commit"
         },
         {
           "evidence": {
@@ -197,11 +191,19 @@
             "end_line": 185,
             "code": "\t\tOptional<Owner> optionalOwner = this.owners.findById(ownerId);\n\t\tOwner owner = optionalOwner.orElseThrow(() -> new IllegalArgumentException(\n\t\t\t\t\"Owner not found with id: \" + ownerId + \". Please ensure the ID is correct \"));\n\t\tmav.addObject(owner);\n\t\treturn mav;\n"
           },
-          "fragment_ids": [
-            "06848ca365e7b2613cfc8370a8a7b8db681249eed4e7dee45f812e2003e14a11"
-          ],
           "provenance": "fixed_commit_lookup_outcome",
-          "code_source": "source_index"
+          "code_source": "fixed_git_commit"
+        },
+        {
+          "evidence": {
+            "evidence_id": "response-return-1",
+            "file_path": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+            "start_line": 185,
+            "end_line": 185,
+            "code": "\t\treturn mav;\n"
+          },
+          "provenance": "fixed_commit_lookup_response",
+          "code_source": "fixed_git_commit"
         }
       ]
     },
@@ -232,11 +234,8 @@
             "end_line": 84,
             "code": "\t\tthis.owners.save(owner);\n"
           },
-          "fragment_ids": [
-            "e73bb314bc6ed2f665a53e17ca93b4b7b651297863cde5deea463bd5d96f5e6f"
-          ],
           "provenance": "fixed_commit_entry_branch",
-          "code_source": "source_index"
+          "code_source": "fixed_git_commit"
         },
         {
           "evidence": {
@@ -246,11 +245,8 @@
             "end_line": 78,
             "code": "\tpublic String processCreationForm(@Valid Owner owner, BindingResult result, RedirectAttributes redirectAttributes) {\n"
           },
-          "fragment_ids": [
-            "e73bb314bc6ed2f665a53e17ca93b4b7b651297863cde5deea463bd5d96f5e6f"
-          ],
           "provenance": "fixed_commit_entry_signature",
-          "code_source": "source_index"
+          "code_source": "fixed_git_commit"
         }
       ]
     }
@@ -267,12 +263,11 @@
   },
   "verification": {
     "schema_and_references": 12,
-    "fixed_commit_evidence_spans": 9,
+    "fixed_commit_evidence_spans": 10,
     "triplets": 4,
     "design_rule_links": 2
   },
-  "source_index_opened": true,
-  "scan_skips": {
+  "discovery_rejections": {
     "no_supported_business_branch": 17
   },
   "candidate_pool": {

@@ -5,7 +5,8 @@
 Open Windows PowerShell at the project root. Install the [Python 3.14 pipeline environment](../README.md#pipeline-environment) and make sure your Python has Tkinter. With a local question bank, the desktop app can start and answer matches using only this environment. Install the [local model environment](../README.md#local-model-and-adapter-setup) before choosing model setup. A GitHub import needs network access.
 
 ```powershell
-.\.flow-venv\Scripts\python.exe -B src/desktop_app.py
+$env:PYTHONPATH = (Join-Path (Get-Location) 'src')
+.\.flow-venv\Scripts\python.exe -B -m desktop.desktop_app
 ```
 
 Use **Get started**, then **Create workspace** to create `DatasetPipeline` under a parent folder, or **Open workspace** to open a previously created workspace. The app remembers the last workspace.
@@ -33,3 +34,5 @@ The app remembers the language and keeps the selected project and open result du
 ## Windows verification
 
 The Windows and CUDA checks covered a local-bank hit, a skipped miss with the draft retained, inference with the existing base model and matching Astra adapter, training followed by adapter reload and automatic retry, reuse of that adapter, and project isolation between Kill Bill and Spring Petclinic. Training recorded 4 optimizer updates and verified 112 reloaded adapter tensors. The first-time model download was simulated in [desktop model tests](../tests/test_desktop_models.py). The full Python regression suite passed 67 tests. The delivery includes the Python source and has no packaged EXE. Launch it with the command above.
+
+With the current module entry points, Windows smoke checks initialized Tk, generated a Petclinic question bank in the desktop subprocess, and verified a Kill Bill bank hit and a CUDA Astra miss against committed Git source.

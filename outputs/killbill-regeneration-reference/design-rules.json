@@ -244,10 +244,6 @@
           },
           "scope_fields": [
             "paymentTransactionExternalKey"
-          ],
-          "fragment_ids": [
-            "03f71b77857a797ec2f492c6fb6efdfd0381975a2e2e9cb178f13191dd988179",
-            "1a45c836d49183c23412e5e290a87710e8bdffd417d28ccf2082de60d6c761b3"
           ]
         }
       ],
@@ -672,10 +668,7 @@
             "call_line": 100,
             "call_column": 103
           },
-          "scope_fields": [],
-          "fragment_ids": [
-            "910dec7bac26bf022d173dace6e7fd0f247fde63d4542de52ba32d313e99cfe2"
-          ]
+          "scope_fields": []
         }
       ],
       "semantic_key": "fingerprint|org.killbill.billing.overdue.api.OverdueApi.getOverdueConfig|False"
@@ -781,9 +774,6 @@
           "scope_fields": [
             "json",
             "paymentControlPluginNames"
-          ],
-          "fragment_ids": [
-            "340f635b416ab2407a8946520b337b137f7b7f7305666bae145546d21679ec69"
           ]
         }
       ],
@@ -1037,9 +1027,6 @@
           },
           "scope_fields": [
             "overdueConfig"
-          ],
-          "fragment_ids": [
-            "918b8b6a9de5319a9b9beb7b12d5c68143ed463b0235ad0e7c424f905e650217"
           ]
         }
       ],
@@ -1427,9 +1414,6 @@
           "scope_fields": [
             "json",
             "paymentControlPluginNames"
-          ],
-          "fragment_ids": [
-            "ea3e3694619243b610751343c7f953cd7b6219962e16c9688a6657ad33e66824"
           ]
         }
       ],
@@ -1815,9 +1799,6 @@
           "scope_fields": [
             "invoiceId"
           ],
-          "fragment_ids": [
-            "0d9c533ec0c7a3560c62fa3528ecf00d187cf1e1fd9e0c8ae8e4e8136f435ea9"
-          ],
           "lookup_flow": [
             194,
             199
@@ -2105,9 +2086,6 @@
           "scope_fields": [
             "json",
             "paymentControlPluginNames"
-          ],
-          "fragment_ids": [
-            "183d7ceb328af4ca09bb08544d43ab531a01bdbb7f9328d5f4c07f65f66153b6"
           ]
         }
       ],
@@ -2357,10 +2335,6 @@
           "scope_fields": [
             "json",
             "paymentControlPluginNames"
-          ],
-          "fragment_ids": [
-            "f53f15e09e97516e053867ae31f6cbf30a97e5a9b50ea90ffc468d7e30993cb8",
-            "ea3e3694619243b610751343c7f953cd7b6219962e16c9688a6657ad33e66824"
           ]
         }
       ],
@@ -3199,10 +3173,6 @@
           "scope_fields": [
             "json",
             "paymentControlPluginNames"
-          ],
-          "fragment_ids": [
-            "319773bd6bd9a56fd2f205f118ef15acba007718886e56da24194ffffc02d3db",
-            "183d7ceb328af4ca09bb08544d43ab531a01bdbb7f9328d5f4c07f65f66153b6"
           ]
         }
       ],
@@ -6110,9 +6080,6 @@
             "includedDeleted",
             "withPluginInfo"
           ],
-          "fragment_ids": [
-            "8b49cdd72d5d73c4c7fcdbd63a30f8156631a6f66ca3018cb26d699271e6cc6e"
-          ],
           "lookup_flow": [
             155,
             156
@@ -6202,9 +6169,6 @@
             "account",
             "inputPaymentMethodId",
             "paymentControlPluginNames"
-          ],
-          "fragment_ids": [
-            "b2c653230424a5b69cc199b7ffc5809ab45fe92b8276fcd96106e974b1bcf7e0"
           ]
         }
       ],
@@ -7810,10 +7774,6 @@
           "scope_fields": [
             "json",
             "paymentControlPluginNames"
-          ],
-          "fragment_ids": [
-            "340f635b416ab2407a8946520b337b137f7b7f7305666bae145546d21679ec69",
-            "319773bd6bd9a56fd2f205f118ef15acba007718886e56da24194ffffc02d3db"
           ]
         }
       ],
@@ -8375,9 +8335,6 @@
           },
           "scope_fields": [
             "catalogName"
-          ],
-          "fragment_ids": [
-            "05f962bb5e5f64116f7d051bbce84bee6ca7781ab8197a012f7493d37a078ba1"
           ],
           "lookup_flow": [
             281,
@@ -11025,9 +10982,6 @@
           },
           "scope_fields": [
             "externalKey"
-          ],
-          "fragment_ids": [
-            "76f2d8ddf40ffa324fe4da2fae4b6491b3c7411f07655a055c17f34574c40d24"
           ],
           "lookup_flow": [
             379,

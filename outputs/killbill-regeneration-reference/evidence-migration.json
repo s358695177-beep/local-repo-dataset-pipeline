@@ -1,0 +1,68 @@
+{
+  "method": "fixed_git_commit",
+  "first_run": "20261205-075322-298379",
+  "independent_rerun": "20261205-075319-784694",
+  "sha256": {
+    "business-qa.jsonl": {
+      "previous_reference": "f4bc3fc2a42eed15479f82ae8c7b9582746fd0954424b8c918b6a0ff55cbb5dc",
+      "first_run": "f4bc3fc2a42eed15479f82ae8c7b9582746fd0954424b8c918b6a0ff55cbb5dc",
+      "independent_rerun": "f4bc3fc2a42eed15479f82ae8c7b9582746fd0954424b8c918b6a0ff55cbb5dc"
+    },
+    "architecture-design.jsonl": {
+      "previous_reference": "4d35d8b9b920f6cd647f25ef5a0018454a48b72217b09bbbab362030970ce7cd",
+      "first_run": "4d35d8b9b920f6cd647f25ef5a0018454a48b72217b09bbbab362030970ce7cd",
+      "independent_rerun": "4d35d8b9b920f6cd647f25ef5a0018454a48b72217b09bbbab362030970ce7cd"
+    },
+    "dataset/train.jsonl": {
+      "previous_reference": "59249baed6ce86e10fe1036b04b665941184ea1d455bfef3ea0e78e738ac44ee",
+      "first_run": "59249baed6ce86e10fe1036b04b665941184ea1d455bfef3ea0e78e738ac44ee",
+      "independent_rerun": "59249baed6ce86e10fe1036b04b665941184ea1d455bfef3ea0e78e738ac44ee"
+    },
+    "dataset/test.jsonl": {
+      "previous_reference": "35bab7e5c6f0d835907def7338c73bdb8bb9d4b3cd6a458377128dde5468c536",
+      "first_run": "35bab7e5c6f0d835907def7338c73bdb8bb9d4b3cd6a458377128dde5468c536",
+      "independent_rerun": "35bab7e5c6f0d835907def7338c73bdb8bb9d4b3cd6a458377128dde5468c536"
+    }
+  },
+  "petclinic": {
+    "old_delivery_deltas": [
+      "architecture-design.jsonl",
+      "dataset/train.jsonl"
+    ],
+    "prior_code_rerun": "20261205-073945-064278",
+    "prior_code_and_migrated_rerun_match": true,
+    "first_changed_question": "repo.qa.ae96314d17d6265c0850",
+    "added_excerpt": {
+      "file": "OwnerController.java",
+      "line": 185,
+      "evidence_id": "response-return-1"
+    },
+    "sha256": {
+      "business-qa.jsonl": {
+        "previous_delivery": "0e6eb30b025e576a21173a865ddc8ccbf9ea696b82cce980fa557d160244655f",
+        "rerun": "0e6eb30b025e576a21173a865ddc8ccbf9ea696b82cce980fa557d160244655f"
+      },
+      "architecture-design.jsonl": {
+        "previous_delivery": "93a829e943266530ec7780680ad6728c4f2c17a25429fa7417b91b09382cec8f",
+        "rerun": "b6266ff2f2a76cef796655e9211fc38ace6ec793463210a69e85920955f2d76a"
+      },
+      "dataset/train.jsonl": {
+        "previous_delivery": "8b9cfbfc2f3c4ac18b41d682126987d8b74ac1d2f7d7d0d81c077f26bb048700",
+        "rerun": "31abb7264fb416746e81635e92eb833ca1ed3b84dd5a4dec9b3e884e80ef9c09"
+      },
+      "dataset/test.jsonl": {
+        "previous_delivery": "4702e46d556d582847e1d287d6c7d758c711ef9439076649896a354cbd54d54c",
+        "rerun": "4702e46d556d582847e1d287d6c7d758c711ef9439076649896a354cbd54d54c"
+      }
+    }
+  },
+  "formal_sha256": {
+    "business-qa.jsonl": "d01feb15cf442d420fc06589b8669c949cf0bb9df27cf14ad9d9fee0602099c7",
+    "architecture-design.jsonl": "af5e3fd8322d92ddf919a87a85e448c469a985e7c78ffe5b91cf28c15e5d669b",
+    "dataset/train.jsonl": "21f266e7f65cb67c1b3d745c0f4a771d5b921659a05921f710710b4e03183fde",
+    "dataset/test.jsonl": "2a19f5b72d4222df627e9deebd9a9f8108152947deab4f80fa5ee47e9849ceb4"
+  },
+  "petclinic_rerun": "20261205-074335-723036",
+  "module": "data_pipeline.generate_dataset",
+  "verified_after_entrypoint_migration": true
+}

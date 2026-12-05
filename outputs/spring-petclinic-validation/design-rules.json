@@ -22,9 +22,9 @@
         "ownerId"
       ],
       "requirement": {
-        "zh-CN": "为 `OwnerController.showOwner` 设计以下改动。查询 `ownerId` 时支持 `includeLookupMeta=true`。查到数据时返回原数据和 `lookupMeta.matchState=FOUND`，保留现有错误响应。",
-        "en": "Design the following change for `OwnerController.showOwner`. Support `includeLookupMeta=true` when looking up `ownerId`. When found, return the original data and `lookupMeta.matchState=FOUND`. Preserve existing error responses.",
-        "hi": "`OwnerController.showOwner` के लिए यह बदलाव डिज़ाइन करें। `ownerId` की क्वेरी में `includeLookupMeta=true` दें। परिणाम मिलने पर मूल डेटा और `lookupMeta.matchState=FOUND` लौटाएँ। मौजूदा त्रुटि जवाब बनाए रखें।"
+        "zh-CN": "为 `OwnerController.showOwner` 设计以下改动。查询 `ownerId` 时支持 `includeLookupMeta=true`，按各入口的响应格式返回命中状态。保留默认响应和原错误。 源码证据不足以确认响应形状和 HTTP 边界。 先核对实际返回及其对外协议，再确定如何携带匹配状态。",
+        "en": "Design the following change for `OwnerController.showOwner`. Support `includeLookupMeta=true` when looking up `ownerId`. Report the match state according to each entry's response format. Preserve default and error responses. Source evidence is insufficient to establish the response shape and HTTP boundary. Confirm the actual return and its public contract before choosing where to carry the match state.",
+        "hi": "`OwnerController.showOwner` के लिए यह बदलाव डिज़ाइन करें। `ownerId` की क्वेरी में `includeLookupMeta=true` दें। हर मार्ग के उत्तर प्रारूप के अनुसार मिलान की स्थिति बताएँ। डिफ़ॉल्ट और त्रुटि उत्तर बनाए रखें। स्रोत से उत्तर का आकार और HTTP सीमा तय करने के लिए पर्याप्त प्रमाण नहीं है। मिलान की स्थिति कहाँ देनी है, यह तय करने से पहले वास्तविक रिटर्न और उसका सार्वजनिक अनुबंध जाँचें।"
       },
       "evidence": [
         {
@@ -47,9 +47,24 @@
           "start_line": 181,
           "end_line": 185,
           "code": "\t\tOptional<Owner> optionalOwner = this.owners.findById(ownerId);\n\t\tOwner owner = optionalOwner.orElseThrow(() -> new IllegalArgumentException(\n\t\t\t\t\"Owner not found with id: \" + ownerId + \". Please ensure the ID is correct \"));\n\t\tmav.addObject(owner);\n\t\treturn mav;\n"
+        },
+        {
+          "evidence_id": "response-return-1",
+          "file_path": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+          "start_line": 185,
+          "end_line": 185,
+          "code": "\t\treturn mav;\n"
         }
       ],
-      "empty_success": false,
+      "lookup_response": {
+        "shape": "unknown",
+        "http": false,
+        "shape_evidence": [
+          "response-return-1"
+        ],
+        "empty": [],
+        "errors": []
+      },
       "semantic_key": "projection|org.springframework.samples.petclinic.owner.OwnerRepository.find|False"
     },
     {
@@ -106,9 +121,9 @@
       },
       "scope_fields": [],
       "requirement": {
-        "zh-CN": "为 `VetController.showResourcesVetList` 设计以下改动。查询 `findAll` 时支持 `includeLookupMeta=true`。查到数据时返回原数据和 `lookupMeta.matchState=FOUND`，保留现有错误响应。",
-        "en": "Design the following change for `VetController.showResourcesVetList`. Support `includeLookupMeta=true` when looking up `findAll`. When found, return the original data and `lookupMeta.matchState=FOUND`. Preserve existing error responses.",
-        "hi": "`VetController.showResourcesVetList` के लिए यह बदलाव डिज़ाइन करें। `findAll` की क्वेरी में `includeLookupMeta=true` दें। परिणाम मिलने पर मूल डेटा और `lookupMeta.matchState=FOUND` लौटाएँ। मौजूदा त्रुटि जवाब बनाए रखें।"
+        "zh-CN": "为 `VetController.showResourcesVetList` 设计以下改动。查询 `findAll` 时支持 `includeLookupMeta=true`，按各入口的响应格式返回命中状态。保留默认响应和原错误。 源码证据不足以确认响应形状和 HTTP 边界。 先核对实际返回及其对外协议，再确定如何携带匹配状态。",
+        "en": "Design the following change for `VetController.showResourcesVetList`. Support `includeLookupMeta=true` when looking up `findAll`. Report the match state according to each entry's response format. Preserve default and error responses. Source evidence is insufficient to establish the response shape and HTTP boundary. Confirm the actual return and its public contract before choosing where to carry the match state.",
+        "hi": "`VetController.showResourcesVetList` के लिए यह बदलाव डिज़ाइन करें। `findAll` की क्वेरी में `includeLookupMeta=true` दें। हर मार्ग के उत्तर प्रारूप के अनुसार मिलान की स्थिति बताएँ। डिफ़ॉल्ट और त्रुटि उत्तर बनाए रखें। स्रोत से उत्तर का आकार और HTTP सीमा तय करने के लिए पर्याप्त प्रमाण नहीं है। मिलान की स्थिति कहाँ देनी है, यह तय करने से पहले वास्तविक रिटर्न और उसका सार्वजनिक अनुबंध जाँचें।"
       },
       "evidence": [
         {
@@ -131,9 +146,24 @@
           "start_line": 77,
           "end_line": 78,
           "code": "\t\tvets.getVetList().addAll(this.vetRepository.findAll());\n\t\treturn vets;\n"
+        },
+        {
+          "evidence_id": "response-return-1",
+          "file_path": "src/main/java/org/springframework/samples/petclinic/vet/VetController.java",
+          "start_line": 78,
+          "end_line": 78,
+          "code": "\t\treturn vets;\n"
         }
       ],
-      "empty_success": false,
+      "lookup_response": {
+        "shape": "unknown",
+        "http": false,
+        "shape_evidence": [
+          "response-return-1"
+        ],
+        "empty": [],
+        "errors": []
+      },
       "semantic_key": "projection|org.springframework.samples.petclinic.vet.VetRepository.findAll|False"
     },
     {

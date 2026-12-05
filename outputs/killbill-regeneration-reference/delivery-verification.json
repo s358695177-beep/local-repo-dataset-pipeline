@@ -3,7 +3,7 @@
     "repo_url": "https://github.com/killbill/killbill.git",
     "commit_sha": "5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9"
   },
-  "run": "20261203-085409-537854",
+  "run": "killbill-regeneration-reference",
   "input_sha256": {
     "business-qa.jsonl": "f4bc3fc2a42eed15479f82ae8c7b9582746fd0954424b8c918b6a0ff55cbb5dc",
     "architecture-design.jsonl": "4d35d8b9b920f6cd647f25ef5a0018454a48b72217b09bbbab362030970ce7cd"

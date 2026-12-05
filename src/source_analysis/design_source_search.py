@@ -2,7 +2,6 @@
 
 import math
 import re
-import subprocess
 from collections import Counter, deque
 
 from .discover_flows import Language, Parser, f, nodes, tree_sitter_java
@@ -95,7 +94,7 @@ class ImplementationEvidence:
         site = method["source"]
         path = site["path"]
         if path not in self.declarations:
-            data = subprocess.check_output(self.source.git + ["show", f"{self.source.commit}:{path}"])
+            data = b"".join(self.source.file_lines(path))
             root = self.parser.parse(data).root_node
             self.declarations[path] = {f(node, "name").start_point.row + 1: node for node in nodes(root)
                                        if node.type == "method_declaration" and not node.has_error}
@@ -104,17 +103,7 @@ class ImplementationEvidence:
         if declaration is not None:
             first = max(declaration.start_point.row + 1, first - 6)
             last = min(declaration.end_point.row + 1, first + 38)
-        ids = self.source.fragment_ids_for(path, first, last)
-        if not ids:
-            clipped = self.source.load_index()
-            covering = [clipped[key] for key in site["fragment_ids"] if key in clipped
-                        and clipped[key]["start_line"] <= site["line"] <= clipped[key]["end_line"]]
-            if not covering:
-                raise ValueError(f"No source fragment covers {path}:{site['line']}")
-            fragment = max(covering, key=lambda item: min(last, item["end_line"]) - max(first, item["start_line"]))
-            first, last = max(first, fragment["start_line"]), min(last, fragment["end_line"])
-            ids = [fragment["fragment_id"]]
-        return self.source.extract(identifier, path, first, last, ids, provenance)
+        return self.source.extract(identifier, path, first, last, provenance)
 
     def response_type(self, excerpt):
         names = set(re.findall(r"\b([A-Z][A-Za-z0-9]*(?:Json|Dto))\s*(?=::new|\(|\w)",
@@ -124,18 +113,15 @@ class ImplementationEvidence:
         name, = names
         marker = re.compile(r"\b(?:class|record)\s+" + re.escape(name) + r"\b")
         hits = []
-        for fragment in self.source.load_index().values():
-            if not fragment["path"].endswith(f"/{name}.java"):
-                continue
-            for line, content in enumerate(fragment["text"].splitlines(), fragment["start_line"]):
-                if marker.search(content):
-                    hits.append((fragment, line))
-        if len({fragment["path"] for fragment, _ in hits}) != 1:
+        for path in self.source.java_paths(f"{name}.java"):
+            lines = self.source.file_lines(path)
+            for start, line in enumerate(lines, 1):
+                if marker.search(line.decode("utf-8")):
+                    hits.append((path, start, min(start + 40, len(lines))))
+        if len({path for path, _, _ in hits}) != 1:
             return None
-        fragment, start = max(hits, key=lambda pair: pair[0]["end_line"])
-        end = min(start + 40, fragment["end_line"])
-        return self.source.extract("response-type", fragment["path"], start, end, [fragment["fragment_id"]],
-                                   "fixed_commit_response_type_source")
+        path, start, end = hits[0]
+        return self.source.extract("response-type", path, start, end, "fixed_commit_response_type_source")
 
     def follow(self, entry, query, evidence):
         states, methods = self.graph["states"], self.graph["methods"]

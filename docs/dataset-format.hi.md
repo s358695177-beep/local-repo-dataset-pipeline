@@ -9,18 +9,18 @@
 <a name="system-workflow"></a>
 ## पाइपलाइन
 
-CLI `--repo` और `--commit` पढ़कर समय-मुद्रित रन फ़ोल्डर बनाता है। स्कैनर तय Git कमिट को सीधे पढ़ता है। लंबी टेक्स्ट फ़ाइलों को पंक्तियों के छोटे खंडों में बाँटा जाता है। पड़ोसी खंडों में कुछ पंक्तियाँ समान रहती हैं, जिससे सीमा के आर-पार का कोड दिखता है। Java के सिंटैक्स से JAX-RS और Spring MVC रूट तथा इवेंट हैंडलर मिलते हैं। जिन कॉल का लक्ष्य पता चलता है, टूल उसके आगे जाता है और बाकी सीमाएँ रिपोर्ट करता है।
+CLI `--repo` और `--commit` पढ़कर समय-मुद्रित रन फ़ोल्डर बनाता है। Tree-sitter तय Git कमिट की पूरी Java फ़ाइलें पार्स करता है। यह JAX-RS और Spring MVC रूटों तथा इवेंट के प्रवेश बिंदुओं को ढूँढ़ता है, पहचानी गई कॉल का पीछा करता है और बाकी सीमाएँ बताता है। प्रमाण के लिए Git से रिपॉज़िटरी के सापेक्ष पथ और ठीक पंक्ति सीमा के आधार पर कोड पढ़ा जाता है।
 
 `--auto-pilot` व्यावसायिक कॉल, शर्तें, शाखाएँ और परिणाम चुनता है। स्रोत पर आधारित डिज़ाइन नियम `design-rules.json` में रखे जाते हैं। तीनों भाषाओं का पाठ उन्हीं तथ्यों से बनता है। `--requirement-file` नई आवश्यकता के अनुसार प्रवेश बिंदुओं और आगे के कोड को प्राथमिकता देता है। स्थानीय मॉडल सत्यापित प्रमाण से योजना बनाता है। सही स्थान निश्चित न हो तो रिपोर्ट संभावित स्थान और प्रमाण में कमी बताती है।
 
 ```mermaid
 flowchart LR
-  A["Git commit"] --> B["scan_source.py"] --> C["discover_flows.py"]
-  C --> D["--auto-pilot"] --> E["compose_automatic_qa.py"] --> F["dataset_validation.py"] --> G["split_dataset.py"]
-  C --> H["--requirement-file"] --> I["design_source_search.py"] --> J["local_model_backend.py"] --> K["design_plan_content.py"]
+  A["स्थानीय रिपॉज़िटरी और तय Git कमिट"] --> C["discover_flows.py"]
+  C --> D["--auto-pilot"] --> V["source_evidence.py"] --> E["compose_automatic_qa.py"] --> F["dataset_validation.py"] --> G["split_dataset.py"]
+  C --> H["--requirement-file"] --> I["design_source_search.py"] --> W["source_evidence.py"] --> J["local_model_backend.py"] --> K["design_plan_content.py"]
 ```
 
-[निर्माण CLI](../src/generate_dataset.py) · [स्रोत स्कैनर](../src/source_analysis/scan_source.py) · [कॉल ग्राफ़](../src/source_analysis/discover_flows.py) · [स्वचालित प्रश्न](../src/qa_generation/automatic_question_generation.py) · [डिज़ाइन नियम](../src/qa_generation/design_rules.py) · [तीन भाषाओं में लेखन](../src/qa_generation/compose_automatic_qa.py) · [बाहरी आवश्यकता](../src/qa_generation/requirement_design.py) · [स्रोत की खोज](../src/source_analysis/design_source_search.py)
+[निर्माण CLI](../src/data_pipeline/generate_dataset.py) · [Git के मूल कोड से प्रमाण](../src/source_analysis/source_evidence.py) · [कॉल ग्राफ़](../src/source_analysis/discover_flows.py) · [स्वचालित प्रश्न](../src/qa_generation/automatic_question_generation.py) · [डिज़ाइन नियम](../src/qa_generation/design_rules.py) · [तीन भाषाओं में लेखन](../src/qa_generation/compose_automatic_qa.py) · [बाहरी आवश्यकता](../src/qa_generation/requirement_design.py) · [स्रोत की खोज](../src/source_analysis/design_source_search.py)
 
 <a name="shared-fields"></a>
 ## साझा फ़ील्ड
@@ -65,7 +65,7 @@ flowchart LR
 <a name="validation-and-dataset-split"></a>
 ## कवरेज, सत्यापन और डेटा विभाजन
 
-औपचारिक रिपोर्ट में स्कैन की गई 2,079 फ़ाइलें और इंडेक्स के 4,187 अंश हैं। चुने गए व्यावसायिक प्रश्नों में 108 HTTP और 2 इवेंट प्रवेश हैं। डिज़ाइन प्रश्नों में 48 HTTP और 2 इवेंट प्रवेश हैं। भुगतान, खाता, कैटलॉग, इनवॉइस, सब्सक्रिप्शन और बंडल के काम प्रमुख हैं। 50 डिज़ाइनों में 19 प्रकार के नियम हैं। इनमें फ़ील्ड चुनना, संस्करण, दोबारा प्रयास, ऑडिट और क्रम शामिल हैं। इससे कवरेज और HTTP इंटरफ़ेस पर उसका ज़ोर साफ़ होता है।
+कॉल ग्राफ़ रिपोर्ट में पार्स की गई 1,702 Java फ़ाइलें दर्ज हैं। चुने गए व्यावसायिक प्रश्नों में 108 HTTP और 2 इवेंट प्रवेश हैं। डिज़ाइन प्रश्नों में 48 HTTP और 2 इवेंट प्रवेश हैं। भुगतान, खाता, कैटलॉग, इनवॉइस, सब्सक्रिप्शन और बंडल के काम प्रमुख हैं। 50 डिज़ाइनों में 19 प्रकार के नियम हैं। इनमें फ़ील्ड चुनना, संस्करण, दोबारा प्रयास, ऑडिट और क्रम शामिल हैं। इससे कवरेज और HTTP इंटरफ़ेस पर उसका ज़ोर साफ़ होता है।
 
 सत्यापक JSON Schema, प्रमाण के ID, रिपॉज़िटरी की मूल निर्देशिका के सापेक्ष फ़ाइल पथ, दोनों सिरों सहित पंक्ति सीमा, मूल कोड और एक प्रश्न के तीन भाषा संस्करणों की संगति जाँचता है। Git सत्यापन अंश और रिकॉर्ड से उसका संबंध जाँचता है। अर्थ और डिज़ाइन की समीक्षा अलग है। बराबर ऑपरेशन और डिज़ाइन निर्णयों की दोहराई गई प्रतियाँ हटती हैं। एक ही मूल ऑपरेशन और मुख्य प्रमाण वाले प्रश्न एक स्रोत समूह में रहते हैं।
 

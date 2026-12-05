@@ -17,18 +17,17 @@ from data_pipeline.split_dataset import INPUTS
 from model_runtime.astra_adapter_manager import digest, matching_batches
 from qa_generation.question_answer import lookup_question
 from qa_generation.requirement_design import detect_language
-from source_analysis.scan_source import repository_identity
+from source_analysis.git_source import repository_identity
 from source_analysis.source_evidence import SourceEvidence
 
 
-PIPELINE = Path(__file__).resolve().parents[1] / "generate_dataset.py"
+PIPELINE = "data_pipeline.generate_dataset"
 WORKSPACE_FORMAT = {"format": "dataset-pipeline-workspace", "version": 1}
 STARTER_COUNTS = (2, 2)
 GITHUB_URL = re.compile(r"https://(?:www\.)?github\.com/([A-Za-z0-9-]+)/([A-Za-z0-9_.-]+)/?", re.I)
 STAGES = {
     "create_run_directory": "Preparing the output folder...",
     "resolve_commit": "Verifying the pinned Git commit...",
-    "source_scan": "Indexing source files...",
     "flow_discovery": "Building the call graph...",
     "candidate_discovery": "Finding candidate questions...",
     "design_rules": "Building source-backed design rules...",
@@ -247,10 +246,14 @@ def question_bank(project):
 def generate_bank(project, progress):
     if bank := question_bank(project):
         return bank
-    command = [sys.executable, "-B", str(PIPELINE), "--repo", str(project.repo), "--commit", project.commit,
+    command = [sys.executable, "-B", "-m", PIPELINE, "--repo", str(project.repo), "--commit", project.commit,
                "--auto-pilot", *map(str, STARTER_COUNTS), "--output-root", str(project.output_root), "--progress"]
     run_path = project.output_root
-    with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **git_process_options()) as process:
+    options = git_process_options()
+    source_root = str(Path(__file__).resolve().parents[1])
+    python_path = options["env"].get("PYTHONPATH")
+    options["env"]["PYTHONPATH"] = os.pathsep.join(filter(None, (source_root, python_path)))
+    with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **options) as process:
         for raw in process.stdout:
             line = raw.strip()
             if line.startswith("Progress: "):
@@ -273,7 +276,7 @@ def find_answer(project, question):
     _, git, commit, repository = checkout(project.repo, project.commit)
     if repository != project.repository or commit != project.commit:
         raise WorkspaceError("The source checkout no longer matches this project's pinned repository and commit.")
-    source = SourceEvidence(git, repository, None, commit=commit)
+    source = SourceEvidence(git, repository, commit=commit)
     report = {}
     row = lookup_question([bank], {"question": question, "language": detect_language(question)},
                           project.source, source, report)

@@ -5,7 +5,8 @@
 在项目根目录打开 Windows PowerShell。安装 [Python 3.14 流水线环境](../README.zh-CN.md#pipeline-environment)，并确认 Python 自带 Tkinter。启动桌面和查询现有题库只需要此环境。选择模型功能前安装[本地模型环境](../README.zh-CN.md#local-model-and-adapter-setup)。从 GitHub 导入仓库需要联网。
 
 ```powershell
-.\.flow-venv\Scripts\python.exe -B src/desktop_app.py
+$env:PYTHONPATH = (Join-Path (Get-Location) 'src')
+.\.flow-venv\Scripts\python.exe -B -m desktop.desktop_app
 ```
 
 点击 **Get started**，再用 **Create workspace** 在选定父目录下创建 `DatasetPipeline`，或用 **Open workspace** 打开以前创建的工作区。应用会记住上次使用的工作区。
@@ -33,3 +34,5 @@
 ## Windows 实测
 
 已在 Windows 和 CUDA 环境验证题库命中、未命中后跳过且保留草稿、复用已有基础模型及匹配 Astra 适配器推理、训练后重载并自动重试、再次复用该适配器，以及 Kill Bill 与 Spring Petclinic 的项目隔离。训练记录含 4 次优化器更新，并核验了重载的 112 个适配器张量。首次模型下载由[桌面模型测试](../tests/test_desktop_models.py)模拟验证。完整 Python 回归 67 项通过。本次交付 Python 源码，暂未打包 EXE。使用以上命令启动。
+
+当前模块入口已在 Windows 验证 Tk 初始化。桌面子进程生成了 Petclinic 题库，Kill Bill 题库命中和 CUDA Astra 未命中答案均已对照固定 Git 提交核验。

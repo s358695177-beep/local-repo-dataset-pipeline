@@ -1,0 +1,48 @@
+{
+  "requested_revision": "5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9",
+  "command": [
+    "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\.flow-venv\\Scripts\\python.exe",
+    "-B",
+    "-m",
+    "data_pipeline.generate_dataset",
+    "--repo",
+    "D:/Helltravel/HSBCDREAM/source-repos/killbill",
+    "--commit",
+    "5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9",
+    "--question-file",
+    "docs/questions/uncancel-paraphrase.json",
+    "--output-root",
+    "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline-local-archive\\git-evidence-migration/module-hit"
+  ],
+  "output": "\\\\?\\D:\\Helltravel\\HSBCDREAM\\dataset-pipeline-local-archive\\git-evidence-migration\\module-hit\\20261205-074344-447699",
+  "commit": "5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9",
+  "repository": "https://github.com/killbill/killbill.git",
+  "mode": "question_file",
+  "question_phase": "corpus_lookup",
+  "question_batches": [
+    "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\outputs\\killbill-formal-release",
+    "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\outputs\\killbill-regeneration-reference"
+  ],
+  "question_data_root": "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\outputs",
+  "corpus_lookup": {
+    "status": "hit",
+    "file": "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\outputs\\killbill-formal-release\\business-qa.jsonl",
+    "record_id": "repo.qa.4a0ee34c98b5a6b84b29.en",
+    "match": "normalized_equivalent"
+  },
+  "question_route": "corpus_hit",
+  "model_called": false,
+  "status": "generated",
+  "task_type": "business_qa",
+  "totals": {
+    "independent_questions": 1,
+    "record_count": 1,
+    "language_records": {
+      "en": 1
+    }
+  },
+  "verification": {
+    "schema_and_references": 1,
+    "fixed_commit_evidence_spans": 4
+  }
+}

@@ -15,7 +15,7 @@ from tempfile import NamedTemporaryFile
 import tree_sitter_java
 from tree_sitter import Language, Parser
 
-from .scan_source import read_blob
+from .git_source import read_blob, repository_identity
 
 
 TYPE_NODES = {"class_declaration", "interface_declaration", "enum_declaration",
@@ -148,47 +148,8 @@ class Resolution:
     return_type: str | None
 
 
-class Evidence:
-    def __init__(self, index, commit):
-        self.by_path = defaultdict(list)
-        self.repository = None
-        with index.open(encoding="utf-8") as stream:
-            for line in stream:
-                row = json.loads(line)
-                if row["commit"] != commit:
-                    raise ValueError("Source index commit differs from requested commit")
-                if self.repository is None:
-                    self.repository = row["repository"]
-                if row["repository"] != self.repository:
-                    raise ValueError("Source index mixes repositories")
-                if row["path"].endswith(".java"):
-                    self.by_path[row["path"]].append(row)
-        if not self.by_path:
-            raise ValueError("Source index contains no Java evidence")
-
-    def check(self, path, data):
-        # Compare against the full blob, including CRLF and a missing terminal LF.
-        lines = data.split(b"\n")
-        lines = [line + b"\n" for line in lines[:-1]] + ([lines[-1]] if lines[-1] else [])
-        previous = 0
-        for row in sorted(self.by_path.get(path, ()), key=lambda row: row["start_line"]):
-            start, end = row["start_line"], row["end_line"]
-            if (not 1 <= start <= end <= len(lines) or start > previous + 1
-                    or row["text"].encode("utf-8") != b"".join(lines[start - 1:end])):
-                raise ValueError(f"Source index disagrees with Git for {path}:{start}-{end}")
-            previous = max(previous, end)
-        return bool(lines) and previous == len(lines)
-
-    def location(self, source, node):
-        line = node.start_point.row + 1
-        return {"path": source.path, "line": line, "column": node.start_point.column + 1,
-                "fragment_ids": [row["fragment_id"] for row in self.by_path.get(source.path, ())
-                                 if row["start_line"] <= line <= row["end_line"]]}
-
-
 class JavaModel:
-    def __init__(self, evidence):
-        self.evidence = evidence
+    def __init__(self):
         self.types = {}
         self.duplicates = set()
         self.allocations = {}
@@ -457,7 +418,8 @@ class JavaModel:
         return None, "no_compatible_signature"
 
     def location(self, owner, node):
-        return self.evidence.location(owner.source, node)
+        return {"path": owner.source.path, "line": node.start_point.row + 1,
+                "column": node.start_point.column + 1}
 
     def implementations(self, owner, name, arg_types, test):
         if owner is None or None in arg_types:
@@ -849,7 +811,6 @@ def call_site(frame, node):
 def read_sources(git, commit, model):
     parser = Parser(Language(tree_sitter_java.language()))
     tree = subprocess.check_output(git + ["ls-tree", "-rz", "--full-tree", commit])
-    missing_evidence = []
     parse_errors = []
     module_files = Counter()
     with subprocess.Popen(git + ["cat-file", "--batch"], stdin=subprocess.PIPE,
@@ -861,8 +822,6 @@ def read_sources(git, commit, model):
                 continue
             path = raw_path.decode("utf-8", errors="surrogateescape")
             data = read_blob(blobs, oid)
-            if not model.evidence.check(path, data):
-                missing_evidence.append(path)
             root = parser.parse(data).root_node
             if root.has_error:
                 parse_errors.append(path)
@@ -871,10 +830,7 @@ def read_sources(git, commit, model):
         blobs.stdin.close()
         if blobs.wait():
             raise ValueError("git cat-file failed")
-    extra = set(model.evidence.by_path) - {source.path for source in model.sources}
-    if extra:
-        raise ValueError(f"Indexed Java path absent from commit: {min(extra)}")
-    return module_files, missing_evidence, parse_errors
+    return module_files, parse_errors
 
 
 def publish(output, payloads):
@@ -892,8 +848,7 @@ def publish(output, payloads):
         for path, destination in staged:
             path.replace(destination)
 
-
-def discover(repo, revision, index, output, *, embed_source_evidence=False):
+def discover(repo, revision, output):
     repo = repo.resolve(strict=True)
     git = ["git", "--no-replace-objects", "-c", f"safe.directory={repo.as_posix()}",
            "-C", str(repo)]
@@ -905,9 +860,9 @@ def discover(repo, revision, index, output, *, embed_source_evidence=False):
     commit = subprocess.check_output(
         git + ["rev-parse", "--verify", "--end-of-options", f"{revision}^{{commit}}"]
     ).decode("ascii").strip()
-    evidence = Evidence(index, commit)
-    model = JavaModel(evidence)
-    module_files, missing, parse_errors = read_sources(git, commit, model)
+    repository = repository_identity(git, root)
+    model = JavaModel()
+    module_files, parse_errors = read_sources(git, commit, model)
     model.finish()
     model.build_subtypes()
     entries = find_entries(model)
@@ -921,12 +876,12 @@ def discover(repo, revision, index, output, *, embed_source_evidence=False):
             else:
                 resolved[call["resolution"]] += 1
     report = {
-        "commit": commit, "repository": evidence.repository,
+        "commit": commit, "repository": repository,
         "runtime": {"python": sys.version.split()[0], "tree-sitter": version("tree-sitter"),
                     "tree-sitter-java": version("tree-sitter-java")},
         "java_files": sum(module_files.values()),
         "java_files_by_module": dict(sorted(module_files.items())),
-        "missing_java_evidence": missing, "java_parse_errors": parse_errors,
+        "java_parse_errors": parse_errors,
         "ambiguous_type_names": sorted(model.duplicates),
         "entries": dict(Counter(entry["kind"] for entry in entries)),
         "entries_by_source_set": {
@@ -938,11 +893,7 @@ def discover(repo, revision, index, output, *, embed_source_evidence=False):
         "resolved_calls": dict(sorted(resolved.items())),
         "unresolved_calls": dict(sorted(reasons.items())),
     }
-    graph.update(commit=commit, repository=evidence.repository)
-    if embed_source_evidence:
-        graph["source_fragments"] = {
-            row["fragment_id"]: row for rows in evidence.by_path.values() for row in rows
-        }
+    graph.update(commit=commit, repository=repository)
     publish(output, {"flow-discovery.json": graph, "flow-discovery-report.json": report})
     return report
 
@@ -951,15 +902,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", required=True, type=Path)
     parser.add_argument("--commit", required=True)
-    parser.add_argument("--source-index", required=True, type=Path)
     parser.add_argument("--output-dir", required=True, type=Path)
-    parser.add_argument("--embed-source-evidence", action="store_true",
-                        help="Include indexed Java fragments so consumers can work without the index")
     args = parser.parse_args()
     try:
-        report = discover(args.repo, args.commit, args.source_index, args.output_dir,
-                          embed_source_evidence=args.embed_source_evidence)
+        report = discover(args.repo, args.commit, args.output_dir)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"Flow discovery failed: {error}\n")
     print(f"{report['commit']}: {report['java_files']} Java files, "
           f"{sum(report['entries'].values())} entries, {report['traced_states']} traced states")
+
+
+if __name__ == "__main__":
+    main()

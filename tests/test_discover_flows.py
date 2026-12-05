@@ -9,17 +9,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from source_analysis.discover_flows import JavaModel, find_entries, trace
 
 
-class FixtureEvidence:
-    def location(self, source, node):
-        return {"path": source.path, "line": node.start_point.row + 1, "fragment_ids": ["fixture"]}
-
-
 class FlowDiscoveryTest(unittest.TestCase):
     def build_graph(self, java):
         parser = Parser(Language(tree_sitter_java.language()))
         root = parser.parse(java.encode()).root_node
         self.assertFalse(root.has_error)
-        model = JavaModel(FixtureEvidence())
+        model = JavaModel()
         model.add("demo/src/main/java/Fixture.java", root)
         model.finish()
         model.build_subtypes()

@@ -18,7 +18,7 @@ from qa_generation.automatic_question_generation import design_rules, gather, ge
 from qa_generation.question_answer import answer_miss, lookup_question, read_question
 from qa_generation.requirement_design import generate_requirement, read_requirement
 from source_analysis.discover_flows import discover
-from source_analysis.scan_source import repository_identity, scan
+from source_analysis.git_source import repository_identity
 from source_analysis.source_evidence import SourceEvidence
 
 
@@ -38,7 +38,7 @@ def main():
     if args.question_data_root is not None and args.question_file is None:
         parser.error("--question-data-root requires --question-file")
     stage, output = "resolve_source", None
-    report = {"requested_revision": args.commit}
+    report = {"requested_revision": args.commit, "command": [sys.executable, *sys.orig_argv[1:]]}
 
     def begin(name):
         nonlocal stage
@@ -69,8 +69,7 @@ def main():
         question, adapter = None, None
         if args.question_file is not None:
             stage = "question_file"
-            report.update(mode="question_file", question_phase="question_input",
-                          command=[sys.executable, "-B", *sys.argv])
+            report.update(mode="question_file", question_phase="question_input")
             question = read_question(args.question_file)
             (output / "question-input.json").write_text(json.dumps(question, ensure_ascii=False, indent=2) + "\n",
                                                        encoding="utf-8")
@@ -79,7 +78,7 @@ def main():
             batches = matching_batches(data_root, source_identity)
             report.update(question_phase="corpus_lookup", question_batches=[str(batch) for batch in batches],
                           question_data_root=str(data_root))
-            git_source = SourceEvidence(git, repository, None, commit=commit)
+            git_source = SourceEvidence(git, repository, commit=commit)
             hit = lookup_question(batches, question, source_identity, git_source, report)
             if hit is not None:
                 publish_question(output, hit, report)
@@ -93,23 +92,17 @@ def main():
                 json.dumps(request, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
             report.update(mode="requirement_file", requirement_input="requirement-input.json")
 
-        begin("source_scan")
-        scan_dir = output / "source-scan"
-        scan_report = scan(repo, commit, scan_dir, 120, 20)
-        index = scan_dir / "source-index.jsonl"
-        report["source_scan"] = {key: scan_report[key] for key in ("scanned_files", "fragment_count")}
-
         begin("flow_discovery")
         graph_dir = output / "flow-discovery"
-        flow_report = discover(repo, commit, index, graph_dir)
+        flow_report = discover(repo, commit, graph_dir)
         graph = json.loads((graph_dir / "flow-discovery.json").read_text(encoding="utf-8"))
         if graph["commit"] != commit or graph["repository"] != repository:
             raise ValueError("Flow graph repository or commit differs from the input Git checkout")
-        report["flow_discovery"] = {key: flow_report[key] for key in ("entries", "traced_states")}
-        source = SourceEvidence(git, repository, index, commit=commit)
+        report["flow_discovery"] = {key: flow_report[key] for key in ("java_files", "entries", "traced_states")}
+        source = SourceEvidence(git, repository, commit=commit)
 
         begin("candidate_discovery")
-        topics, scan_rejects = gather(graph, source)
+        topics, discovery_rejects = gather(graph, source)
         if question is not None:
             stage = "question_file"
             report["question_phase"] = "model_startup"
@@ -127,7 +120,7 @@ def main():
             designs, rule_rejects = design_rules(graph, source, topics, rules_path)
             begin("question_generation_and_validation")
             datasets, generation = generate_pilot(graph, source, *args.auto_pilot, topics=topics,
-                                                   scan_rejects=scan_rejects, designs=designs,
+                                                   discovery_rejects=discovery_rejects, designs=designs,
                                                    rule_rejects=rule_rejects)
             report.update(generation)
         else:

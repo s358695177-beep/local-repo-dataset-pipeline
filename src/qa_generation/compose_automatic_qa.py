@@ -252,7 +252,7 @@ def workflow_qa(topic, language):
              "यह हैंडलर इस मामले का प्रवेश बिंदु है।")[idx]
     trace = [reasoning(premise, scope, "entry")]
     facts = []
-    for index, (kind, _, _, detail, operation, _) in enumerate(topic.context, 1):
+    for index, (kind, _, _, detail, operation) in enumerate(topic.context, 1):
         evidence_id = f"context-{index}"
         if kind == "setup":
             setup = (f"先执行 `{operation}`，将结果绑定到 `{detail}`。",

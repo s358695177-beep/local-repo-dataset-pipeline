@@ -1,4 +1,4 @@
-"""Recheck a published auto-pilot batch and its existing split without regenerating it."""
+"""Recheck published records, Git evidence and any train/test split."""
 
 import argparse
 import json
@@ -8,44 +8,78 @@ from pathlib import Path
 
 from jsonschema import ValidationError
 
-from source_analysis.scan_source import repository_identity
+from source_analysis.git_source import repository_identity
 from source_analysis.source_evidence import SourceEvidence
 
-from .dataset_validation import validate_release
-from .release_layout import artifact_path
+from .dataset_validation import validate_record, validate_release
+from .run_output import read_jsonl
 from .split_dataset import INPUTS, read_run, read_split
 
 
-def verify(run_dir, repo):
-    rows, original_lines, groups, source, hashes = read_run(run_dir)
-    if not rows:
-        raise ValueError("The published batch is empty")
-    generation = json.loads((run_dir / "generation-report.json").read_text(encoding="utf-8"))
-    rule_file = json.loads((run_dir / generation["design_rules_file"]).read_text(encoding="utf-8"))
-    if rule_file["schema_version"] != 1 or rule_file["source"] != source:
-        raise ValueError("Design rules use a different repository or revision")
-    datasets = {filename: [row for row in rows if row["task_type"] == task]
-                for filename, task in INPUTS.items()}
-    checks = validate_release(datasets, generation, [(None, None, rule) for rule in rule_file["rules"]])
-
+def checkout_evidence(repo, source):
     git = ["git", "--no-replace-objects", "-c", f"safe.directory={repo.as_posix()}", "-C", str(repo)]
     root = Path(subprocess.check_output(git + ["rev-parse", "--show-toplevel"]).decode("utf-8").strip())
     commit = source["commit_sha"]
     if repository_identity(git, root) != source["repo_url"]:
         raise ValueError("The verification checkout is not the release repository")
     subprocess.check_call(git + ["cat-file", "-e", f"{commit}^{{commit}}"])
-    evidence = SourceEvidence(git, source["repo_url"], artifact_path(run_dir, "source-scan/source-index.jsonl"),
-                              commit=commit)
+    return SourceEvidence(git, source["repo_url"], commit=commit)
+
+
+def read_rules(run_dir, generation, source):
+    rule_file = json.loads((run_dir / generation["design_rules_file"]).read_text(encoding="utf-8"))
+    if rule_file["schema_version"] != 1 or rule_file["source"] != source:
+        raise ValueError("Design rules use a different repository or revision")
+    return rule_file["rules"]
+
+
+def verify_example(run_dir, repo, generation):
+    source = {"repo_url": generation["repository"], "commit_sha": generation["commit"]}
+    evidence = checkout_evidence(repo, source)
+    requirement = generation["mode"] == "requirement_file"
+    filename = "architecture-design.jsonl" if requirement else "question-answer.jsonl"
+    rows = list(read_jsonl(run_dir / filename))
+    if not rows or len(rows) != generation["totals"]["record_count"]:
+        raise ValueError("Example records do not match generation totals")
+    for row in rows:
+        validate_record(row)
+        if row["source"] != source:
+            raise ValueError("Example record uses a different repository or revision")
+        for excerpt in row["evidence"]:
+            evidence.verify_excerpt(excerpt)
+    checks = {}
+    if requirement:
+        request = json.loads((run_dir / generation["requirement_input"]).read_text(encoding="utf-8"))
+        rules = read_rules(run_dir, generation, source)
+        checks = validate_release({"business-qa.jsonl": [], filename: rows}, generation,
+                                  [(None, None, rule) for rule in rules],
+                                  languages=request["output_languages"])
+    return {"source": source, "run": run_dir.name,
+            "verification": {**checks, "schema_and_references": len(rows),
+                             "fixed_commit_evidence_spans": sum(len(row["evidence"]) for row in rows)}}
+
+
+def verify(run_dir, repo):
+    generation = json.loads((run_dir / "generation-report.json").read_text(encoding="utf-8"))
+    if generation.get("mode") in {"requirement_file", "question_file", "desktop_question"}:
+        return verify_example(run_dir, repo, generation)
+    rows, original_lines, groups, source, hashes = read_run(run_dir)
+    if not rows:
+        raise ValueError("The published batch is empty")
+    rules = read_rules(run_dir, generation, source)
+    datasets = {filename: [row for row in rows if row["task_type"] == task]
+                for filename, task in INPUTS.items()}
+    checks = validate_release(datasets, generation, [(None, None, rule) for rule in rules])
+
+    evidence = checkout_evidence(repo, source)
     spans = 0
     for question in generation["selected"]:
         for location in question["evidence"]:
-            expected = location["evidence"]
-            actual = evidence.extract(expected["evidence_id"], expected["file_path"],
-                                      expected["start_line"], expected["end_line"],
-                                      location["fragment_ids"], location["provenance"])
-            if actual != expected:
-                raise ValueError(f"Exported evidence differs from Git: {question['question_id']}")
+            evidence.verify_excerpt(location["evidence"])
             spans += 1
+    for rule in rules:
+        for excerpt in rule.get("evidence", ()):
+            evidence.verify_excerpt(excerpt)
 
     _, manifest = read_split(run_dir, rows, original_lines, source, hashes)
 
@@ -77,3 +111,7 @@ def main():
         print(payload, end="")
     except (OSError, ValueError, KeyError, ValidationError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"Release verification failed: {error}\n")
+
+
+if __name__ == "__main__":
+    main()

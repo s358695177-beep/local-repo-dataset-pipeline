@@ -56,7 +56,6 @@ STRINGS = {
     "Question bank ready at {path}": ("题库已就绪，位于 {path}", "प्रश्न बैंक {path} में तैयार है"),
     "Preparing the output folder...": ("正在准备输出目录……", "आउटपुट फ़ोल्डर तैयार किया जा रहा है…"),
     "Verifying the pinned Git commit...": ("正在核对固定的 Git 提交……", "निर्धारित Git कमिट जाँचा जा रहा है…"),
-    "Indexing source files...": ("正在索引源码……", "स्रोत फ़ाइलों की अनुक्रमणिका बन रही है…"),
     "Building the call graph...": ("正在构建调用图……", "कॉल ग्राफ़ बन रहा है…"),
     "Finding candidate questions...": ("正在寻找候选题目……", "संभावित प्रश्न खोजे जा रहे हैं…"),
     "Building source-backed design rules...": ("正在构建设计规则……", "स्रोत-आधारित डिज़ाइन नियम बन रहे हैं…"),

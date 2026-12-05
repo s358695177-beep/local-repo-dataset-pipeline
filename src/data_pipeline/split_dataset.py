@@ -244,3 +244,7 @@ def main():
         parser.exit(1, f"Dataset split or export failed for {args.run_dir}: {error}\n")
     for side, stats in manifest["splits"].items():
         print(f"{side}: {stats['questions']} questions, {stats['records']} records")
+
+
+if __name__ == "__main__":
+    main()

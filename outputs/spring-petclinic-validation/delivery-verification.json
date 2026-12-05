@@ -3,16 +3,16 @@
     "repo_url": "https://github.com/spring-projects/spring-petclinic.git",
     "commit_sha": "6b2ad3e46f086bcafdb102314a605e837f582e1e"
   },
-  "run": "20261203-072710-575956",
+  "run": "spring-petclinic-validation",
   "input_sha256": {
     "business-qa.jsonl": "0e6eb30b025e576a21173a865ddc8ccbf9ea696b82cce980fa557d160244655f",
-    "architecture-design.jsonl": "93a829e943266530ec7780680ad6728c4f2c17a25429fa7417b91b09382cec8f"
+    "architecture-design.jsonl": "b6266ff2f2a76cef796655e9211fc38ace6ec793463210a69e85920955f2d76a"
   },
   "verification": {
     "triplets": 4,
     "design_rule_links": 2,
     "schema_and_references": 12,
-    "fixed_commit_evidence_spans": 9,
+    "fixed_commit_evidence_spans": 10,
     "source_groups": 3,
     "split_exact_source_lines": true,
     "partition_disjoint_fields": [

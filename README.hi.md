@@ -17,8 +17,8 @@
 |---|---|---|
 | [औपचारिक वितरण](outputs/killbill-formal-release) | [व्यावसायिक JSONL](outputs/killbill-formal-release/business-qa.jsonl) · [डिज़ाइन JSONL](outputs/killbill-formal-release/architecture-design.jsonl) · [निर्माण रिपोर्ट](outputs/killbill-formal-release/generation-report.json) · [Git सत्यापन](outputs/killbill-formal-release/delivery-verification.json) | जारी किए गए LoRA और Astra का प्रशिक्षण और मूल्यांकन इसी बैच पर हुआ। Git से 579 स्रोत अंश जाँचे गए। मूल विभाजन में 384 प्रशिक्षण और 96 परीक्षण रिकॉर्ड हैं। स्रोत समूह दोनों में अलग हैं। |
 | [हर प्रश्न की स्थिर समीक्षा](outputs/killbill-reviewed-dataset) | [संशोधन रिपोर्ट](outputs/killbill-reviewed-dataset/revision-report.json) · [हर प्रश्न की समीक्षा](outputs/killbill-reviewed-dataset/revision-full-review.jsonl) · [डिज़ाइन JSONL](outputs/killbill-reviewed-dataset/architecture-design.jsonl) | 54 समस्याएँ प्रश्न-दर-प्रश्न सुधारी गईं और 612 अंश दोबारा जाँचे गए। जैसे, देर से आने वाला अलग चाइल्ड इनवॉइस भी पैरेंट के कुल में जुड़ना चाहिए और उसी चाइल्ड इनवॉइस की दोबारा आई प्रति गिनी नहीं जानी चाहिए। प्रस्तावित Java बदलाव अभी लागू नहीं हुए हैं। कार्यान्वयन के बाद चलाए गए परीक्षण: 0। |
-| [पूरा रन जाँचने का संदर्भ](outputs/killbill-regeneration-reference) | [डिज़ाइन JSONL](outputs/killbill-regeneration-reference/architecture-design.jsonl) · [Git सत्यापन](outputs/killbill-regeneration-reference/delivery-verification.json) | पहले पूरे स्वचालित रन के हैश का संदर्भ। Git के 627 अंशों की जाँच हुई। वैकल्पिक लुकअप मेटाडेटा XML और शीर्ष-स्तरीय JSON ऐरे के लिए `X-Lookup-Match` में और पुष्ट JSON ऑब्जेक्ट के लिए `lookupMeta.matchState` में प्रस्तावित है। |
-| [दूसरी रिपॉज़िटरी पर जाँच](outputs/spring-petclinic-validation) | [व्यावसायिक JSONL](outputs/spring-petclinic-validation/business-qa.jsonl) · [डिज़ाइन JSONL](outputs/spring-petclinic-validation/architecture-design.jsonl) · [निर्माण रिपोर्ट](outputs/spring-petclinic-validation/generation-report.json) · [Git सत्यापन](outputs/spring-petclinic-validation/delivery-verification.json) | Spring Petclinic कमिट `6b2ad3e46f086bcafdb102314a605e837f582e1e` पर 2 व्यावसायिक और 2 डिज़ाइन प्रश्न बनाकर Spring MVC समर्थन की जाँच की गई। 12 रिकॉर्ड और Git से सत्यापित 9 अंश शामिल हैं। |
+| [पूरा रन जाँचने का संदर्भ](outputs/killbill-regeneration-reference) | [डिज़ाइन JSONL](outputs/killbill-regeneration-reference/architecture-design.jsonl) · [Git सत्यापन](outputs/killbill-regeneration-reference/delivery-verification.json) · [SHA-256 तुलना](outputs/killbill-regeneration-reference/evidence-migration.json) | मौजूदा जनरेटर के दो अलग रन में चारों संदर्भ JSONL के हैश समान रहे। 627 स्रोत अंश सीधे तय Git कमिट से जाँचे जा सकते हैं। वैकल्पिक लुकअप मेटाडेटा XML और शीर्ष-स्तरीय JSON ऐरे के लिए `X-Lookup-Match` में और पुष्ट JSON ऑब्जेक्ट के लिए `lookupMeta.matchState` में प्रस्तावित है। |
+| [दूसरी रिपॉज़िटरी पर जाँच](outputs/spring-petclinic-validation) | [व्यावसायिक JSONL](outputs/spring-petclinic-validation/business-qa.jsonl) · [डिज़ाइन JSONL](outputs/spring-petclinic-validation/architecture-design.jsonl) · [निर्माण रिपोर्ट](outputs/spring-petclinic-validation/generation-report.json) · [Git सत्यापन](outputs/spring-petclinic-validation/delivery-verification.json) | Spring Petclinic कमिट `6b2ad3e46f086bcafdb102314a605e837f582e1e` पर 2 व्यावसायिक और 2 डिज़ाइन प्रश्न बनाकर Spring MVC समर्थन की जाँच की गई। 12 रिकॉर्ड और Git से सत्यापित 10 अंश शामिल हैं। |
 
 [मूल प्रशिक्षण डेटा](outputs/killbill-formal-release/dataset/train.jsonl) · [मूल परीक्षण डेटा](outputs/killbill-formal-release/dataset/test.jsonl) · [विभाजन सूची](outputs/killbill-formal-release/dataset/split-manifest.json) · [Alpaca प्रशिक्षण](outputs/killbill-formal-release/dataset/train_alpaca.jsonl) · [Alpaca परीक्षण](outputs/killbill-formal-release/dataset/test_alpaca.jsonl) · [LLaMA-Factory रजिस्ट्री](outputs/killbill-formal-release/dataset/dataset_info.json)
 
@@ -26,24 +26,28 @@
 
 [प्रशिक्षण और मूल्यांकन रिपोर्ट](outputs/killbill-formal-release/finetuning/run-report.json) · [स्कोर देने का तरीका और परिणाम](outputs/killbill-formal-release/finetuning/quality-evaluation.md) · [ब्लाइंड स्कोर](outputs/killbill-formal-release/finetuning/quality-blind-scores.lock.jsonl) · [Base](outputs/killbill-formal-release/finetuning/base-test-answers.jsonl) · [LoRA](outputs/killbill-formal-release/finetuning/lora-test-answers.jsonl) · [Astra](outputs/killbill-formal-release/finetuning/astra-test-answers.jsonl) · [LoRA adapter](outputs/killbill-formal-release/finetuning/lora-adapter) · [Astra adapter](outputs/killbill-formal-release/finetuning/astra-converted-adapter)
 
+मूल संशोधन, प्रशिक्षण और मूल्यांकन रिपोर्टों में उस समय के पथ ऐतिहासिक रिकॉर्ड के रूप में हैं। नए रन के लिए नीचे दिए मॉड्यूल कमांड चलाएँ।
+
 ## कार्यप्रवाह का अवलोकन
 
 ```mermaid
 flowchart TD
-    repo(["स्थानीय रिपॉज़िटरी और तय Git कमिट"]) --> scan["तय कमिट का स्रोत कोड स्कैन करें<br/>(scan_source.py)"]
-    scan --> trace["प्रवेश बिंदु ढूँढ़ें और कॉल का क्रम देखें<br/>(discover_flows.py)"]
+    repo(["स्थानीय रिपॉज़िटरी और तय Git कमिट"]) --> trace["Java पार्स करें, प्रवेश ढूँढ़ें और कॉल का क्रम देखें<br/>(discover_flows.py)"]
     trace --> mode{"कौन-सी प्रक्रिया चलानी है?"}
     mode -->|"--auto-pilot"| select["प्रश्न और डिज़ाइन नियम चुनें<br/>(automatic_question_generation.py)"]
-    select --> compose["तीन भाषाओं में प्रश्नोत्तर तैयार करें<br/>(compose_automatic_qa.py)"]
+    select --> extract["उद्धृत पंक्तियाँ Git कमिट से पढ़ें<br/>(source_evidence.py)"]
+    extract --> compose["तीन भाषाओं में प्रश्नोत्तर तैयार करें<br/>(compose_automatic_qa.py)"]
     compose --> validateAuto["प्रश्नोत्तर जाँचें और JSONL में लिखें<br/>(dataset_validation.py, run_output.py)"]
     validateAuto -->|"प्रश्नों की तय संख्या पूरी"| split["स्रोत समूह के आधार पर डेटा बाँटें<br/>(split_dataset.py)"]
     split --> datasets(["प्रशिक्षण और परीक्षण की JSONL फ़ाइलें"])
     mode -->|"--requirement-file"| request(["दी गई आवश्यकता की JSON फ़ाइल"])
     request --> locate["संबंधित स्रोत कोड और कॉल ढूँढ़ें<br/>(design_source_search.py)"]
-    locate --> evidence["कोड अंशों को Git कमिट से मिलाएँ<br/>(source_evidence.py)"]
+    locate --> evidence["उद्धृत पंक्तियाँ Git कमिट से पढ़ें<br/>(source_evidence.py)"]
     evidence --> design["स्थानीय मॉडल से डिज़ाइन का मसौदा बनाएँ<br/>(design_plan_content.py)"]
     design --> validateReq["डिज़ाइन जाँचें और JSONL में लिखें<br/>(dataset_validation.py, run_output.py)"]
     validateReq --> proposal(["आर्किटेक्चर का प्रस्ताव JSONL में"])
+    datasets --> audit["अलग रन में Git से उद्धरण मिलाएँ<br/>(verify_release.py)"]
+    proposal --> audit
 ```
 
 गोल किनारों वाले नोड इनपुट या नतीजे दिखाते हैं। आयत चरण दिखाते हैं और हीरे का आकार प्रक्रिया का चुनाव दिखाता है।
@@ -63,7 +67,7 @@ flowchart TD
 
 स्थानीय Qwen के वास्तविक रन ने इनवॉइस आइटम के कस्टम फ़ील्ड का हैंडलर और साझा लेखन मेथड ढूँढ़ा। प्रस्ताव पहले फ़ील्ड की मौजूदा जाँच करता है, फिर फ़्लैग देखता है। मान्य इनपुट और `dryRun=true` पर प्रस्तावित परिणाम HTTP 204 है, बिना डेटा लिखे। फ़्लैग न देने पर सामान्य लेखन और उत्तर जारी रहते हैं। अमान्य इनपुट मौजूदा त्रुटि वाले रास्ते पर जाता है। ये व्यवहार और स्वीकृति शर्तें प्रस्ताव का हिस्सा हैं। Git से संदर्भित कोड और उसकी पंक्तियाँ जाँची जाती हैं।
 
-[मूल आवश्यकता](outputs/killbill-formal-release/examples/invoice-item-field-dry-run/input.json) · [प्रमाण और तर्क सहित डिज़ाइन](outputs/killbill-formal-release/examples/invoice-item-field-dry-run/architecture-design.jsonl) · [संरचित योजना](outputs/killbill-formal-release/examples/invoice-item-field-dry-run/requirement-plan.json) · [मॉडल रन की रिपोर्ट](outputs/killbill-formal-release/examples/invoice-item-field-dry-run/generation-report.json)
+[मूल आवश्यकता](outputs/killbill-formal-release/examples/invoice-item-field-dry-run/input.json) · [प्रमाण और तर्क सहित डिज़ाइन](outputs/killbill-formal-release/examples/invoice-item-field-dry-run/architecture-design.jsonl) · [संरचित योजना](outputs/killbill-formal-release/examples/invoice-item-field-dry-run/requirement-plan.json) · [मॉडल रन की रिपोर्ट](outputs/killbill-formal-release/examples/invoice-item-field-dry-run/generation-report.json) · [Git सत्यापन](outputs/killbill-formal-release/examples/invoice-item-field-dry-run/delivery-verification.json)
 
 ## खुद चलाएँ
 
@@ -97,6 +101,7 @@ if ($LASTEXITCODE -ne 0) {
 py -3.14 -m venv .flow-venv
 if ($LASTEXITCODE -ne 0) { throw 'Could not create .flow-venv' }
 $flow = '.\.flow-venv\Scripts\python.exe'
+$env:PYTHONPATH = (Join-Path (Get-Location) 'src')
 & $flow -m pip install -r requirements-flow.txt
 if ($LASTEXITCODE -ne 0) { throw 'Pipeline dependencies failed to install' }
 ```
@@ -105,11 +110,17 @@ if ($LASTEXITCODE -ne 0) { throw 'Pipeline dependencies failed to install' }
 
 पहला कमांड साथ दिए औपचारिक बैच की केवल पढ़कर जाँच करता है। दूसरा कमांड 2 प्रश्न और 6 रिकॉर्ड बनाता है। दोनों फ़ाइलों में 3-3 रिकॉर्ड होते हैं। `Run directory:` के बाद दिखे नए समय-मुद्रित फ़ोल्डर में `business-qa.jsonl`, `architecture-design.jsonl` और `generation-report.json` खोलें।
 
+छोटे नमूने की जाँच और उसका दोबारा विभाजन करने के लिए टर्मिनल का दिया रन पथ उपयोग करें। Petclinic के लिए भी यही मॉड्यूल कमांड है।
+
 ```powershell
 $formal = 'outputs/killbill-formal-release'
-& $flow -B src/verify_release.py --repo $repo --run-dir $formal
+& $flow -B -m data_pipeline.verify_release --repo $repo --run-dir $formal
 if ($LASTEXITCODE -ne 0) { throw 'Formal release verification failed' }
-& $flow -B src/generate_dataset.py --repo $repo --commit $commit --auto-pilot 1 1
+& $flow -B -m data_pipeline.generate_dataset --repo $repo --commit $commit --auto-pilot 1 1
+if ($LASTEXITCODE -ne 0) { throw 'Quick generation failed' }
+$sampleRun = Read-Host 'Paste the new sample path from Run directory:'
+& $flow -B -m data_pipeline.verify_release --repo $repo --run-dir $sampleRun
+& $flow -B -m data_pipeline.split_dataset --run-dir $sampleRun
 ```
 
 <a name="regenerate-the-full-kill-bill-dataset"></a>
@@ -121,12 +132,12 @@ if ($LASTEXITCODE -ne 0) { throw 'Formal release verification failed' }
 $reference = 'outputs/killbill-regeneration-reference'
 & $flow -B -m unittest discover -s tests -v
 if ($LASTEXITCODE -ne 0) { throw 'Python regression failed' }
-& $flow -B src/verify_release.py --repo $repo --run-dir $reference
+& $flow -B -m data_pipeline.verify_release --repo $repo --run-dir $reference
 if ($LASTEXITCODE -ne 0) { throw 'Reference release verification failed' }
-& $flow -B src/generate_dataset.py --repo $repo --commit $commit --auto-pilot 110 50
+& $flow -B -m data_pipeline.generate_dataset --repo $repo --commit $commit --auto-pilot 110 50
 if ($LASTEXITCODE -ne 0) { throw 'Generation failed. See generation-report.json.' }
 $run = Read-Host 'Paste only the path after Run directory:'
-& $flow -B src/verify_release.py --repo $repo --run-dir $run
+& $flow -B -m data_pipeline.verify_release --repo $repo --run-dir $run
 if ($LASTEXITCODE -ne 0) { throw 'New run verification failed' }
 foreach ($file in 'business-qa.jsonl','architecture-design.jsonl','dataset/train.jsonl','dataset/test.jsonl') {
     $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $run $file)).Hash
@@ -137,24 +148,29 @@ foreach ($file in 'business-qa.jsonl','architecture-design.jsonl','dataset/train
 
 ### प्रश्न-संग्रह में खोज और Alpaca निर्यात
 
-ऊपर की तैयारी और सत्यापन के वैरिएबल उपयोग करें। सदस्यता वाला प्रश्न साथ दिए संग्रह में मिलना चाहिए। नए `generation-report.json` में `question_route=corpus_hit` दिखेगा। दूसरा कमांड मौजूदा विभाजन जाँचता है और केवल तीन Alpaca फ़ाइलें फिर लिखता है। पंक्तियों का क्रम वही रहता है। `instruction` में प्रश्न, `input` में स्ट्रिंग के रूप में स्रोत प्रमाण और `output` में पूरा संरचित उत्तर है। हर भाषा के 128 प्रशिक्षण और 32 परीक्षण रिकॉर्ड हैं। LLaMA-Factory में `dataset_dir` के लिए औपचारिक `dataset/` निर्देशिका दें, प्रशिक्षण के लिए `killbill_train` और मूल्यांकन के लिए `killbill_test` चुनें। प्रारूप की आधिकारिक जानकारी नीचे है।
+ऊपर की तैयारी और सत्यापन के वैरिएबल उपयोग करें। सदस्यता वाला प्रश्न साथ दिए संग्रह में मिलना चाहिए। नए `generation-report.json` में `question_route=corpus_hit` दिखेगा। निर्यात कमांड मौजूदा विभाजन जाँचता है और केवल तीन Alpaca फ़ाइलें फिर लिखता है। पंक्तियों का क्रम वही रहता है। `instruction` में प्रश्न, `input` में स्ट्रिंग के रूप में स्रोत प्रमाण और `output` में पूरा संरचित उत्तर है। हर भाषा के 128 प्रशिक्षण और 32 परीक्षण रिकॉर्ड हैं। LLaMA-Factory में `dataset_dir` के लिए औपचारिक `dataset/` निर्देशिका दें, प्रशिक्षण के लिए `killbill_train` और मूल्यांकन के लिए `killbill_test` चुनें। प्रारूप की आधिकारिक जानकारी नीचे है।
 
 [Qwen](https://qwen15.readthedocs.io/en/stable/training/llama_factory.html) · [LLaMA-Factory](https://github.com/hiyouga/LlamaFactory/blob/main/data/README.md)
 
 निर्यात को हर JSONL रिकॉर्ड और रजिस्ट्री के स्तर पर जाँचा गया। स्थानीय परिवेश में LLaMA-Factory उपलब्ध नहीं थी, इसलिए फ़्रेमवर्क का प्रीप्रोसेसिंग नहीं चलाया गया।
 
+[प्रश्न-संग्रह में मिला उत्तर](outputs/killbill-formal-release/examples/uncancel-question/question-answer.jsonl) · [Git सत्यापन](outputs/killbill-formal-release/examples/uncancel-question/delivery-verification.json)
+
 ```powershell
-& $flow -B src/generate_dataset.py --repo $repo --commit $commit --question-file docs/questions/uncancel-paraphrase.json
-& $flow -B src/split_dataset.py --run-dir $formal --export-alpaca-only
+& $flow -B -m data_pipeline.generate_dataset --repo $repo --commit $commit --question-file docs/questions/uncancel-paraphrase.json
+& $flow -B -m data_pipeline.verify_release --repo $repo --run-dir (Join-Path $formal 'examples/uncancel-question')
+& $flow -B -m data_pipeline.split_dataset --run-dir $formal --export-alpaca-only
 ```
 
 ### अन्य संदर्भ बैच की जाँच
 
-इसी PowerShell परिवेश का उपयोग करें। Petclinic का पथ अपनी मशीन के अनुसार दें। उसकी रिपॉज़िटरी का `origin` ठीक `https://github.com/spring-projects/spring-petclinic.git` होना चाहिए। ये कमांड स्थिर संशोधन और दूसरी रिपॉज़िटरी का नमूना केवल पढ़कर जाँचते हैं। तीनों Kill Bill बैच अक्षरशः समान स्रोत इंडेक्स और कॉल ग्राफ़ साझा करते हैं। चारों वितरण फ़ोल्डर `outputs/` में साथ रखें।
+इसी PowerShell परिवेश का उपयोग करें। Petclinic का पथ अपनी मशीन के अनुसार दें। उसकी रिपॉज़िटरी का `origin` ठीक `https://github.com/spring-projects/spring-petclinic.git` होना चाहिए। सत्यापन कमांड स्थिर संशोधन और साथ दिए दूसरी रिपॉज़िटरी के नमूने को केवल पढ़कर जाँचते हैं। तीनों Kill Bill बैच एक ही कॉल ग्राफ़ साझा करते हैं। सत्यापक उद्धृत पंक्तियाँ सीधे तय Git कमिट से पढ़ता है। चारों वितरण फ़ोल्डर `outputs/` में साथ रखें।
+
+आखिरी कमांड Petclinic का नमूना फिर बनाता है।
 
 ```powershell
 $revision = 'outputs/killbill-reviewed-dataset'
-& $flow -B src/verify_release.py --repo $repo --run-dir $revision
+& $flow -B -m data_pipeline.verify_release --repo $repo --run-dir $revision
 
 $petclinic = 'C:/repos/spring-petclinic'
 $petclinicCommit = '6b2ad3e46f086bcafdb102314a605e837f582e1e'
@@ -167,13 +183,14 @@ if ($LASTEXITCODE -ne 0) {
     git -C $petclinic fetch origin
     if ($LASTEXITCODE -ne 0) { throw 'Spring Petclinic fetch failed' }
 }
-& $flow -B src/verify_release.py --repo $petclinic --run-dir outputs/spring-petclinic-validation
+& $flow -B -m data_pipeline.verify_release --repo $petclinic --run-dir outputs/spring-petclinic-validation
+& $flow -B -m data_pipeline.generate_dataset --repo $petclinic --commit $petclinicCommit --auto-pilot 2 2
 ```
 
 स्थिर संशोधन दोबारा बनाने के लिए समीक्षा केस फ़ाइल का उपयोग करें। यह नया समय-मुद्रित बैच लिखता है।
 
 ```powershell
-& $flow -B src/revise_dataset.py --repo $repo --run-dir $formal --review-cases docs/data-quality-revision-cases.json
+& $flow -B -m data_pipeline.revise_dataset --repo $repo --run-dir $formal --review-cases docs/data-quality-revision-cases.json
 ```
 
 <a name="local-model-and-adapter-setup"></a>
@@ -200,9 +217,12 @@ $env:REQUIREMENT_MODEL_DIR = $model
 
 दोनों परिवेश तैयार करने के बाद `dryRun` उदाहरण चलाएँ। नए रन फ़ोल्डर में `architecture-design.jsonl` और `generation-report.json` देखें। दूसरे ब्लॉक में जारी Astra वेट का हैश जाँचकर साफ़ तौर पर दिए स्थानीय पथों से एक उत्तर बनता है। उसमें प्रशिक्षण नहीं होता। अगर मूल मॉडल का पथ वही है, तो बैच का नाम बदलने के बाद भी जारी अडैप्टर का मिलान हो सकता है। मॉडल पथ प्रशिक्षण रिपोर्ट से अलग हो तो सीधे पथ वाला प्रदर्शन चलाएँ। CLI को सवाल और संगत अडैप्टर न मिलने पर प्रशिक्षण शुरू हो सकता है।
 
+उसी Git रिपॉज़िटरी से साथ दिए आवश्यकता के नमूने की स्वतंत्र जाँच करें।
+
 ```powershell
 $inputFile = Join-Path $formal 'examples/invoice-item-field-dry-run/input.json'
-& $flow -B src/generate_dataset.py --repo $repo --commit $commit --requirement-file $inputFile
+& $flow -B -m data_pipeline.generate_dataset --repo $repo --commit $commit --requirement-file $inputFile
+& $flow -B -m data_pipeline.verify_release --repo $repo --run-dir (Join-Path $formal 'examples/invoice-item-field-dry-run')
 ```
 
 ```powershell

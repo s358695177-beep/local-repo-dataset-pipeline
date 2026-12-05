@@ -67,7 +67,7 @@ class AutoQAPilotTest(TestCase):
         kind, effects, action = identify(branch)
         conditions, _ = ancestry(branch, body)
         topic = Topic({"name": "handle"}, "Resource", kind, branch, conditions, effects,
-                      canonical(conditions, action), [])
+                      canonical(conditions, action))
         graph = {"repository": "https://example.org/source.git", "commit": "a" * 40}
         evidence = [{"evidence_id": key, "file_path": "Resource.java", "start_line": 1,
                      "end_line": 1, "code": rule} for key in ("rule", "entry-context")]
@@ -143,9 +143,9 @@ class AutoQAPilotTest(TestCase):
         for resource, method, setup, action, expression in examples:
             with self.subTest(method=method):
                 lookup = Topic({"name": method}, resource, "workflow-call", None, (), (("delegate", setup),),
-                               "lookup", [], {"name": setup}, result=("bind", "target"))
+                               "lookup", {"name": setup}, result=("bind", "target"))
                 operation = Topic({"name": method}, resource, "workflow-call", None, (), (("delegate", expression),),
-                                  "operation", [], {"name": action})
+                                  "operation", {"name": action})
                 self.assertLess(business_priority((operation, 2)), business_priority((lookup, 1)))
         for index, subject in enumerate(("账户标签", "account tags", "खाते के टैग")):
             self.assertIn(subject, localized_scenario(operation, index))
@@ -156,7 +156,7 @@ class AutoQAPilotTest(TestCase):
             method = {"name": "cancelScheduledPaymentTransaction" + suffix}
             call = {"name": "cancelScheduledPaymentTransaction", "receiver_type": "PaymentApi"}
             topic = Topic(method, "PaymentResource", "workflow-call", None, (), (("delegate", "paymentApi.cancel()"),),
-                          suffix, [], call, arguments=(field,))
+                          suffix, call, arguments=(field,))
             rule = {"category": "schedule-cancel", "scope_fields": [field]}
             variants.append((design_operation(topic, rule["category"]), design_semantics(topic, rule)))
         self.assertEqual(variants[0], variants[1])
@@ -164,7 +164,7 @@ class AutoQAPilotTest(TestCase):
     def workflow_fixture(self, java, resource, operation, receivers):
         body, _ = self.branch(java)
         method = {"name": operation, "owner": f"demo.{resource}",
-                  "source": {"path": "Fixture.java", "fragment_ids": ["a"]}}
+                  "source": {"path": "Fixture.java"}}
         calls = []
         for node in nodes(body):
             if node.type != "method_invocation":
@@ -172,7 +172,7 @@ class AutoQAPilotTest(TestCase):
             name = f(node, "name")
             value = name.text.decode()
             location = {"path": "Fixture.java", "line": name.start_point.row + 1,
-                        "column": name.start_point.column + 1, "fragment_ids": ["a"]}
+                        "column": name.start_point.column + 1}
             calls.append({"name": value, "source": location, "receiver_type": receivers.get(value)})
         return body, method, calls
 
@@ -190,7 +190,7 @@ class AutoQAPilotTest(TestCase):
                 }
             }
         """, "PaymentResource", "createComboPayment", {})
-        (topic, _), = switch_dispatch(method, body, calls, ["a"])
+        (topic, _), = switch_dispatch(method, body, calls)
         for language in ("zh-CN", "en", "hi"):
             _, output = switch_qa(topic, language)
             for value, call in zip(("AUTHORIZE", "PURCHASE", "CREDIT"), ("Authorization", "Purchase", "Credit")):
@@ -214,7 +214,7 @@ class AutoQAPilotTest(TestCase):
 
     def test_compound_blocking_state_scenario_retains_owner_and_facet(self):
         topic = Topic({"name": "addBundleBlockingState"}, "BundleResource", "workflow-call", None, (),
-                      (("delegate", "addBlockingState(json, bundle.getAccountId(), id)"),), "blocking", [],
+                      (("delegate", "addBlockingState(json, bundle.getAccountId(), id)"),), "blocking",
                       {"name": "addBlockingState"})
         for idx, phrase in enumerate(("给已有服务包添加阻断状态", "add a blocking state to an existing bundle",
                                       "मौजूदा सेवा बंडल में ब्लॉकिंग स्टेटस जोड़ना")):
@@ -234,7 +234,7 @@ class AutoQAPilotTest(TestCase):
         for resource, method, call, phrases in examples:
             with self.subTest(entry=method):
                 topic = Topic({"name": method}, resource, "workflow-call", None, (),
-                              (("delegate", call),), call, [], {"name": call.split("(")[0]})
+                              (("delegate", call),), call, {"name": call.split("(")[0]})
                 for idx, phrase in enumerate(phrases):
                     self.assertIn(phrase, localized_scenario(topic, idx))
 
@@ -242,16 +242,14 @@ class AutoQAPilotTest(TestCase):
         path, repo, commit = "Fixture.java", "https://example.org/java.git", "a" * 40
         root = Parser(Language(tree_sitter_java.language())).parse(java.encode())
         self.assertFalse(root.root_node.has_error)
-        fragment = {"fragment_id": "a", "repository": repo, "commit": commit, "path": path,
-                    "start_line": 1, "end_line": len(java.splitlines()), "text": java}
-        source = SourceEvidence([], repo, None, {"a": fragment}, commit=commit)
+        source = SourceEvidence([], repo, commit=commit)
         source.files[path] = java.encode().splitlines(keepends=True)
         graph = {"repository": repo, "commit": commit, "methods": {}}
         topics = []
         for method in (node for node in nodes(root.root_node) if node.type == "method_declaration"):
             name = f(method, "name")
             body = f(method, "body")
-            anchor = {"path": path, "line": name.start_point.row + 1, "fragment_ids": ["a"]}
+            anchor = {"path": path, "line": name.start_point.row + 1}
             method_info = {"id": name.text.decode(), "name": name.text.decode(), "owner": "demo.WidgetResource",
                            "source": anchor}
             calls = []
@@ -395,7 +393,7 @@ class AutoQAPilotTest(TestCase):
         kind, effects, action = identify(branch)
         conditions, _ = ancestry(branch, body)
         topic = Topic({"name": "getAvailableBasePlans"}, "CatalogResource", kind, branch, conditions,
-                      effects, action, [])
+                      effects, action)
         graph = {"repository": "https://example.org/source.git", "commit": "a" * 40}
         evidence = [dict(evidence_id=key, file_path="Catalog.java", start_line=1, end_line=1,
                          code=branch.text.decode() + "\n") for key in ("rule", "entry-context")]
@@ -421,7 +419,7 @@ class AutoQAPilotTest(TestCase):
         topics, records = [], []
         for resource, value in names:
             topic = Topic({"name": "getTags"}, resource, "workflow-call", None, (),
-                          (("delegate", "super.getTags(id)"),), resource, [], {"name": "getTags"},
+                          (("delegate", "super.getTags(id)"),), resource, {"name": "getTags"},
                           {"name": "getTags", "owner": "demo.Base"}, downstream=core,
                           scope=(("getObjectType", f"ObjectType.{value}", 1, 1),))
             topics.append(topic)

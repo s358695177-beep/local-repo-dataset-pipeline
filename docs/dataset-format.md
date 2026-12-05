@@ -9,18 +9,18 @@ JSONL 每行是一条只用一种语言的记录。同一道题的中文、英�
 <a name="system-workflow"></a>
 ## 流水线
 
-CLI 读取 `--repo` 和 `--commit` 后创建时间戳运行目录。扫描器直接读固定 Git 提交，把长文本文件按行分成小段。相邻两段保留部分相同行，方便看到跨段的代码。Java 语法分析定位 JAX-RS、Spring MVC 路由和事件处理入口，沿可解析的调用找实现，并报告无法解析的边界。
+CLI 读取 `--repo` 和 `--commit` 后创建带时间戳的运行目录。Tree-sitter 解析固定 Git 提交里的完整 Java 文件，识别 JAX-RS、Spring MVC 路由和事件入口，追踪可解析的调用并报告未解析的边界。取证时按仓库相对路径和精确行号从 Git 读取原文。
 
 `--auto-pilot` 选择业务调用、条件、分支和结果，将基于本次源码的设计规则保存到 `design-rules.json`，再用同一组结构化事实组装三语。`--requirement-file` 按输入需求为相关入口和下游代码排序。本地模型用已核验的证据生成方案。无法可靠定位时，报告给出有歧义的候选和证据缺口。
 
 ```mermaid
 flowchart LR
-  A["Git commit"] --> B["scan_source.py"] --> C["discover_flows.py"]
-  C --> D["--auto-pilot"] --> E["compose_automatic_qa.py"] --> F["dataset_validation.py"] --> G["split_dataset.py"]
-  C --> H["--requirement-file"] --> I["design_source_search.py"] --> J["local_model_backend.py"] --> K["design_plan_content.py"]
+  A["本地仓库及固定 Git 提交"] --> C["discover_flows.py"]
+  C --> D["--auto-pilot"] --> V["source_evidence.py"] --> E["compose_automatic_qa.py"] --> F["dataset_validation.py"] --> G["split_dataset.py"]
+  C --> H["--requirement-file"] --> I["design_source_search.py"] --> W["source_evidence.py"] --> J["local_model_backend.py"] --> K["design_plan_content.py"]
 ```
 
-[生成入口](../src/generate_dataset.py) · [源码扫描](../src/source_analysis/scan_source.py) · [调用图](../src/source_analysis/discover_flows.py) · [自动选题](../src/qa_generation/automatic_question_generation.py) · [设计规则](../src/qa_generation/design_rules.py) · [三语组装](../src/qa_generation/compose_automatic_qa.py) · [外部需求](../src/qa_generation/requirement_design.py) · [源码检索](../src/source_analysis/design_source_search.py)
+[生成入口](../src/data_pipeline/generate_dataset.py) · [Git 原文取证](../src/source_analysis/source_evidence.py) · [调用图](../src/source_analysis/discover_flows.py) · [自动选题](../src/qa_generation/automatic_question_generation.py) · [设计规则](../src/qa_generation/design_rules.py) · [三语组装](../src/qa_generation/compose_automatic_qa.py) · [外部需求](../src/qa_generation/requirement_design.py) · [源码检索](../src/source_analysis/design_source_search.py)
 
 <a name="shared-fields"></a>
 ## 共享字段
@@ -65,7 +65,7 @@ flowchart LR
 <a name="validation-and-dataset-split"></a>
 ## 覆盖、校验与数据划分
 
-正式生成报告记录了 2,079 个扫描文件和 4,187 个索引片段。入选业务题覆盖 108 个 HTTP 入口和 2 个事件处理入口。设计题覆盖 48 个 HTTP 入口和 2 个事件处理入口。常见业务域包括付款、账户、目录、发票、订阅和服务包。50 道设计题涉及 19 类规则，包括字段投影、版本、重试、审计和顺序。这些数字展示了覆盖范围，也说明数据主要来自 HTTP 接口。
+调用图报告记录了 1,702 个已解析的 Java 文件。入选业务题覆盖 108 个 HTTP 入口和 2 个事件处理入口。设计题覆盖 48 个 HTTP 入口和 2 个事件处理入口。常见业务域包括付款、账户、目录、发票、订阅和服务包。50 道设计题涉及 19 类规则，包括字段投影、版本、重试、审计和顺序。这些数字展示了覆盖范围，也说明数据主要来自 HTTP 接口。
 
 校验器检查 JSON Schema、证据 ID、相对仓库根目录的路径、含首尾的行号范围、源码原文，以及同题的三条语言记录是否一致。Git 复验确认片段和记录的关联，语义解释与方案设计另做评审。程序对等价操作和设计决策去重，把底层操作和核心证据相同的题放进同一来源组。
 

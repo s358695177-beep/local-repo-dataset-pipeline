@@ -66,7 +66,6 @@ class Topic:
     conditions: tuple
     effects: tuple
     signature: str
-    fragment_ids: list
     call: dict | None = None
     target: dict | None = None
     event: str | None = None
@@ -180,7 +179,7 @@ def same_action(operation, call):
     return any(first in group and second in group for group in ACTION_GROUPS)
 
 
-def context_for_call(node, ids, *, spring_mvc=False):
+def context_for_call(node, *, spring_mvc=False):
     if node is None:
         return ()
     variables = {text(item) for item in nodes(node) if item.type == "identifier"}
@@ -198,7 +197,7 @@ def context_for_call(node, ids, *, spring_mvc=False):
             name = text(f(declaration, "name")) if declaration else ""
             value = f(declaration, "value") if declaration else None
             if name in variables and value and value.type == "method_invocation":
-                context.append(("setup", item.start_point.row + 1, item.end_point.row + 1, name, compact(value), ids))
+                context.append(("setup", item.start_point.row + 1, item.end_point.row + 1, name, compact(value)))
         elif item.type == "if_statement" and node.start_point.row - item.start_point.row <= 22:
             for branch in nodes(item, STOP):
                 if branch.type != "if_statement":
@@ -213,7 +212,7 @@ def context_for_call(node, ids, *, spring_mvc=False):
                 if operation and premise and operation[0] in {"exception", "diagnostics", "early-return", "empty-envelope"}:
                     conditions, start = premise
                     if branch.end_point.row + 1 - start <= 16:
-                        context.append(("guard", start, branch.end_point.row + 1, conditions, operation[1][0], ids))
+                        context.append(("guard", start, branch.end_point.row + 1, conditions, operation[1][0]))
     return tuple(context[-3:])
 
 
@@ -264,7 +263,7 @@ def response_step(node, body, call, target, context):
     return bool(backed_input and target and re.search(r"(?:Json|Dto)$", target.get("return_type") or ""))
 
 
-def switch_dispatch(method, body, calls, ids):
+def switch_dispatch(method, body, calls):
     sites = {(call["source"]["line"], call["source"]["column"]): call for call in calls}
     owner = method["owner"].rsplit(".", 1)[-1]
     workflow = workflow_key(f"{owner}.{method['name']}")
@@ -304,7 +303,7 @@ def switch_dispatch(method, body, calls, ids):
             if len(dispatch) >= 2:
                 scope = (selector, tuple(dispatch), default)
                 semantic = f"{workflow}|switch|{selector}|{dispatch}"
-                yield (Topic(method, owner, "switch-dispatch", switch, (), (), semantic, ids, dispatch=scope),
+                yield (Topic(method, owner, "switch-dispatch", switch, (), (), semantic, dispatch=scope),
                        switch.start_point.row + 1)
 
 
@@ -416,16 +415,14 @@ def workflow_calls(graph, entry, method, body, calls):
             result = ("bind", compact(f(parent, "left")))
         elif parent.type == "return_statement":
             result = ("return",)
-        fragment_ids = list(dict.fromkeys(call["source"]["fragment_ids"] + method["source"]["fragment_ids"]
-                                         + [identifier for site in calls for identifier in site["source"]["fragment_ids"]]))
         action_hint = spring_repository_action(entry, receiver, name)
-        context = context_for_call(node, fragment_ids, spring_mvc=bool(action_hint))
+        context = context_for_call(node, spring_mvc=bool(action_hint))
         downstream = downstream_call(graph, call)
         if response_step(node, body, call, target, context):
             continue
         scope = object_scope(body, downstream)
         yield (Topic(method, owner, "workflow-call", snippet, tuple(conditions), effects, signature,
-                     fragment_ids, call, target, event, args, result, context, downstream,
+                     call, target, event, args, result, context, downstream,
                      scope=scope, handler_outcome=lookup_outcome(body, node), lookup_missing=documented_missing,
                      action_hint=action_hint), first)
 
@@ -447,7 +444,7 @@ def gather(graph, source):
         location = method["source"]
         path = location["path"]
         if path not in file_methods:
-            data = subprocess.check_output(source.git + ["show", f"{graph['commit']}:{path}"])
+            data = b"".join(source.file_lines(path))
             root = parser.parse(data).root_node
             file_methods[path] = {f(node, "name").start_point.row + 1: node
                                   for node in nodes(root) if node.type == "method_declaration"
@@ -460,10 +457,6 @@ def gather(graph, source):
         state = graph["states"][entry["state_id"]]
         if state["method_id"] != entry["method_id"]:
             raise ValueError(f"Entry state mismatch for {method['id']}")
-        ids = list(dict.fromkeys(location["fragment_ids"] + [
-            identifier for site in entry["evidence"] + [call["source"] for call in state["calls"]]
-            if site["path"] == path for identifier in site["fragment_ids"]
-        ]))
         found = False
         for branch in nodes(body, STOP):
             if branch.type != "if_statement":
@@ -478,31 +471,29 @@ def gather(graph, source):
             kind, effects, action = outcome
             signature = canonical(conditions, action)
             event = entry.get("event_type") if entry["kind"] == "event_bus" else None
-            topics.append((Topic(method, resource, kind, branch, conditions, effects, signature, ids,
+            topics.append((Topic(method, resource, kind, branch, conditions, effects, signature,
                                  event=event), start))
             found = True
         if not found:
             rejects["no_supported_business_branch"] += 1
-        topics.extend(switch_dispatch(method, body, state["calls"], ids))
+        topics.extend(switch_dispatch(method, body, state["calls"]))
         topics.extend(workflow_calls(graph, entry, method, body, state["calls"]))
     return topics, rejects
 
 
 def grounded_excerpt(source, topic, start):
     return source.extract("rule", topic.method["source"]["path"], start, topic.branch.end_point.row + 1,
-                          topic.fragment_ids, "fixed_commit_entry_branch")
+                          "fixed_commit_entry_branch")
 
 
 def grounded_context(source, topic, start, *, before=26, after=0, markers=()):
     location = topic.method["source"]
-    # Include the handler's setup and branch. Long handlers use the nearest
-    # preceding lines that fit the same verified fragment.
+    # Include the nearest handler setup within the syntax and context bounds.
     end = topic.branch.end_point.row + 1
-    fragment, _ = source.fragment(topic.fragment_ids, start, end)
-    first = max(location["line"], fragment["start_line"], start - before)
-    last = min(end + after, fragment["end_line"], topic.branch.parent.end_point.row + 1)
+    first = max(location["line"], start - before)
+    last = min(end + after, topic.branch.parent.end_point.row + 1)
     return source.extract("entry-context", location["path"], first, last,
-                          [fragment["fragment_id"]], "fixed_commit_entry_context", markers)
+                          "fixed_commit_entry_context", markers)
 
 
 def build_records(graph, topic, evidence, task, *, design_rule=None, design_outputs=None):
@@ -593,26 +584,26 @@ def verify_candidate(source, topic, start, task):
     if topic.call:
         location = topic.method["source"]
         evidence.append(source.extract("entry", location["path"], location["line"], location["line"],
-                                       location["fragment_ids"], "fixed_commit_entry_signature",
+                                       "fixed_commit_entry_signature",
                                        (topic.method["name"],)))
         if topic.target and (task == "business_qa" or topic.downstream):
             target = topic.target["source"]
             evidence.append(source.extract("call-target", target["path"], target["line"], target["line"],
-                                           target["fragment_ids"], "static_resolved_call_target",
+                                           "static_resolved_call_target",
                                            (topic.target["name"],)))
         if task == "business_qa":
-            for index, (_, first, last, _, _, ids) in enumerate(topic.context, 1):
+            for index, (_, first, last, _, _) in enumerate(topic.context, 1):
                 evidence.append(source.extract(f"context-{index}", topic.method["source"]["path"], first,
-                                               last, ids, "fixed_commit_call_precondition"))
+                                               last, "fixed_commit_call_precondition"))
         if topic.downstream:
             downstream = topic.downstream["source"]
             evidence.append(source.extract("downstream", downstream["path"], downstream["line"], downstream["line"],
-                                           downstream["fragment_ids"], "fixed_commit_resolved_callee_call",
+                                           "fixed_commit_resolved_callee_call",
                                            (topic.downstream["name"],)))
         for index, (getter, value, first, last) in enumerate(topic.scope, 1):
             path = location["path"]
             evidence.append(source.extract(f"object-scope-{index}", path, first, last,
-                                           source.fragment_ids_for(path, first, last), "fixed_commit_object_scope",
+                                           "fixed_commit_object_scope",
                                            (getter, value)))
         if task == "architecture_design" and infer_mechanism(topic) == "projection":
             context, empty = topic.handler_outcome or ((), ())
@@ -620,9 +611,7 @@ def verify_candidate(source, topic, start, task):
                                 ("lookup-error-contract", topic.lookup_missing)):
                 if bounds:
                     path = location["path"]
-                    ids = source.fragment_ids_for(path, *bounds)
-                    if ids or key == "empty-success":
-                        evidence.append(source.extract(key, path, *bounds, ids, "fixed_commit_lookup_outcome"))
+                    evidence.append(source.extract(key, path, *bounds, "fixed_commit_lookup_outcome"))
     if task == "architecture_design" and not topic.call:
         evidence.append(grounded_context(source, topic, start, after=6 if topic.kind == "empty-envelope" else 0))
     return evidence
@@ -667,11 +656,8 @@ def projection_evidence(source, topic, prefix=""):
 
     def cite(key, node):
         start, end = node.start_point.row + 1, node.end_point.row + 1
-        fragment_ids = source.fragment_ids_for(path, start, end)
-        if not fragment_ids:
-            return None
         key = prefix + key
-        evidence.append(source.extract(key, path, start, end, fragment_ids, "fixed_commit_lookup_response"))
+        evidence.append(source.extract(key, path, start, end, "fixed_commit_lookup_response"))
         return key
 
     def guarded(key, node):
@@ -681,10 +667,9 @@ def projection_evidence(source, topic, prefix=""):
             if parent.type == "if_statement":
                 guard = f(parent, "condition")
                 anchor = cite(f"{key}-condition-{len(clauses) + 1}", guard)
-                if anchor:
-                    condition = compact(guard)
-                    clauses.append({"condition": f"!{condition}" if child == f(parent, "alternative") else condition,
-                                    "evidence_id": anchor})
+                condition = compact(guard)
+                clauses.append({"condition": f"!{condition}" if child == f(parent, "alternative") else condition,
+                                "evidence_id": anchor})
             child, parent = parent, parent.parent
         return list(reversed(clauses))
 
@@ -694,29 +679,23 @@ def projection_evidence(source, topic, prefix=""):
     for index, (shape, node, declaration, schema, is_empty) in enumerate(returns, 1):
         key = f"response-return-{index}"
         returned = cite(key, node)
-        if returned and is_empty:
-            empty.append({"evidence_id": returned, "shape": shape if route is None or route_id else "unknown",
-                          "conditions": guarded(key, node)})
         if is_empty:
+            empty.append({"evidence_id": returned, "shape": shape,
+                          "conditions": guarded(key, node)})
             continue
-        if returned:
-            shape_anchors.append(returned)
-        payload = cite(f"response-payload-{index}", declaration) if declaration is not None else None
-        if payload:
-            shape_anchors.append(payload)
-        doc_ids = [cite(f"response-schema-{index}-{i}", item) for i, item in enumerate(schema, 1)]
-        shape_anchors.extend(key for key in doc_ids if key)
-        complete = (returned and (not route or route_id) and (declaration is None or payload)
-                    and all(doc_ids))
-        shapes.add(shape if complete else "unknown")
+        shape_anchors.append(returned)
+        if declaration is not None:
+            shape_anchors.append(cite(f"response-payload-{index}", declaration))
+        shape_anchors.extend(cite(f"response-schema-{index}-{i}", item)
+                             for i, item in enumerate(schema, 1))
+        shapes.add(shape)
 
     failures = []
     for index, (status, node, documented) in enumerate(errors, 1):
         key = f"response-error-{index}"
         failure_id = cite(key, node)
-        if failure_id:
-            failures.append({"status": status, "documented": documented, "evidence_id": failure_id,
-                             "conditions": [] if documented else guarded(key, node)})
+        failures.append({"status": status, "documented": documented, "evidence_id": failure_id,
+                         "conditions": [] if documented else guarded(key, node)})
     shape = next(iter(shapes)) if len(shapes) == 1 else "unknown"
     return {"shape": shape, "http": http, "shape_evidence": shape_anchors,
             "empty": empty, "errors": failures}, evidence
@@ -724,11 +703,10 @@ def projection_evidence(source, topic, prefix=""):
 
 def variant_evidence(source, variant, index):
     anchor = variant["anchor"]
-    location = variant["fragment_ids"]
     path = anchor["file_path"]
     start, end = variant.get("lookup_flow") or (anchor["start_line"], anchor["end_line"])
     return source.extract(f"variant-{index}", path, start, end,
-                          location, "fixed_commit_alternate_identifier", (anchor["call"],))
+                          "fixed_commit_alternate_identifier", (anchor["call"],))
 
 
 def design_rules(graph, source, topics, path):
@@ -785,12 +763,10 @@ def design_rules(graph, source, topics, path):
         if representative and topic.label != representative["anchor"]["entry"]:
             variants = representative.setdefault("variants", [])
             if all(variant["anchor"]["entry"] != topic.label for variant in variants):
-                variant = {"anchor": rule["anchor"], "scope_fields": rule["scope_fields"],
-                           "fragment_ids": topic.fragment_ids}
+                variant = {"anchor": rule["anchor"], "scope_fields": rule["scope_fields"]}
                 context = next((item for item in rule["evidence"] if item["evidence_id"] == "lookup-flow"), None)
                 if context:
                     variant["lookup_flow"] = [context["start_line"], context["end_line"]]
-                    variant["fragment_ids"] = source.fragment_ids_for(context["file_path"], *variant["lookup_flow"])
                 index = len(variants) + 1
                 representative["evidence"].append(variant_evidence(source, variant, index))
                 if rule["category"] == "projection":
@@ -855,10 +831,7 @@ def read_design_rules(path, provenance, anchors, source):
             if variant_key not in anchors:
                 raise ValueError("Design variant anchor differs from current source discovery")
             other, _ = anchors.pop(variant_key)
-            expected_ids = (source.fragment_ids_for(other.method["source"]["path"], *variant["lookup_flow"])
-                            if variant.get("lookup_flow") else other.fragment_ids)
             if (variant_operation(other, rule["category"]) != variant_operation(topic, rule["category"])
-                    or variant["fragment_ids"] != expected_ids
                     or (variant.get("lookup_flow") and tuple(variant["lookup_flow"]) != other.handler_outcome[0])
                     or tuple(variant["scope_fields"]) != focus_fields(other.arguments)):
                 raise ValueError("Design variant has a different underlying operation or selector")
@@ -913,7 +886,7 @@ def design_semantics(topic, rule):
     return f"{category}|{topic.signature}"
 
 
-def generate_pilot(graph, source, qa_count, design_count, *, topics, scan_rejects, designs, rule_rejects):
+def generate_pilot(graph, source, qa_count, design_count, *, topics, discovery_rejects, designs, rule_rejects):
     if min(qa_count, design_count) < 0 or qa_count + design_count == 0:
         raise ValueError("Pilot counts must be nonnegative, and at least one must be positive")
     manifest = []
@@ -960,7 +933,6 @@ def generate_pilot(graph, source, qa_count, design_count, *, topics, scan_reject
                     evidence = [
                         item if item["evidence_id"] in known else source.extract(
                             item["evidence_id"], item["file_path"], item["start_line"], item["end_line"],
-                            source.fragment_ids_for(item["file_path"], item["start_line"], item["end_line"]),
                             "fixed_commit_lookup_response")
                         for item in rule["evidence"]
                     ]
@@ -1016,7 +988,7 @@ def generate_pilot(graph, source, qa_count, design_count, *, topics, scan_reject
                    }},
         "verification": {"schema_and_references": sum(map(len, datasets.values())),
                          "fixed_commit_evidence_spans": sum(len(item["evidence"]) for item in manifest)},
-        "source_index_opened": source.index_fragments is not None, "scan_skips": dict(scan_rejects),
+        "discovery_rejections": dict(discovery_rejects),
         "candidate_pool": {"source_topics": len(topics), "eligible_branches": sum(not topic.call for topic, _ in topics),
                            "graph_call_sites": sum(bool(topic.call) for topic, _ in topics),
                            "normalized_workflows": len({workflow_key(topic.label) for topic, _ in topics}),

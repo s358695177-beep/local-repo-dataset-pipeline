@@ -1,0 +1,13 @@
+{
+  "source": {
+    "repo_url": "https://github.com/killbill/killbill.git",
+    "commit_sha": "5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9"
+  },
+  "run": "invoice-item-field-dry-run",
+  "verification": {
+    "question_language_sets": 1,
+    "design_rule_links": 1,
+    "schema_and_references": 1,
+    "fixed_commit_evidence_spans": 3
+  }
+}

@@ -106,7 +106,7 @@ def revise_design(rows, selection, case, profiles, rule, source):
     for number, anchor in enumerate(case.get("anchors", []), 1):
         key = f"review-{number}"
         path, start, end = anchor["path"], anchor["start"], anchor["end"]
-        source.extract(key, path, start, end, source.fragment_ids_for(path, start, end),
+        source.extract(key, path, start, end,
                        "fixed_commit_review_anchor", (anchor["marker"],))
         anchors.append((key, localized(anchor["observation"])))
         selection["evidence"].append(source.locations[key])
@@ -159,14 +159,17 @@ def compare_records(datasets, baseline, cases):
     return differences
 
 
-def revise(baseline, repo, cases_path):
+def revise(baseline, repo, cases_path, *, output_root=OUTPUT_ROOT):
     cases = load_json(cases_path)
     historical_batch = batch_id(baseline)
     if cases["baseline"] != historical_batch:
         raise ValueError("Review cases are for a different baseline")
     original_hashes = hashes(baseline)
     baseline_verification = verify(baseline, repo)
-    output = create_run_directory(OUTPUT_ROOT)
+    output_root = output_root.resolve()
+    if output_root.is_relative_to(baseline) or output_root.is_relative_to(repo):
+        raise ValueError("Revision output must be outside the source repository and baseline")
+    output = create_run_directory(output_root)
     print(f"Run directory: {output}", flush=True)
 
     try:
@@ -180,8 +183,7 @@ def revise_run(baseline, repo, cases, baseline_verification, original_hashes, ou
     report = load_json(baseline / "generation-report.json")
     if report["commit"] != cases["commit"]:
         raise ValueError("Review cases are for a different Git commit")
-    for name in ("source-scan/source-index.jsonl", "source-scan/source-index-report.json",
-                 "flow-discovery/flow-discovery.json", "flow-discovery/flow-discovery-report.json"):
+    for name in ("flow-discovery/flow-discovery.json", "flow-discovery/flow-discovery-report.json"):
         artifact = artifact_path(baseline, name)
         if artifact.is_file():
             destination = output / name
@@ -191,8 +193,7 @@ def revise_run(baseline, repo, cases, baseline_verification, original_hashes, ou
     graph = load_json(output / "flow-discovery/flow-discovery.json")
     if (graph["commit"], graph["repository"]) != (report["commit"], report["repository"]):
         raise ValueError("Flow graph does not match the revision source")
-    source = SourceEvidence(git, report["repository"], output / "source-scan/source-index.jsonl",
-                            commit=report["commit"])
+    source = SourceEvidence(git, report["repository"], commit=report["commit"])
     topics = defaultdict(list)
     for topic, line in gather(graph, source)[0]:
         topics[(topic.label, topic.method["source"]["path"], line)].append(topic)
@@ -286,7 +287,7 @@ def revise_run(baseline, repo, cases, baseline_verification, original_hashes, ou
         "formal_evidence_spans": baseline_verification["verification"]["fixed_commit_evidence_spans"],
         "same_split_membership": True, "verification": verification,
         "question_log": "revision-progress.jsonl", "all_questions": "revision-full-review.jsonl",
-        "command": [sys.executable, "-B", *sys.argv],
+        "command": [sys.executable, *sys.orig_argv[1:]],
     })
     return output
 
@@ -296,7 +297,12 @@ def main():
     parser.add_argument("--run-dir", type=Path, required=True)
     parser.add_argument("--repo", type=Path, required=True)
     parser.add_argument("--review-cases", type=Path, required=True)
+    parser.add_argument("--output-root", type=Path, default=OUTPUT_ROOT)
     args = parser.parse_args()
     output = revise(args.run_dir.resolve(strict=True), args.repo.resolve(strict=True),
-                    args.review_cases.resolve(strict=True))
+                    args.review_cases.resolve(strict=True), output_root=args.output_root)
     print(f"Revision report: {output / 'revision-report.json'}")
+
+
+if __name__ == "__main__":
+    main()

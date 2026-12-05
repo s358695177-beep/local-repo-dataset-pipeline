@@ -1,4 +1,5 @@
 import json
+import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -8,7 +9,8 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from data_pipeline.run_output import create_run_directory
-from generate_dataset import main
+from data_pipeline.generate_dataset import main
+from source_analysis.design_source_search import ImplementationEvidence
 from source_analysis.source_evidence import SourceEvidence
 
 
@@ -27,11 +29,11 @@ class GeneratorTests(TestCase):
             generation = {"verification": {}, "totals": {"record_count": 6},
                           "counts": {task: {"shortfall": 0} for task in ("business_qa", "architecture_design")}}
 
-            def discover_fixture(repo, revision, index, output):
+            def discover_fixture(repo, revision, output):
                 output.mkdir()
                 (output / "flow-discovery.json").write_text(
                     json.dumps({"commit": COMMIT, "repository": repository}), encoding="utf-8")
-                return {"entries": 2, "traced_states": 2}
+                return {"java_files": 1, "entries": 2, "traced_states": 2}
 
             def split_fixture(run_dir):
                 validate.assert_called_once()
@@ -40,17 +42,16 @@ class GeneratorTests(TestCase):
                 return {"seed": 20261202, "splits": {side: {"questions": 1, "records": 3}
                                                       for side in ("train", "test")}}
 
-            with (patch.object(sys, "argv", ["generate_dataset.py", "--repo", str(repo), "--auto-pilot", "1", "1"]),
-                  patch("generate_dataset.OUTPUT_ROOT", outputs),
-                  patch("generate_dataset.subprocess.check_output", side_effect=[str(repo).encode(), COMMIT.encode()]),
-                  patch("generate_dataset.repository_identity", return_value=repository),
-                  patch("generate_dataset.scan", return_value={"scanned_files": 1, "fragment_count": 1}),
-                  patch("generate_dataset.discover", side_effect=discover_fixture),
-                  patch("generate_dataset.gather", return_value=([], {})),
-                  patch("generate_dataset.design_rules", return_value=([], {})),
-                  patch("generate_dataset.generate_pilot", return_value=(dict.fromkeys(filenames, [{}]), generation)),
-                  patch("generate_dataset.validate_release", return_value={"triplets": 2}) as validate,
-                  patch("generate_dataset.split_dataset", side_effect=split_fixture) as split,
+            with (patch.object(sys, "argv", ["data_pipeline.generate_dataset", "--repo", str(repo), "--auto-pilot", "1", "1"]),
+                  patch("data_pipeline.generate_dataset.OUTPUT_ROOT", outputs),
+                  patch("data_pipeline.generate_dataset.subprocess.check_output", side_effect=[str(repo).encode(), COMMIT.encode()]),
+                  patch("data_pipeline.generate_dataset.repository_identity", return_value=repository),
+                  patch("data_pipeline.generate_dataset.discover", side_effect=discover_fixture),
+                  patch("data_pipeline.generate_dataset.gather", return_value=([], {})),
+                  patch("data_pipeline.generate_dataset.design_rules", return_value=([], {})),
+                  patch("data_pipeline.generate_dataset.generate_pilot", return_value=(dict.fromkeys(filenames, [{}]), generation)),
+                  patch("data_pipeline.generate_dataset.validate_release", return_value={"triplets": 2}) as validate,
+                  patch("data_pipeline.generate_dataset.split_dataset", side_effect=split_fixture) as split,
                   patch("builtins.print")):
                 main()
             run_dir, = outputs.iterdir()
@@ -71,25 +72,40 @@ class GeneratorTests(TestCase):
             self.assertEqual(replacement.name, "20261202-191600-123457")
             self.assertEqual(set(parent.iterdir()), {original, replacement})
 
-    def test_prefers_embedded_text_and_falls_back_by_fragment_id(self):
-        repository = "https://example.com/source"
-        row = {"repository": repository, "commit": COMMIT, "fragment_id": "sample",
-               "path": "Sample.java", "start_line": 1, "end_line": 1, "text": "committed\n"}
-        embedded = SourceEvidence(["git"], repository, Path("unused-index.jsonl"), {"sample": row}, commit=COMMIT)
-        missing_text = SourceEvidence(["git"], repository, Path("index.jsonl"),
-                                      {"sample": row | {"text": ""}}, commit=COMMIT)
-        with patch("source_analysis.source_evidence.read_jsonl", return_value=iter([row])) as read:
-            self.assertEqual(embedded.fragment(["missing", "sample"], 1, 1), (row, "flow_graph"))
-            read.assert_not_called()
-            self.assertEqual(missing_text.fragment(["sample"], 1, 1), (row, "source_index"))
-            read.assert_called_once_with(Path("index.jsonl"))
+    def test_reads_cross_boundary_lines_from_fixed_commit(self):
+        with TemporaryDirectory() as temp:
+            checkout = Path(temp)
+            git = ["git", "--no-replace-objects", "-C", str(checkout)]
+            subprocess.run(git + ["init", "-q"], check=True)
+            subprocess.run(git + ["config", "core.autocrlf", "false"], check=True)
+            path = checkout / "Sample.java"
+            lines = [f"// line {number}\r\n".encode() for number in range(1, 130)]
+            lines.append(b"// end without newline")
+            path.write_bytes(b"".join(lines))
+            dto = checkout / "api" / "SampleJson.java"
+            dto.parent.mkdir()
+            dto.write_bytes(b"package api;\npublic record SampleJson(String value) {}\n")
+            subprocess.run(git + ["add", path.name, dto.relative_to(checkout).as_posix()], check=True)
+            subprocess.run(git + ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.org",
+                                  "commit", "-qm", "fixture"], check=True)
+            commit = subprocess.check_output(git + ["rev-parse", "HEAD"]).decode().strip()
+            path.write_bytes(b"uncommitted edit")
+            source = SourceEvidence(git, checkout.as_uri(), commit=commit)
+            excerpt = source.extract("boundary", path.name, 99, 130, "fixture", ("// line 121",))
+            self.assertEqual(excerpt["code"].encode(), b"".join(lines[98:]))
+            source.verify_excerpt(excerpt)
+            response = ImplementationEvidence({}, source).response_type({"code": "return new SampleJson(value);"})
+            self.assertEqual(response["file_path"], "api/SampleJson.java")
+            self.assertEqual(response["code"], "public record SampleJson(String value) {}\n")
+            with self.assertRaisesRegex(ValueError, "Stored evidence differs"):
+                source.verify_excerpt(excerpt | {"code": "changed"})
+            with self.assertRaisesRegex(ValueError, "Invalid evidence range"):
+                source.extract("bad", path.name, 1, 131, "fixture")
+            with self.assertRaisesRegex(ValueError, "Invalid Git path"):
+                source.extract("bad", "../Sample.java", 1, 1, "fixture")
 
-    def test_modified_fragment_is_rejected_against_git(self):
-        repository = "https://example.com/source"
-        record = {"repository": repository, "commit": COMMIT, "fragment_id": "sample",
-                  "path": "Sample.java", "start_line": 1, "end_line": 1, "text": "updated\n"}
-        evidence = SourceEvidence(["git"], repository, None, {"sample": record}, commit=COMMIT)
-        with patch("source_analysis.source_evidence.subprocess.check_output", return_value=b"committed\n") as git:
-            with self.assertRaisesRegex(ValueError, "Fragment disagrees with fixed commit"):
-                evidence.extract("sample", "Sample.java", 1, 1, ["sample"], "fixture")
-            git.assert_called_once_with(["git", "show", f"{COMMIT}:Sample.java"])
+    def test_missing_required_marker_is_rejected(self):
+        source = SourceEvidence(["git"], "fixture", commit=COMMIT)
+        with patch("source_analysis.source_evidence.subprocess.check_output", return_value=b"committed\n"):
+            with self.assertRaisesRegex(ValueError, "Reviewed rule no longer matches"):
+                source.extract("sample", "Sample.java", 1, 1, "fixture", ("missing",))

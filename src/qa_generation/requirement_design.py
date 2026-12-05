@@ -173,24 +173,20 @@ def add_diagnostic_controls(source, topic, topics, evidence, contract):
             produces = next((child for child in modifiers.named_children if compact(child).startswith("@Produces(")), None)
             if produces is not None:
                 first, last = produces.start_point.row + 1, produces.end_point.row + 1
-                ids = source.fragment_ids_for(path, first, last)
-                if ids:
-                    evidence.append(source.extract("route-media", path, first, last, ids, "fixed_commit_route_media"))
-                    contract["route_produces"] = compact(produces)
+                evidence.append(source.extract("route-media", path, first, last, "fixed_commit_route_media"))
+                contract["route_produces"] = compact(produces)
     others = [(other, start) for other, start in topics
               if other.method["id"] == topic.method["id"] and other.branch != topic.branch
               and not other.call and other.effects and other.effects[0][0] == "response"]
     if others:
         other, start = min(others, key=lambda item: abs(item[1] - evidence[0]["start_line"]))
         evidence.append(source.extract("other-response", path, start, other.branch.end_point.row + 1,
-                                       other.fragment_ids, "fixed_commit_other_branch"))
+                                       "fixed_commit_other_branch"))
         contract["other_response"] = {"status": int(other.effects[0][1]), "conditions": list(other.conditions)}
     tail = statements(topic.branch.parent)
     if tail and tail[-1].type == "return_statement" and "Response.status(Status.OK)" in compact(tail[-1]):
         start, end = tail[-1].start_point.row + 1, tail[-1].end_point.row + 1
-        ids = source.fragment_ids_for(path, start, end)
-        if ids:
-            evidence.append(source.extract("success-response", path, start, end, ids, "fixed_commit_success_return"))
+        evidence.append(source.extract("success-response", path, start, end, "fixed_commit_success_return"))
 
 
 def find_implementation(graph, source, topics, request, report, model):

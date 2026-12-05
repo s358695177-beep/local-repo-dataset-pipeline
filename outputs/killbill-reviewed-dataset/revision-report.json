@@ -223,7 +223,7 @@
   },
   "question_log": "revision-progress.jsonl",
   "all_questions": "revision-full-review.jsonl",
-  "command": [
+  "historical_command": [
     "D:\\Helltravel\\HSBCDREAM\\dataset-pipeline\\.flow-venv\\Scripts\\python.exe",
     "-B",
     "src/revise_dataset.py",

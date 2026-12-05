@@ -241,8 +241,7 @@ def ask_with_adapter(plan, adapter, question, language, progress, *, trained=Fal
         if ({"repo_url": repository, "commit_sha": commit} != project.source
                 or graph["repository"] != repository or graph["commit"] != commit):
             raise ValueError("Source checkout or call graph does not match the project")
-        source = SourceEvidence(git, repository, artifact_path(plan.bank, "source-scan/source-index.jsonl"),
-                                commit=commit)
+        source = SourceEvidence(git, repository, commit=commit)
         progress("Finding source evidence for the question...")
         topics, _ = gather(graph, source)
         progress("Loading Astra and generating an answer...")

@@ -9,18 +9,18 @@ Every JSONL line is one record in one language. The Chinese, English and Hindi v
 <a name="system-workflow"></a>
 ## Pipeline
 
-The CLI reads `--repo` and `--commit`, then creates a timestamped run. The scanner reads the selected Git revision directly, breaking longer text files into line ranges that overlap so adjacent code stays visible. Java syntax analysis discovers JAX-RS and Spring MVC routes and event handlers, following calls with resolvable targets and reporting unresolved boundaries.
+The CLI reads `--repo` and `--commit`, then creates a timestamped run. Tree-sitter parses complete Java files from the pinned Git commit. It discovers JAX-RS and Spring MVC routes and event handlers, follows resolvable calls, and reports unresolved boundaries. Evidence is read from Git by repository-relative path and exact line range.
 
 In `--auto-pilot`, the generator selects business calls, conditions, branches and results. It saves designs grounded in the discovered source to `design-rules.json`, then uses the same structured facts to compose all three languages. With `--requirement-file`, source search ranks relevant entries and downstream code for the input requirement. The local model uses the verified evidence to create a plan. Its report lists ambiguous candidates and evidence gaps when it cannot identify a reliable target.
 
 ```mermaid
 flowchart LR
-  A["Git commit"] --> B["scan_source.py"] --> C["discover_flows.py"]
-  C --> D["--auto-pilot"] --> E["compose_automatic_qa.py"] --> F["dataset_validation.py"] --> G["split_dataset.py"]
-  C --> H["--requirement-file"] --> I["design_source_search.py"] --> J["local_model_backend.py"] --> K["design_plan_content.py"]
+  A["Local repository at a pinned Git commit"] --> C["discover_flows.py"]
+  C --> D["--auto-pilot"] --> V["source_evidence.py"] --> E["compose_automatic_qa.py"] --> F["dataset_validation.py"] --> G["split_dataset.py"]
+  C --> H["--requirement-file"] --> I["design_source_search.py"] --> W["source_evidence.py"] --> J["local_model_backend.py"] --> K["design_plan_content.py"]
 ```
 
-[Generation CLI](../src/generate_dataset.py) · [Source scanner](../src/source_analysis/scan_source.py) · [Call graph](../src/source_analysis/discover_flows.py) · [Automatic generation](../src/qa_generation/automatic_question_generation.py) · [Design rules](../src/qa_generation/design_rules.py) · [Trilingual composition](../src/qa_generation/compose_automatic_qa.py) · [External requirements](../src/qa_generation/requirement_design.py) · [Source search](../src/source_analysis/design_source_search.py)
+[Generation CLI](../src/data_pipeline/generate_dataset.py) · [Git excerpt verification](../src/source_analysis/source_evidence.py) · [Call graph](../src/source_analysis/discover_flows.py) · [Automatic generation](../src/qa_generation/automatic_question_generation.py) · [Design rules](../src/qa_generation/design_rules.py) · [Trilingual composition](../src/qa_generation/compose_automatic_qa.py) · [External requirements](../src/qa_generation/requirement_design.py) · [Source search](../src/source_analysis/design_source_search.py)
 
 <a name="shared-fields"></a>
 ## Shared fields
@@ -65,7 +65,7 @@ Each design covers the flag omitted, explicitly disabled, and enabled on a match
 <a name="validation-and-dataset-split"></a>
 ## Coverage, validation and splitting
 
-The formal generation report records 2,079 scanned files and 4,187 indexed fragments. Among selected business questions, 108 are HTTP entries and 2 are event handlers. Among design questions, 48 are HTTP entries and 2 are event handlers. Payment, account, catalog, invoice, subscription and bundle operations recur. The 50 designs use 19 rule types, including projection, versioning, retry, auditing and ordering. This distribution shows the coverage and its concentration on HTTP interfaces.
+The call graph report records 1,702 parsed Java files. Among selected business questions, 108 are HTTP entries and 2 are event handlers. Among design questions, 48 are HTTP entries and 2 are event handlers. Payment, account, catalog, invoice, subscription and bundle operations recur. The 50 designs use 19 rule types, including projection, versioning, retry, auditing and ordering. This distribution shows the coverage and its concentration on HTTP interfaces.
 
 The validator checks the JSON Schema, citation IDs, repository-relative paths, inclusive line ranges, source code, and agreement across the three language records. Git verification checks excerpts and association with the records. Semantic review evaluates the interpretation and design separately. The tool deduplicates equivalent operations or design decisions and groups questions with the same underlying operation and evidence.
 

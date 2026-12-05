@@ -1,9 +1,7 @@
 {
   "source_batch": "20261203-085409-537854",
   "artifact_batches": {
-    "source-scan/source-index.jsonl": "killbill-formal-release",
     "flow-discovery/flow-discovery.json": "killbill-formal-release",
-    "source-scan/source-index-report.json": "killbill-formal-release",
     "flow-discovery/flow-discovery-report.json": "killbill-formal-release"
   }
 }
