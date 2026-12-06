@@ -43,27 +43,23 @@ This project turns a local Java Git repository into source-backed business Q&A a
 <a name="pipeline-overview"></a>
 ## 4. End-to-end workflow
 
-```mermaid
-flowchart TD
-    repo(["Local repository at a pinned Git commit"]) --> trace["Parse Java, find entry points and trace calls<br/>(discover_flows.py)"]
-    trace --> mode{"Which workflow?"}
-    mode -->|"--auto-pilot"| select["Select questions and design rules<br/>(automatic_question_generation.py)"]
-    select --> extract["Read cited lines from the Git commit<br/>(source_evidence.py)"]
-    extract --> compose["Compose trilingual Q&A<br/>(compose_automatic_qa.py)"]
-    compose --> validateAuto["Validate and write Q&A JSONL<br/>(dataset_validation.py, run_output.py)"]
-    validateAuto -->|"Question target met"| split["Split by source group<br/>(split_dataset.py)"]
-    split --> datasets(["Training and test JSONL"])
-    mode -->|"--requirement-file"| request(["Supplied requirement JSON"])
-    request --> locate["Find relevant source and calls<br/>(design_source_search.py)"]
-    locate --> evidence["Read cited lines from the Git commit<br/>(source_evidence.py)"]
-    evidence --> design["Draft a design with the local model<br/>(design_plan_content.py)"]
-    design --> validateReq["Validate and write design JSONL<br/>(dataset_validation.py, run_output.py)"]
-    validateReq --> proposal(["Architecture proposal in JSONL"])
-    datasets --> audit["Recheck citations against Git on a separate run<br/>(verify_release.py)"]
-    proposal --> audit
 ```
-
-Rounded nodes are inputs and outputs. Rectangles are processing steps. The diamond selects the workflow.
+Read Java source from the specified Git commit in a local repository
+↓
+Parse Java and index classes, methods and call sites
+↓
+Resolve method call targets and build the call graph
+↓
+Identify business entry points, trace business flows through the call graph, and extract source evidence from the specified commit
+↓
+Generate business Q&A and architecture design Q&A from business flows and source evidence
+↓
+Validate records in all three languages and their source citations, then split the data by source group into training and test sets
+↓
+Export the datasets and validation reports
+↓
+(Optional) Fine-tune a small model, generate answers on the test set, and evaluate them
+```
 
 ## 5. Documentation guide
 
@@ -75,14 +71,50 @@ Rounded nodes are inputs and outputs. Rectangles are processing steps. The diamo
 
 ## 6. Pipeline steps
 
-| Step | Script or module entry point | Purpose |
+| Step | Python package or file | Purpose |
 | --- | --- | --- |
-| 1 | [`python -m source_analysis.discover_flows`](src/source_analysis/discover_flows.py) | Discover Java business entry points and build the call graph. The generator runs this step internally. |
-| 2 | [`python -m data_pipeline.generate_dataset`](src/data_pipeline/generate_dataset.py) `--auto-pilot` | Select business and design questions, compose three language versions and validate the records. Split the dataset once the requested counts are met. The automatic workflow runs without a model or API key. |
-| 3 | [`python -m data_pipeline.generate_dataset`](src/data_pipeline/generate_dataset.py) `--requirement-file` | Find relevant code and use a local model to produce a design and trace. |
-| 4 | [`python -m data_pipeline.generate_dataset`](src/data_pipeline/generate_dataset.py) `--question-file` | Look up an existing answer for the same repository and commit. A miss requires the local model and a matching Astra adapter, which the CLI can train from a matching, verified training split. |
-| 5 | [`python -m data_pipeline.verify_release`](src/data_pipeline/verify_release.py) | Check a bundle or fresh run against the pinned source and validate its split when present. |
-| 6 | [`python -m data_pipeline.split_dataset`](src/data_pipeline/split_dataset.py) | Split an existing dataset or regenerate only the Alpaca exports. |
+| **1. Entry point and task dispatch** | `src/data_pipeline/` | Accept inputs and dispatch the requested workflow. Manage run directories and output files. |
+| 1-1 | `src/data_pipeline/generate_dataset.py` | Route requests to automatic batch generation, design from a supplied requirement, or question-bank lookup. In automatic mode, run validation (4-1), write outputs (1-2), then split the data (4-2) if the question targets are met. |
+| 1-2 | `src/data_pipeline/run_output.py` | Create timestamped run directories, handle output paths, and write records and generation reports. |
+| **2. Repository analysis** | `src/source_analysis/` | Read the pinned commit, build the Java call graph, and locate source evidence. |
+| 2-1 | `src/source_analysis/git_source.py` | Identify the repository and read the bytes of files stored in Git. |
+| 2-2 | `src/source_analysis/discover_flows.py` | Parse Java, index classes and methods, resolve calls, and trace reachable code from business entry points. |
+| 2-3 | `src/source_analysis/source_evidence.py` | Extract source by file and line range from the pinned commit and verify quoted excerpts against Git. |
+| 2-4 | `src/source_analysis/design_source_search.py` | Rank relevant entry points and follow their calls to locate implementation evidence for a requirement or question. |
+| **3. Q&A and design generation** | `src/qa_generation/` · `src/model_runtime/` · `finetuning/` | Use rules for batch generation, compose designs from requirements, answer questions from the bank, and use local inference where needed. |
+| 3-1 | `src/qa_generation/automatic_question_generation.py` | Select business flows and design cases from the call graph, deduplicate them, and build records using rules. Automatic batches do not call the local model. |
+| 3-2 | `src/qa_generation/lookup_response.py` | Inspect Java lookup responses for status, media type and body shape to support design rules for optional metadata. |
+| 3-3 | `src/qa_generation/design_rules.py` | Infer design approaches and their scope from the operations and conditions found in source workflows. |
+| 3-4 | `src/qa_generation/compose_automatic_qa.py` | Compose business answers and design proposals in three languages from the same source-backed facts, rules and evidence. |
+| 3-5 | `src/qa_generation/requirement_design.py` | Read the requirement, call 2-4 to locate relevant source, then hand the evidence to 3-6 to build the design. Model calls go through 3-8 to 3-9. |
+| 3-6 | `src/qa_generation/design_plan_content.py` | Generate and validate a shared design plan, then render it in the requested languages with source references. |
+| 3-7 | `src/qa_generation/question_answer.py` | Look up an answer for the same repository and commit first. On a miss, 1-1 calls 5-4 to prepare a matching Astra adapter, then this branch uses 3-8 for local inference. |
+| 3-8 | `src/model_runtime/local_model_client.py` | Start 3-9 as a local subprocess and exchange model requests and responses as JSON lines. |
+| 3-9 | `finetuning/local_model_backend.py` | Load the local base model and any supplied Astra adapter, run inference, and return generated text. |
+| **4. Dataset delivery** | `src/data_pipeline/` | Validate, split, export, recheck and revise datasets. Reuse 1-2 to write run artifacts. |
+| 4-1 | `src/data_pipeline/dataset_validation.py` | Check record schemas, source citation references, and consistency across language versions. |
+| 4-2 | `src/data_pipeline/split_dataset.py` | Keep each source group in one partition. Write train and test JSONL, a split manifest and Alpaca exports. |
+| 4-3 | `src/data_pipeline/release_layout.py` | Resolve historical batch IDs and shared artifacts after a release moves folders. |
+| 4-4 | `src/data_pipeline/verify_release.py` | Provide an independent entry point to recheck records and evidence against the pinned source, and validate a split when present. |
+| 4-5 | `src/data_pipeline/revise_dataset.py` | Provide a separate entry point to apply reviewed corrections, recheck the data, and write a new batch. |
+| **5. Optional fine-tuning and evaluation** | `finetuning/` · `src/model_runtime/` | Train and evaluate model adapters and prepare a matching Astra adapter for local Q&A. |
+| 5-1 | `finetuning/train_and_evaluate.py` | Fine-tune Qwen with LoRA and Astra and coordinate evaluation of the base model and both adapters. |
+| 5-2 | `finetuning/smoke_test.py` | Run a small CUDA training and reload check. Supply shared helpers for data encoding, Astra calibration and adapter export. |
+| 5-3 | `finetuning/evaluation.py` | Generate answers on the test set, run deterministic checks, and export materials for human review. |
+| 5-4 | `src/model_runtime/astra_adapter_manager.py` | Verify the training batch and adapter compatibility. Reuse a matching adapter or call 5-5 if training is needed and the prerequisites are met. |
+| 5-5 | `finetuning/train_question_astra.py` | Train Astra on the matched data for offline Q&A, export the adapter and verify that it reloads. |
+
+### Supporting tests
+
+| Related step | Python file | Coverage |
+| --- | --- | --- |
+| 1-1 | `tests/test_generate_dataset.py` | The generation entry point, including validation before writing and splitting. |
+| 2-2 | `tests/test_discover_flows.py` | Call target resolution, callbacks, and unconfirmed candidates. |
+| 3-1 | `tests/test_automatic_question_generation.py` | Business and design rules, deduplication, and three-language evidence alignment. |
+| 3-5 | `tests/test_requirement_design.py` | Requirement input, source search, and design contracts. |
+| 3-7 | `tests/test_question_answer.py` | Question-bank matches, evidence verification, and the adapter fallback on a miss. |
+| 4-1 | `tests/test_dataset_format.py` | Record schema, language coverage and citation validation. |
+| 4-2 | `tests/test_split_dataset.py` | Source-group partitioning, reproducibility, and Alpaca export. |
 
 <a name="formal-delivery"></a>
 ## 7. Delivery artifacts
@@ -302,3 +334,11 @@ $trainingRun = Join-Path 'outputs' ('training-' + (Get-Date -Format 'yyyyMMdd-HH
 ```
 
 </details>
+
+## 10. Windows desktop app
+
+The desktop app provides a graphical interface for importing repositories, generating example questions and answers, and viewing source evidence. Add a local Git repository or import one from a public GitHub URL. The app pins the current Git commit. For a new project without a question bank, it starts a batch of 2 business questions and 2 architecture design questions, each in Simplified Chinese, English and Hindi.
+
+After selecting a project, choose an example from the question bank and view its answer, cited source excerpts and line numbers. An existing question bank can be searched directly. For questions outside the bank, configure a local model and a matching Astra adapter to generate answers.
+
+[Windows desktop guide](docs/windows-desktop.md)

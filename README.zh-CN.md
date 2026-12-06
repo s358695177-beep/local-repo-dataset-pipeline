@@ -43,27 +43,23 @@
 <a name="流程总览"></a>
 ## 4. 端到端流程
 
-```mermaid
-flowchart TD
-    repo(["本地仓库及固定 Git 提交"]) --> trace["解析 Java、识别入口并追踪调用<br/>(discover_flows.py)"]
-    trace --> mode{"选择哪条流程？"}
-    mode -->|"--auto-pilot"| select["选择题目和设计规则<br/>（automatic_question_generation.py）"]
-    select --> extract["从 Git 提交读取引用行<br/>(source_evidence.py)"]
-    extract --> compose["组装三语问答<br/>(compose_automatic_qa.py)"]
-    compose --> validateAuto["校验并写出问答 JSONL<br/>（dataset_validation.py, run_output.py）"]
-    validateAuto -->|"题量达标"| split["按来源组划分数据<br/>（split_dataset.py）"]
-    split --> datasets(["训练集和测试集 JSONL"])
-    mode -->|"--requirement-file"| request(["给定的需求 JSON"])
-    request --> locate["定位相关源码与调用<br/>（design_source_search.py）"]
-    locate --> evidence["从 Git 提交读取引用行<br/>(source_evidence.py)"]
-    evidence --> design["用本地模型拟定设计方案<br/>（design_plan_content.py）"]
-    design --> validateReq["校验并写出设计 JSONL<br/>（dataset_validation.py, run_output.py）"]
-    validateReq --> proposal(["架构设计方案 JSONL"])
-    datasets --> audit["独立运行并与 Git 原文比对<br/>(verify_release.py)"]
-    proposal --> audit
 ```
-
-圆角节点表示输入和输出，矩形表示处理步骤，菱形表示流程选择。
+读取本地代码仓在指定 Git 提交中的 Java 源码
+↓
+解析 Java 源码，索引类、方法和调用位置
+↓
+解析方法调用的目标，构建调用图
+↓
+识别业务入口，沿调用图追踪业务流程，并从指定提交提取源码证据
+↓
+基于业务流程和源码证据，生成业务问答与架构设计问答
+↓
+校验三语记录与源码引用，按来源分组划分训练集和测试集
+↓
+导出数据集和校验报告
+↓
+（可选）微调小模型，在测试集上生成回答并评估
+```
 
 ## 5. 文档导览
 
@@ -75,14 +71,50 @@ flowchart TD
 
 ## 6. 流程步骤
 
-| 步骤 | 脚本或模块入口 | 用途 |
+| 步骤 | Python 包或文件 | 用途 |
 | --- | --- | --- |
-| 1 | [`python -m source_analysis.discover_flows`](src/source_analysis/discover_flows.py) | 识别 Java 业务入口并构建调用图。生成器会在内部调用这一步。 |
-| 2 | [`python -m data_pipeline.generate_dataset`](src/data_pipeline/generate_dataset.py) `--auto-pilot` | 选择业务题与设计题，组装三语版本并校验记录，达到请求的题量后再划分数据。自动流程无需模型或 API Key。 |
-| 3 | [`python -m data_pipeline.generate_dataset`](src/data_pipeline/generate_dataset.py) `--requirement-file` | 定位相关代码，用本地模型生成设计与推导。 |
-| 4 | [`python -m data_pipeline.generate_dataset`](src/data_pipeline/generate_dataset.py) `--question-file` | 在同一仓库和提交的题库中查询答案。未命中时需要本地模型和匹配的 Astra 适配器。CLI 可用匹配且通过验证的训练集训练适配器。 |
-| 5 | [`python -m data_pipeline.verify_release`](src/data_pipeline/verify_release.py) | 按固定源码复验随附交付或新运行结果，如有划分也一并核对。 |
-| 6 | [`python -m data_pipeline.split_dataset`](src/data_pipeline/split_dataset.py) | 划分已有数据，或仅重新导出 Alpaca 文件。 |
+| **1. 入口与任务分派** | `src/data_pipeline/` | 接收输入、分派任务，并管理每次运行的目录和输出文件。 |
+| 1-1 | `src/data_pipeline/generate_dataset.py` | 将请求分派到自动批量出题、按需求设计或题库查答。自动出题先校验（4-1），再写出结果（1-2），题量达标后划分数据（4-2）。 |
+| 1-2 | `src/data_pipeline/run_output.py` | 创建带时间戳的运行目录，处理输出路径，写出记录和生成报告。 |
+| **2. 分析代码仓** | `src/source_analysis/` | 读取固定提交，构建 Java 调用图，定位源码证据。 |
+| 2-1 | `src/source_analysis/git_source.py` | 识别仓库，读取 Git 中保存的文件原始字节。 |
+| 2-2 | `src/source_analysis/discover_flows.py` | 解析 Java，索引类和方法，解析调用目标，从业务入口追踪可达代码。 |
+| 2-3 | `src/source_analysis/source_evidence.py` | 按文件和行号从固定提交提取源码，比对引文与 Git 原文。 |
+| 2-4 | `src/source_analysis/design_source_search.py` | 按相关程度查找入口并追踪调用，为需求或问题定位实现证据。 |
+| **3. 生成问答与设计方案** | `src/qa_generation/` · `src/model_runtime/` · `finetuning/` | 按规则批量出题，根据给定需求拟定设计，从题库查答，并在需要时使用本地推理。 |
+| 3-1 | `src/qa_generation/automatic_question_generation.py` | 从调用图筛选业务流程和设计案例，去重后按规则组装记录。自动批量出题无需调用本地模型。 |
+| 3-2 | `src/qa_generation/lookup_response.py` | 识别 Java 查询响应的状态码、媒体类型和响应体结构，为可选元数据设计规则提供依据。 |
+| 3-3 | `src/qa_generation/design_rules.py` | 根据源码流程中的操作和条件推断设计方案的机制和适用范围。 |
+| 3-4 | `src/qa_generation/compose_automatic_qa.py` | 用同一组有源码支持的事实、规则和证据，组装三语业务答案和设计方案。 |
+| 3-5 | `src/qa_generation/requirement_design.py` | 读取需求，调用 2-4 定位相关源码，再把证据交给 3-6 生成设计。需要推理时，通过 3-8 调用 3-9。 |
+| 3-6 | `src/qa_generation/design_plan_content.py` | 生成并校验一份共用的设计方案，再按请求的语言写出方案及源码引用。 |
+| 3-7 | `src/qa_generation/question_answer.py` | 先查同一仓库和提交的现有题库。未命中时，由 1-1 协调 5-4 准备匹配的 Astra 适配器，再通过 3-8 做本地推理。 |
+| 3-8 | `src/model_runtime/local_model_client.py` | 启动 3-9 本地子进程，按行用 JSON 发送模型请求和接收结果。 |
+| 3-9 | `finetuning/local_model_backend.py` | 加载本地基础模型以及传入的 Astra 适配器，执行推理并返回生成文本。 |
+| **4. 数据交付** | `src/data_pipeline/` | 负责数据校验、划分、导出、复验和修订，复用 1-2 写出运行产物。 |
+| 4-1 | `src/data_pipeline/dataset_validation.py` | 校验记录 Schema、源码证据引用和各语言版本之间的一致性。 |
+| 4-2 | `src/data_pipeline/split_dataset.py` | 确保同一来源组只进入一侧，写出训练集和测试集 JSONL、划分清单以及 Alpaca 文件。 |
+| 4-3 | `src/data_pipeline/release_layout.py` | 交付目录移动后，仍能找到历史批次标识和共用文件。 |
+| 4-4 | `src/data_pipeline/verify_release.py` | 提供独立复验入口，用固定源码复核记录和证据，如有划分则一并核对。 |
+| 4-5 | `src/data_pipeline/revise_dataset.py` | 提供独立修订入口，应用人工复核后的修正，重新核对数据并写出新批次。 |
+| **5. 可选微调与评估** | `finetuning/` · `src/model_runtime/` | 训练和评估模型适配器，并为本地查答准备匹配的 Astra 适配器。 |
+| 5-1 | `finetuning/train_and_evaluate.py` | 用 LoRA 和 Astra 微调 Qwen，并组织基础模型和两个适配器的评估。 |
+| 5-2 | `finetuning/smoke_test.py` | 运行小规模 CUDA 训练和重载检查，并提供数据编码、Astra 校准和适配器导出的共用函数。 |
+| 5-3 | `finetuning/evaluation.py` | 在测试集生成答案，执行确定性检查，并导出供人工评审的材料。 |
+| 5-4 | `src/model_runtime/astra_adapter_manager.py` | 核对训练批次和适配器兼容性。复用匹配的适配器，或在需要训练且前提满足时调用 5-5。 |
+| 5-5 | `finetuning/train_question_astra.py` | 用匹配数据为离线问答训练 Astra，导出适配器并验证可以重载。 |
+
+### 配套测试
+
+| 对应步骤 | Python 文件 | 覆盖内容 |
+| --- | --- | --- |
+| 1-1 | `tests/test_generate_dataset.py` | 生成入口，包括先校验再写出和划分。 |
+| 2-2 | `tests/test_discover_flows.py` | 调用目标解析、回调和未确认的候选。 |
+| 3-1 | `tests/test_automatic_question_generation.py` | 业务和设计规则、去重和三语证据对齐。 |
+| 3-5 | `tests/test_requirement_design.py` | 需求输入、源码检索和设计约定。 |
+| 3-7 | `tests/test_question_answer.py` | 题库命中、证据核验和未命中后的适配器准备。 |
+| 4-1 | `tests/test_dataset_format.py` | 记录 Schema、语言覆盖和引用校验。 |
+| 4-2 | `tests/test_split_dataset.py` | 来源组划分、划分可复现性和 Alpaca 导出。 |
 
 <a name="formal-delivery"></a>
 <a name="正式交付"></a>
@@ -305,3 +337,11 @@ $trainingRun = Join-Path 'outputs' ('training-' + (Get-Date -Format 'yyyyMMdd-HH
 ```
 
 </details>
+
+## 10. Windows 桌面应用
+
+桌面应用提供一个图形界面，用来导入代码仓、生成示例问答和查看源码证据。可以添加本地 Git 仓库，也可以通过公开的 GitHub 链接导入仓库。应用固定导入时的 Git 提交。若新项目还没有题库，应用会生成 2 道业务题和 2 道架构设计题，每道题都有简体中文、英文和印地语版本。
+
+选择项目后，可以从题库选择示例提问，查看答案及其引用的源码片段和行号。已有题库可以直接查询。遇到题库中没有的问题，可以配置本地模型和匹配的 Astra 适配器来生成回答。
+
+[Windows 桌面应用使用指南](docs/windows-desktop.zh-CN.md)
