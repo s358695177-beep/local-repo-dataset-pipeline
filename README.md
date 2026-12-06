@@ -296,7 +296,7 @@ Split by source group. Export train/test and Alpaca
     <tr>
       <td nowrap><a href="outputs/spring-petclinic-validation">Spring Petclinic cross-repository check</a></td>
       <td nowrap><a href="outputs/spring-petclinic-validation/business-qa.jsonl">Business JSONL</a><br><a href="outputs/spring-petclinic-validation/architecture-design.jsonl">Design JSONL</a><br><a href="outputs/spring-petclinic-validation/generation-report.json">Generation report</a><br><a href="outputs/spring-petclinic-validation/delivery-verification.json">Git verification</a></td>
-      <td>At commit <code>6b2ad3e<wbr>46f086bcafdb102314a605e837f582e1e</code>, the Spring MVC check produced 2 business and 2 design questions, 12 records and 10 verified Git evidence spans.</td>
+      <td>At commit <a href="https://github.com/spring-projects/spring-petclinic/commit/6b2ad3e46f086bcafdb102314a605e837f582e1e"><code>6b2ad3e</code></a>, the Spring MVC check produced 2 business and 2 design questions, 12 records and 10 verified Git evidence spans.</td>
     </tr>
   </tbody>
 </table>
