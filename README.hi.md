@@ -17,11 +17,29 @@
 
 ### परिदृश्य 1: कोड रिपॉज़िटरी से अपने आप व्यावसायिक प्रश्नोत्तर बनाना
 
-सिस्टम स्थानीय कोड रिपॉज़िटरी में व्यावसायिक प्रक्रियाएँ और नियम पहचानता है और मौजूदा व्यवहार पर अपने आप प्रश्न और उत्तर बनाता है। हर प्रश्नोत्तर के साथ तय Git कमिट से मूल कोड अंश, फ़ाइल पथ और पंक्ति संख्याएँ दी जाती हैं। एक संरचित विवरण बताता है कि उत्तर किन कोड अंशों और व्यावसायिक नियमों पर आधारित है।
+**बनाने का आधार**
+
+- स्थानीय कोड रिपॉज़िटरी में व्यावसायिक प्रक्रियाएँ और नियम पहचानें।
+- इनके आधार पर मौजूदा व्यवहार से जुड़े प्रश्न और उत्तर अपने आप बनाएँ।
+
+**आउटपुट में क्या है**
+
+- तय Git कमिट से मूल कोड अंश, फ़ाइल पथ और पंक्ति संख्याएँ।
+- एक संरचित विवरण, जो दिखाता है कि उत्तर किन कोड अंशों और व्यावसायिक नियमों पर आधारित है।
+
+---
 
 ### परिदृश्य 2: दी गई आवश्यकता के लिए आर्किटेक्चर डिज़ाइन प्रस्ताव बनाना
 
-उपयोगकर्ता नई आवश्यकता देता है, तो सिस्टम संबंधित स्रोत कोड ढूँढ़ता है और रिपॉज़िटरी की मौजूदा आर्किटेक्चर परतों, व्यावसायिक नियमों और निष्पादन प्रवाह के आधार पर डिज़ाइन सुझाता है। हर प्रस्ताव में संबंधित कोड अंश और डिज़ाइन निर्णयों का संरचित विवरण होता है। इसमें बताया जाता है कि मौजूदा कार्यान्वयन का निर्णयों पर क्या असर पड़ा और स्वीकृति की कौन-सी शर्तें जाँची जा सकती हैं।
+**बनाने का आधार**
+
+- उपयोगकर्ता की नई आवश्यकता से शुरू करें और संबंधित स्रोत कोड ढूँढ़ें।
+- रिपॉज़िटरी की मौजूदा आर्किटेक्चर परतों, व्यावसायिक नियमों और निष्पादन प्रवाह के आधार पर डिज़ाइन तैयार करें।
+
+**आउटपुट में क्या है**
+
+- संबंधित कोड अंशों के साथ एक डिज़ाइन प्रस्ताव।
+- निर्णयों का संरचित विवरण, जिसमें मौजूदा कार्यान्वयन का असर और जाँची जा सकने वाली स्वीकृति की शर्तें दी जाती हैं।
 
 ## 3. डिज़ाइन के मुख्य सिद्धांत
 
@@ -33,21 +51,21 @@
 ## 4. शुरू से अंत तक का कार्यप्रवाह
 
 ```
-स्थानीय रिपॉज़िटरी के बताए गए Git कमिट से Java स्रोत पढ़ें
+स्थानीय रिपॉज़िटरी के तय Git कमिट से Java स्रोत पढ़ें
 ↓
-Java स्रोत पार्स करें और क्लास, मेथड तथा कॉल की जगहों का इंडेक्स बनाएँ
+Java पार्स करें और क्लास, मेथड व कॉल का इंडेक्स बनाएँ
 ↓
-मेथड कॉल के लक्ष्य पता करें और कॉल ग्राफ़ बनाएँ
+कॉल के लक्ष्य पहचानें और कॉल ग्राफ़ बनाएँ
 ↓
-व्यावसायिक प्रवेश बिंदु पहचानें, कॉल ग्राफ़ में व्यावसायिक प्रवाह का अनुसरण करें और बताए गए कमिट से स्रोत साक्ष्य निकालें
+व्यावसायिक प्रवेश बिंदुओं से कॉल खोजें और तय स्रोत से साक्ष्य लें
 ↓
-व्यावसायिक प्रवाह और स्रोत साक्ष्य से व्यावसायिक प्रश्नोत्तर और आर्किटेक्चर डिज़ाइन के प्रश्नोत्तर बनाएँ
+प्रवाह और साक्ष्य से व्यावसायिक व डिज़ाइन प्रश्नोत्तर बनाएँ
 ↓
-तीनों भाषाओं के रिकॉर्ड और स्रोत संदर्भ जाँचें, फिर मूल प्रश्नोत्तर और निर्माण रिपोर्ट लिखें
+तीनों भाषाओं और संदर्भों को जाँचें। मूल प्रश्नोत्तर व रिपोर्ट लिखें
 ↓
-स्रोत समूह के आधार पर डेटा को प्रशिक्षण और परीक्षण सेट में बाँटें, फिर विभाजन और Alpaca प्रारूप की फ़ाइलें निर्यात करें
+स्रोत समूह से प्रशिक्षण/परीक्षण बाँटें। विभाजन व Alpaca निर्यात करें
 ↓
-(वैकल्पिक) छोटे मॉडल को फ़ाइन-ट्यून करें, परीक्षण सेट पर उत्तर बनाएँ और उनका मूल्यांकन करें
+(वैकल्पिक) छोटा मॉडल फ़ाइन-ट्यून करें। परीक्षण उत्तर बनाएँ और जाँचें
 ```
 
 ## 5. दस्तावेज़ों की मार्गदर्शिका
@@ -60,17 +78,21 @@ Java स्रोत पार्स करें और क्लास, मे
 
 ## 6. पाइपलाइन के चरण
 
-| चरण | Python पैकेज या फ़ाइल | उपयोग |
+- **स्वचालित बैच।** नियमों से रिकॉर्ड बनाएँ (3-1), जाँचें (4-1) और लिखें (1-2)। लक्ष्य संख्या पूरी होने पर डेटा बाँटें (4-2)।
+- **आवश्यकता से डिज़ाइन।** पहले संबंधित स्रोत ढूँढ़ें (2-4), फिर डिज़ाइन तैयार करें (3-5, 3-6)।
+- **प्रश्न-संग्रह में खोज।** उसी रिपॉज़िटरी और कमिट में खोजें (3-7)। सत्यापित उत्तर मिलते ही उसे लौटाएँ और कॉल ग्राफ़ (2-2) छोड़ दें। उत्तर न मिले तो पहले मेल खाता Astra अडैप्टर तैयार करें (5-4), फिर स्रोत का विश्लेषण (2) और स्थानीय इन्फ़रेंस (3-8) करें।
+
+| चरण&nbsp;संख्या | Python पैकेज या फ़ाइल | उपयोग |
 | --- | --- | --- |
-| **1. प्रवेश और काम का बँटवारा** | `src/data_pipeline/` | इनपुट लें और चुना गया कार्यप्रवाह चलाएँ। हर रन की निर्देशिका और आउटपुट फ़ाइलें संभालें। |
-| 1-1 | `src/data_pipeline/generate_dataset.py` | अनुरोध को स्वचालित बैच निर्माण (3-1), दी गई आवश्यकता से डिज़ाइन (3-5) या प्रश्न-संग्रह में खोज (3-7) के लिए भेजें। सवाल मिलने पर पहले मौजूदा रिपॉज़िटरी और Git कमिट के प्रश्न-संग्रह में खोजें। उत्तर मिलने पर उसका सत्यापित रूप लौटाएँ और कॉल ग्राफ़ (2-2) बनाए बिना यह शाखा समाप्त करें। उत्तर न मिलने पर पहले मेल खाता Astra अडैप्टर (5-4) तैयार करें, फिर स्रोत का विश्लेषण (2) और स्थानीय इन्फ़रेंस (3-7) करें। स्वचालित बैच में पहले जाँच (4-1) और आउटपुट लिखने (1-2) का काम होता है। तय प्रश्न संख्या पूरी होने पर डेटा बाँटा जाता है (4-2)। |
+| **1** | `src/data_pipeline/` | **प्रवेश और काम का बँटवारा**<br>इनपुट लें और चुना गया कार्यप्रवाह चलाएँ। हर रन की निर्देशिका और आउटपुट फ़ाइलें संभालें। |
+| 1-1 | `src/data_pipeline/generate_dataset.py` | इनपुट पढ़ें और चुना गया कार्यप्रवाह चलाएँ। |
 | 1-2 | `src/data_pipeline/run_output.py` | समय-मुद्रा वाली रन निर्देशिकाएँ बनाएँ, आउटपुट का पथ संभालें और रिकॉर्ड व निर्माण रिपोर्ट लिखें。 |
-| **2. रिपॉज़िटरी का विश्लेषण** | `src/source_analysis/` | तय कमिट पढ़ें, Java कॉल ग्राफ़ बनाएँ और स्रोत साक्ष्य ढूँढ़ें। |
+| **2** | `src/source_analysis/` | **रिपॉज़िटरी का विश्लेषण**<br>तय कमिट पढ़ें, Java कॉल ग्राफ़ बनाएँ और स्रोत साक्ष्य ढूँढ़ें। |
 | 2-1 | `src/source_analysis/git_source.py` | रिपॉज़िटरी की पहचान करें और Git में रखी फ़ाइलों के मूल बाइट पढ़ें। |
 | 2-2 | `src/source_analysis/discover_flows.py` | Java पार्स करें, क्लास और मेथड का इंडेक्स बनाएँ, कॉल के लक्ष्य पता करें और व्यावसायिक प्रवेश बिंदुओं से पहुँच सकने वाला कोड खोजें। |
 | 2-3 | `src/source_analysis/source_evidence.py` | तय कमिट से फ़ाइल और पंक्ति सीमा के अनुसार स्रोत अंश निकालें और उन्हें Git के मूल अंशों से मिलाएँ। |
 | 2-4 | `src/source_analysis/design_source_search.py` | आवश्यकता या प्रश्न से जुड़े प्रवेश बिंदुओं को प्रासंगिकता के क्रम में रखें और कार्यान्वयन का साक्ष्य ढूँढ़ने के लिए उनकी कॉल का अनुसरण करें। |
-| **3. प्रश्नोत्तर और डिज़ाइन तैयार करना** | `src/qa_generation/` · `src/model_runtime/` · `finetuning/` | नियमों से बैच में प्रश्न बनाएँ, दी गई आवश्यकता से डिज़ाइन तैयार करें, प्रश्न-संग्रह से उत्तर खोजें और ज़रूरत पड़ने पर स्थानीय इन्फ़रेंस चलाएँ। |
+| **3** | `src/qa_generation/`<br>`src/model_runtime/`<br>`finetuning/` | **प्रश्नोत्तर और डिज़ाइन तैयार करना**<br>नियमों से बैच में प्रश्न बनाएँ, दी गई आवश्यकता से डिज़ाइन तैयार करें, प्रश्न-संग्रह से उत्तर खोजें और ज़रूरत पड़ने पर स्थानीय इन्फ़रेंस चलाएँ। |
 | 3-1 | `src/qa_generation/automatic_question_generation.py` | कॉल ग्राफ़ से व्यावसायिक प्रवाह और डिज़ाइन मामले चुनें, दोहराव हटाएँ और नियमों से रिकॉर्ड बनाएँ। स्वचालित बैच के लिए स्थानीय मॉडल की ज़रूरत नहीं है। |
 | 3-2 | `src/qa_generation/lookup_response.py` | वैकल्पिक मेटाडेटा के डिज़ाइन नियमों के लिए Java क्वेरी रिस्पॉन्स का स्टेटस कोड, मीडिया प्रकार और बॉडी की संरचना पहचानें। |
 | 3-3 | `src/qa_generation/design_rules.py` | स्रोत कोड के प्रवाह में मिली कार्रवाइयों और शर्तों से डिज़ाइन के तरीके और उनका दायरा तय करें। |
@@ -80,13 +102,13 @@ Java स्रोत पार्स करें और क्लास, मे
 | 3-7 | `src/qa_generation/question_answer.py` | मौजूदा रिपॉज़िटरी और Git कमिट के प्रश्न-संग्रह में उत्तर खोजें और मिले उत्तर का स्रोत साक्ष्य जाँचें। उत्तर मिलने पर 1-1 वही उत्तर लौटाता है और कॉल ग्राफ़ (2-2) नहीं बनाता। उत्तर न मिलने पर 1-1 पहले 5-4 से अडैप्टर तैयार करता है और स्रोत का विश्लेषण (2) पूरा करता है। उसके बाद 3-8 के ज़रिए उत्तर बनाएँ। |
 | 3-8 | `src/model_runtime/local_model_client.py` | 3-9 को स्थानीय उपप्रक्रिया के रूप में शुरू करें और मॉडल के अनुरोध व जवाब JSON की अलग-अलग पंक्तियों में भेजें और लें। |
 | 3-9 | `finetuning/local_model_backend.py` | स्थानीय आधार मॉडल और दिया गया Astra अडैप्टर लोड करें, इन्फ़रेंस चलाएँ और तैयार टेक्स्ट लौटाएँ। |
-| **4. डेटा की डिलीवरी** | `src/data_pipeline/` | डेटासेट की जाँच करें, उसे बाँटें, निर्यात करें, दोबारा जाँचें और संशोधित करें। रन की सामग्री लिखने के लिए 1-2 का उपयोग करें। |
+| **4** | `src/data_pipeline/` | **डेटा की डिलीवरी**<br>डेटासेट की जाँच करें, उसे बाँटें, निर्यात करें, दोबारा जाँचें और संशोधित करें। रन की सामग्री लिखने के लिए 1-2 का उपयोग करें। |
 | 4-1 | `src/data_pipeline/dataset_validation.py` | रिकॉर्ड का Schema, स्रोत साक्ष्य के संदर्भ और भाषा संस्करणों के बीच संगति जाँचें। |
 | 4-2 | `src/data_pipeline/split_dataset.py` | हर स्रोत समूह को एक ही हिस्से में रखें। प्रशिक्षण और परीक्षण की JSONL फ़ाइलें, विभाजन का मैनिफ़ेस्ट और Alpaca निर्यात लिखें। |
 | 4-3 | `src/data_pipeline/release_layout.py` | रिलीज़ का फ़ोल्डर बदलने पर भी पुराने बैच की पहचान और साझा फ़ाइलें ढूँढ़ें। |
 | 4-4 | `src/data_pipeline/verify_release.py` | अलग प्रवेश बिंदु से रिकॉर्ड और साक्ष्य तय स्रोत से फिर मिलाएँ। डेटा का विभाजन हो चुका हो तो उसे भी जाँचें। |
 | 4-5 | `src/data_pipeline/revise_dataset.py` | अलग प्रवेश बिंदु से समीक्षा में तय सुधार लागू करें, डेटा फिर जाँचें और नया बैच लिखें। |
-| **5. वैकल्पिक फ़ाइन-ट्यूनिंग और मूल्यांकन** | `finetuning/` · `src/model_runtime/` | मॉडल अडैप्टर का प्रशिक्षण और मूल्यांकन करें। स्थानीय प्रश्नोत्तर के लिए मेल खाता Astra अडैप्टर तैयार करें। |
+| **5** | `finetuning/`<br>`src/model_runtime/` | **वैकल्पिक फ़ाइन-ट्यूनिंग और मूल्यांकन**<br>मॉडल अडैप्टर का प्रशिक्षण और मूल्यांकन करें। स्थानीय प्रश्नोत्तर के लिए मेल खाता Astra अडैप्टर तैयार करें। |
 | 5-1 | `finetuning/train_and_evaluate.py` | LoRA और Astra से Qwen को फ़ाइन-ट्यून करें। आधार मॉडल और दोनों अडैप्टर का मूल्यांकन चलाएँ। |
 | 5-2 | `finetuning/smoke_test.py` | CUDA पर छोटे प्रशिक्षण और दोबारा लोड करने की जाँच चलाएँ। डेटा एन्कोडिंग, Astra कैलिब्रेशन और अडैप्टर निर्यात के लिए साझा फ़ंक्शन दें। |
 | 5-3 | `finetuning/evaluation.py` | परीक्षण सेट पर उत्तर बनाएँ, तय नियमों से जाँचें और मानवीय समीक्षा की सामग्री निर्यात करें। |
@@ -95,7 +117,7 @@ Java स्रोत पार्स करें और क्लास, मे
 
 ### संबंधित परीक्षण
 
-| संबंधित चरण | Python फ़ाइल | परीक्षण का दायरा |
+| संबंधित&nbsp;चरण | Python फ़ाइल | परीक्षण का दायरा |
 | --- | --- | --- |
 | 1-1 | `tests/test_generate_dataset.py` | डेटा निर्माण का प्रवेश बिंदु, जिसमें लिखने और बाँटने से पहले की जाँच शामिल है। |
 | 2-2 | `tests/test_discover_flows.py` | कॉल के लक्ष्य, कॉलबैक और अपुष्ट उम्मीदवारों की पहचान। |
@@ -111,12 +133,12 @@ Java स्रोत पार्स करें और क्लास, मे
 
 | सामग्री | कहाँ खोलें | किस काम के लिए |
 | --- | --- | --- |
-| [औपचारिक रिलीज़](outputs/killbill-formal-release) | [व्यावसायिक JSONL](outputs/killbill-formal-release/business-qa.jsonl) · [डिज़ाइन JSONL](outputs/killbill-formal-release/architecture-design.jsonl) · [डेटा बनाने की रिपोर्ट](outputs/killbill-formal-release/generation-report.json) · [Git सत्यापन](outputs/killbill-formal-release/delivery-verification.json) | औपचारिक प्रशिक्षण और मूल्यांकन का बैच। 110 व्यावसायिक और 50 डिज़ाइन प्रश्नों के 480 रिकॉर्ड हैं। Git से 579 स्रोत अंश सत्यापित हैं। |
-| औपचारिक प्रशिक्षण और परीक्षण विभाजन | [मूल प्रशिक्षण डेटा](outputs/killbill-formal-release/dataset/train.jsonl) · [मूल परीक्षण डेटा](outputs/killbill-formal-release/dataset/test.jsonl) · [विभाजन का मैनिफ़ेस्ट](outputs/killbill-formal-release/dataset/split-manifest.json) | प्रशिक्षण में 384 और परीक्षण में 96 रिकॉर्ड हैं। कोई स्रोत समूह दोनों में नहीं है। |
-| Alpaca संगत निर्यात | [Alpaca प्रशिक्षण डेटा](outputs/killbill-formal-release/dataset/train_alpaca.jsonl) · [Alpaca परीक्षण डेटा](outputs/killbill-formal-release/dataset/test_alpaca.jsonl) · [LLaMA-Factory रजिस्ट्री](outputs/killbill-formal-release/dataset/dataset_info.json) | मूल विभाजन से बनी संगत फ़ाइलें। औपचारिक प्रशिक्षण में मूल JSONL इस्तेमाल हुई। |
-| [हर प्रश्न की स्थिर समीक्षा और संशोधन](outputs/killbill-reviewed-dataset) | [संशोधन रिपोर्ट](outputs/killbill-reviewed-dataset/revision-report.json) · [पूरी स्थिर समीक्षा](outputs/killbill-reviewed-dataset/revision-full-review.jsonl) · [व्यावसायिक JSONL](outputs/killbill-reviewed-dataset/business-qa.jsonl) · [डिज़ाइन JSONL](outputs/killbill-reviewed-dataset/architecture-design.jsonl) · [डेटा बनाने की रिपोर्ट](outputs/killbill-reviewed-dataset/generation-report.json) · [Git सत्यापन](outputs/killbill-reviewed-dataset/delivery-verification.json) | समीक्षा के लिए चुने गए 54 प्रश्नों में पाई गई समस्याएँ ठीक हुईं और Git से 612 स्रोत अंश सत्यापित हुए। प्रस्तावित बदलाव लागू करने के बाद चलाए गए परीक्षणों की संख्या 0 है। |
-| [पूरा डेटा फिर बनाने का संदर्भ](outputs/killbill-regeneration-reference) | [हैश की तुलना](outputs/killbill-regeneration-reference/evidence-migration.json) · [व्यावसायिक JSONL](outputs/killbill-regeneration-reference/business-qa.jsonl) · [डिज़ाइन JSONL](outputs/killbill-regeneration-reference/architecture-design.jsonl) · [डेटा बनाने की रिपोर्ट](outputs/killbill-regeneration-reference/generation-report.json) · [Git सत्यापन](outputs/killbill-regeneration-reference/delivery-verification.json) | Git से 627 स्रोत अंश सत्यापित हैं। रिकॉर्ड किए गए दोनों रन में चारों JSONL फ़ाइलों के SHA-256 हैश मिले। |
-| [Spring Petclinic पर दूसरी रिपॉज़िटरी की जाँच](outputs/spring-petclinic-validation) | [व्यावसायिक JSONL](outputs/spring-petclinic-validation/business-qa.jsonl) · [डिज़ाइन JSONL](outputs/spring-petclinic-validation/architecture-design.jsonl) · [डेटा बनाने की रिपोर्ट](outputs/spring-petclinic-validation/generation-report.json) · [Git सत्यापन](outputs/spring-petclinic-validation/delivery-verification.json) | कमिट `6b2ad3e46f086bcafdb102314a605e837f582e1e` पर Spring MVC की जाँच में 2 व्यावसायिक और 2 डिज़ाइन प्रश्न बने। कुल 12 रिकॉर्ड हैं और Git से 10 स्रोत अंश सत्यापित हैं। |
+| [औपचारिक रिलीज़](outputs/killbill-formal-release) | [व्यावसायिक JSONL](outputs/killbill-formal-release/business-qa.jsonl)<br>[डिज़ाइन JSONL](outputs/killbill-formal-release/architecture-design.jsonl)<br>[डेटा बनाने की रिपोर्ट](outputs/killbill-formal-release/generation-report.json) · [Git सत्यापन](outputs/killbill-formal-release/delivery-verification.json) | औपचारिक प्रशिक्षण और मूल्यांकन का बैच। 110 व्यावसायिक और 50 डिज़ाइन प्रश्नों के 480 रिकॉर्ड हैं। Git से 579 स्रोत अंश सत्यापित हैं। |
+| औपचारिक प्रशिक्षण और परीक्षण विभाजन | [मूल प्रशिक्षण डेटा](outputs/killbill-formal-release/dataset/train.jsonl)<br>[मूल परीक्षण डेटा](outputs/killbill-formal-release/dataset/test.jsonl)<br>[विभाजन का मैनिफ़ेस्ट](outputs/killbill-formal-release/dataset/split-manifest.json) | प्रशिक्षण में 384 और परीक्षण में 96 रिकॉर्ड हैं। कोई स्रोत समूह दोनों में नहीं है। |
+| Alpaca संगत निर्यात | [Alpaca प्रशिक्षण डेटा](outputs/killbill-formal-release/dataset/train_alpaca.jsonl)<br>[Alpaca परीक्षण डेटा](outputs/killbill-formal-release/dataset/test_alpaca.jsonl)<br>[LLaMA-Factory रजिस्ट्री](outputs/killbill-formal-release/dataset/dataset_info.json) | मूल विभाजन से बनी संगत फ़ाइलें। औपचारिक प्रशिक्षण में मूल JSONL इस्तेमाल हुई। |
+| [हर प्रश्न की स्थिर समीक्षा और संशोधन](outputs/killbill-reviewed-dataset) | [संशोधन रिपोर्ट](outputs/killbill-reviewed-dataset/revision-report.json)<br>[पूरी स्थिर समीक्षा](outputs/killbill-reviewed-dataset/revision-full-review.jsonl)<br>[व्यावसायिक JSONL](outputs/killbill-reviewed-dataset/business-qa.jsonl) · [डिज़ाइन JSONL](outputs/killbill-reviewed-dataset/architecture-design.jsonl)<br>[डेटा बनाने की रिपोर्ट](outputs/killbill-reviewed-dataset/generation-report.json) · [Git सत्यापन](outputs/killbill-reviewed-dataset/delivery-verification.json) | समीक्षा के लिए चुने गए 54 प्रश्नों में पाई गई समस्याएँ ठीक हुईं और Git से 612 स्रोत अंश सत्यापित हुए। प्रस्तावित बदलाव लागू करने के बाद चलाए गए परीक्षणों की संख्या 0 है। |
+| [पूरा डेटा फिर बनाने का संदर्भ](outputs/killbill-regeneration-reference) | [हैश की तुलना](outputs/killbill-regeneration-reference/evidence-migration.json)<br>[व्यावसायिक JSONL](outputs/killbill-regeneration-reference/business-qa.jsonl) · [डिज़ाइन JSONL](outputs/killbill-regeneration-reference/architecture-design.jsonl)<br>[डेटा बनाने की रिपोर्ट](outputs/killbill-regeneration-reference/generation-report.json) · [Git सत्यापन](outputs/killbill-regeneration-reference/delivery-verification.json) | Git से 627 स्रोत अंश सत्यापित हैं। रिकॉर्ड किए गए दोनों रन में चारों JSONL फ़ाइलों के SHA-256 हैश मिले। |
+| [Spring Petclinic पर दूसरी रिपॉज़िटरी की जाँच](outputs/spring-petclinic-validation) | [व्यावसायिक JSONL](outputs/spring-petclinic-validation/business-qa.jsonl)<br>[डिज़ाइन JSONL](outputs/spring-petclinic-validation/architecture-design.jsonl)<br>[डेटा बनाने की रिपोर्ट](outputs/spring-petclinic-validation/generation-report.json) · [Git सत्यापन](outputs/spring-petclinic-validation/delivery-verification.json) | कमिट `6b2ad3e46f086bcafdb102314a605e837f582e1e` पर Spring MVC की जाँच में 2 व्यावसायिक और 2 डिज़ाइन प्रश्न बने। कुल 12 रिकॉर्ड हैं और Git से 10 स्रोत अंश सत्यापित हैं। |
 
 <a name="खुद-चलाएँ"></a>
 ## 8. चलाने का तरीका
