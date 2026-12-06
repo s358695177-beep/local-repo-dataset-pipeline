@@ -5,7 +5,7 @@
 <a name="从这里开始"></a>
 本项目把本地 Java Git 仓库转成有源码依据的业务问答和架构设计记录，也能根据给定需求拟定设计方案。**2025 Interview Homework D** 的交付使用 Kill Bill，共 160 道题，每道题各有英文、简体中文和印地语记录。
 
-[场景与示例](#core-scenarios) · [交付文件](#formal-delivery) · [快速开始](#first-run-setup)
+[支持的场景](#core-scenarios) · [交付文件](#formal-delivery) · [快速开始](#first-run-setup)
 
 ## 1. 目标仓库
 
@@ -13,26 +13,15 @@
 
 <a name="core-scenarios"></a>
 <a name="两个核心场景"></a>
-## 2. 支持的场景
+## 2. 支持的场景（与作业要求对齐）
 
-<a name="business-qa-example"></a>
-### 业务问答：付款分派
+### 场景 1：根据代码仓自动生成业务问答
 
-**问题。** `PaymentResource.createComboPayment` 怎样处理不同交易类型？
+系统从本地代码仓识别业务流程和规则，自动生成关于现有行为的问题和答案。每条问答附上指定 Git 提交中的原始代码片段、文件路径和行号，并用结构化追踪说明答案依据了哪些代码和业务规则。
 
-**答案。** `AUTHORIZE`、`PURCHASE` 和 `CREDIT` 分别调用 `paymentApi` 上的 `createAuthorizationWithPaymentControl`、`createPurchaseWithPaymentControl` 和 `createCreditWithPaymentControl`。不支持的类型返回 HTTP 412。对于这三种支持的类型，方法在调用付款 API 后组装付款响应。
+### 场景 2：根据给定需求生成架构设计方案
 
-**证据。** 在业务 JSONL 中找到题目 `repo.qa.509d700084a978c65b0b`。沿 `reasoning_trace` 查看引用的 `evidence` 和 `PaymentResource.java` 第 745–764 行。[业务 JSONL](outputs/killbill-formal-release/business-qa.jsonl) · [固定提交源码](https://github.com/killbill/killbill/blob/5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9/jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/PaymentResource.java#L745-L764)
-
-<a name="external-requirement-example"></a>
-<a name="架构设计发票明细干跑"></a>
-### 架构设计：发票明细自定义字段干跑
-
-**需求。** 发票明细自定义字段更新支持 `dryRun=true`，让调用方能校验输入而不写入数据。
-
-**方案与验收。** 先执行原有字段校验，再按开关分支。输入有效且 `dryRun=true` 时返回 HTTP 204，不写入数据。省略开关时保留原有写入和响应。输入无效时继续走原有错误路径。这份方案由本地 Qwen 模型实跑生成，引用已通过独立 Git 复验。验收条件描述的是拟议行为，仍待人工评审。Java 改动尚未实施，也未执行实施后的测试。
-
-**证据。** `InvoiceItemResource.java` 第 144–158 行是入口，`JaxRsResourceBase.java` 第 277–289 行显示校验、持久化和现有响应。设计 JSONL 用 `design_trace` 把这些引文与决策关联起来。[需求输入](outputs/killbill-formal-release/examples/invoice-item-field-dry-run/input.json) · [设计与推导](outputs/killbill-formal-release/examples/invoice-item-field-dry-run/architecture-design.jsonl) · [结构化方案](outputs/killbill-formal-release/examples/invoice-item-field-dry-run/requirement-plan.json) · [模型运行报告](outputs/killbill-formal-release/examples/invoice-item-field-dry-run/generation-report.json) · [Git 复验](outputs/killbill-formal-release/examples/invoice-item-field-dry-run/delivery-verification.json)
+用户提供一项新需求后，系统查找相关源码，结合代码仓现有的架构分层、业务规则和执行流程，给出设计方案。每份方案附上相关代码片段和结构化设计追踪，解释现有实现如何影响设计决策，并给出可验证的验收条件。
 
 ## 3. 核心设计原则
 
@@ -54,9 +43,9 @@
 ↓
 基于业务流程和源码证据，生成业务问答与架构设计问答
 ↓
-校验三语记录与源码引用，按来源分组划分训练集和测试集
+校验三语记录与源码引用，写出原始问答和生成报告
 ↓
-导出数据集和校验报告
+按来源组划分训练集和测试集，并导出划分结果及 Alpaca 格式文件
 ↓
 （可选）微调小模型，在测试集上生成回答并评估
 ```
@@ -74,7 +63,7 @@
 | 步骤 | Python 包或文件 | 用途 |
 | --- | --- | --- |
 | **1. 入口与任务分派** | `src/data_pipeline/` | 接收输入、分派任务，并管理每次运行的目录和输出文件。 |
-| 1-1 | `src/data_pipeline/generate_dataset.py` | 将请求分派到自动批量出题、按需求设计或题库查答。自动出题先校验（4-1），再写出结果（1-2），题量达标后划分数据（4-2）。 |
+| 1-1 | `src/data_pipeline/generate_dataset.py` | 将请求分派到自动批量出题（3-1）、按给定需求设计（3-5）或题库查答（3-7）。收到问题后，先按当前仓库和 Git 提交查询题库。命中时返回已核验的已有答案，结束该分支并跳过调用图构建（2-2）。未命中时，先准备匹配的 Astra 适配器（5-4），再分析源码（2）并做本地推理（3-7）。自动出题仍先校验（4-1），再写出结果（1-2），题量达标后划分数据（4-2）。 |
 | 1-2 | `src/data_pipeline/run_output.py` | 创建带时间戳的运行目录，处理输出路径，写出记录和生成报告。 |
 | **2. 分析代码仓** | `src/source_analysis/` | 读取固定提交，构建 Java 调用图，定位源码证据。 |
 | 2-1 | `src/source_analysis/git_source.py` | 识别仓库，读取 Git 中保存的文件原始字节。 |
@@ -88,7 +77,7 @@
 | 3-4 | `src/qa_generation/compose_automatic_qa.py` | 用同一组有源码支持的事实、规则和证据，组装三语业务答案和设计方案。 |
 | 3-5 | `src/qa_generation/requirement_design.py` | 读取需求，调用 2-4 定位相关源码，再把证据交给 3-6 生成设计。需要推理时，通过 3-8 调用 3-9。 |
 | 3-6 | `src/qa_generation/design_plan_content.py` | 生成并校验一份共用的设计方案，再按请求的语言写出方案及源码引用。 |
-| 3-7 | `src/qa_generation/question_answer.py` | 先查同一仓库和提交的现有题库。未命中时，由 1-1 协调 5-4 准备匹配的 Astra 适配器，再通过 3-8 做本地推理。 |
+| 3-7 | `src/qa_generation/question_answer.py` | 在当前仓库和 Git 提交对应的题库中查答，并核验匹配答案的源码证据。命中时由 1-1 返回已有答案，跳过调用图构建（2-2）。未命中时，1-1 先通过 5-4 准备适配器，再完成源码分析（2），然后由本步骤通过 3-8 生成回答。 |
 | 3-8 | `src/model_runtime/local_model_client.py` | 启动 3-9 本地子进程，按行用 JSON 发送模型请求和接收结果。 |
 | 3-9 | `finetuning/local_model_backend.py` | 加载本地基础模型以及传入的 Astra 适配器，执行推理并返回生成文本。 |
 | **4. 数据交付** | `src/data_pipeline/` | 负责数据校验、划分、导出、复验和修订，复用 1-2 写出运行产物。 |

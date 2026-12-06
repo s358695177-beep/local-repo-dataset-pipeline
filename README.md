@@ -5,7 +5,7 @@
 <a name="start-here"></a>
 This project turns a local Java Git repository into source-backed business Q&A and architecture design records. It also drafts a design for a supplied requirement. The **2025 Interview Homework D** delivery uses Kill Bill and contains 160 questions in English, Simplified Chinese and Hindi, with one record per language for each question.
 
-[Scenarios and examples](#core-scenarios) · [Delivery files](#formal-delivery) · [Quick start](#first-run-setup)
+[Supported scenarios](#core-scenarios) · [Delivery files](#formal-delivery) · [Quick start](#first-run-setup)
 
 ## 1. Target repository
 
@@ -13,26 +13,15 @@ This project turns a local Java Git repository into source-backed business Q&A a
 
 <a name="core-scenarios"></a>
 <a name="two-core-scenarios"></a>
-## 2. Supported scenarios
+## 2. Supported scenarios (aligned with the assignment)
 
-<a name="business-qa-example"></a>
-### Business Q&A: payment dispatch
+### Scenario 1: Generate business Q&A from a code repository
 
-**Question.** How does `PaymentResource.createComboPayment` handle each transaction type?
+The system identifies business processes and rules in a local code repository and automatically generates questions and answers about existing behavior. Each question and answer includes original code excerpts from the specified Git commit, with file paths and line numbers. A structured trace shows which code and business rules support the answer.
 
-**Answer.** `AUTHORIZE` calls `createAuthorizationWithPaymentControl`, `PURCHASE` calls `createPurchaseWithPaymentControl`, and `CREDIT` calls `createCreditWithPaymentControl` on `paymentApi`. An unsupported type returns HTTP 412. For the three supported types, the method builds the payment response after calling the payment API.
+### Scenario 2: Design an architecture for a supplied requirement
 
-**Evidence.** Find question `repo.qa.509d700084a978c65b0b` in the business JSONL. Follow `reasoning_trace` to the cited `evidence` and lines 745–764 of `PaymentResource.java`. [Business JSONL](outputs/killbill-formal-release/business-qa.jsonl) · [Pinned source](https://github.com/killbill/killbill/blob/5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9/jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/PaymentResource.java#L745-L764)
-
-<a name="external-requirement-example"></a>
-<a name="architecture-design-invoice-item-dry-run"></a>
-### Architecture design: invoice-item custom-field dry run
-
-**Requirement.** Add `dryRun=true` to invoice-item custom-field updates so callers can validate without persisting changes.
-
-**Proposal and acceptance.** Run the existing field validation before branching. With valid input and `dryRun=true`, return HTTP 204 without writing. With the flag omitted, retain the existing write and response. Invalid input still follows the existing error path. The local Qwen model generated this proposal. Independent Git verification checked the citations. The acceptance cases describe the proposed behavior and are pending human review. The Java change has yet to be implemented, so post-implementation tests have not run.
-
-**Evidence.** `InvoiceItemResource.java` lines 144–158 show the entry point. `JaxRsResourceBase.java` lines 277–289 show validation, persistence and the current response. The design JSONL links these excerpts to `design_trace`. [Input](outputs/killbill-formal-release/examples/invoice-item-field-dry-run/input.json) · [Design and trace](outputs/killbill-formal-release/examples/invoice-item-field-dry-run/architecture-design.jsonl) · [Structured plan](outputs/killbill-formal-release/examples/invoice-item-field-dry-run/requirement-plan.json) · [Model run report](outputs/killbill-formal-release/examples/invoice-item-field-dry-run/generation-report.json) · [Git verification](outputs/killbill-formal-release/examples/invoice-item-field-dry-run/delivery-verification.json)
+When a user provides a new requirement, the system finds relevant source code and proposes a design based on the repository's existing architectural layers, business rules, and execution flows. Each proposal includes relevant code excerpts and a structured design trace that explains how the existing implementation informs design decisions. It also includes verifiable acceptance criteria.
 
 ## 3. Core design principles
 
@@ -54,9 +43,9 @@ Identify business entry points, trace business flows through the call graph, and
 ↓
 Generate business Q&A and architecture design Q&A from business flows and source evidence
 ↓
-Validate records in all three languages and their source citations, then split the data by source group into training and test sets
+Validate records in all three languages and their source citations, then write the original Q&A records and generation report
 ↓
-Export the datasets and validation reports
+Split the data by source group into training and test sets, then export the split and Alpaca files
 ↓
 (Optional) Fine-tune a small model, generate answers on the test set, and evaluate them
 ```
@@ -74,7 +63,7 @@ Export the datasets and validation reports
 | Step | Python package or file | Purpose |
 | --- | --- | --- |
 | **1. Entry point and task dispatch** | `src/data_pipeline/` | Accept inputs and dispatch the requested workflow. Manage run directories and output files. |
-| 1-1 | `src/data_pipeline/generate_dataset.py` | Route requests to automatic batch generation, design from a supplied requirement, or question-bank lookup. In automatic mode, run validation (4-1), write outputs (1-2), then split the data (4-2) if the question targets are met. |
+| 1-1 | `src/data_pipeline/generate_dataset.py` | Dispatch to automatic batch generation (3-1), design from a supplied requirement (3-5), or question-bank lookup (3-7). For a submitted question, search the bank for the current repository and Git commit first. On a hit, return the verified existing answer and end the branch before building the call graph (2-2). On a miss, prepare a matching Astra adapter (5-4) before source analysis (2) and local inference (3-7). Automatic batches still validate (4-1) and write outputs (1-2), then split the data (4-2) if the question targets are met. |
 | 1-2 | `src/data_pipeline/run_output.py` | Create timestamped run directories, handle output paths, and write records and generation reports. |
 | **2. Repository analysis** | `src/source_analysis/` | Read the pinned commit, build the Java call graph, and locate source evidence. |
 | 2-1 | `src/source_analysis/git_source.py` | Identify the repository and read the bytes of files stored in Git. |
@@ -88,7 +77,7 @@ Export the datasets and validation reports
 | 3-4 | `src/qa_generation/compose_automatic_qa.py` | Compose business answers and design proposals in three languages from the same source-backed facts, rules and evidence. |
 | 3-5 | `src/qa_generation/requirement_design.py` | Read the requirement, call 2-4 to locate relevant source, then hand the evidence to 3-6 to build the design. Model calls go through 3-8 to 3-9. |
 | 3-6 | `src/qa_generation/design_plan_content.py` | Generate and validate a shared design plan, then render it in the requested languages with source references. |
-| 3-7 | `src/qa_generation/question_answer.py` | Look up an answer for the same repository and commit first. On a miss, 1-1 calls 5-4 to prepare a matching Astra adapter, then this branch uses 3-8 for local inference. |
+| 3-7 | `src/qa_generation/question_answer.py` | Search the question bank for the current repository and Git commit, and verify the matching answer’s source evidence. On a hit, 1-1 returns the existing answer and skips call-graph construction (2-2). On a miss, 1-1 prepares the adapter via 5-4 and completes source analysis (2) before this step generates an answer via 3-8. |
 | 3-8 | `src/model_runtime/local_model_client.py` | Start 3-9 as a local subprocess and exchange model requests and responses as JSON lines. |
 | 3-9 | `finetuning/local_model_backend.py` | Load the local base model and any supplied Astra adapter, run inference, and return generated text. |
 | **4. Dataset delivery** | `src/data_pipeline/` | Validate, split, export, recheck and revise datasets. Reuse 1-2 to write run artifacts. |
