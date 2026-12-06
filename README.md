@@ -82,38 +82,167 @@ Split by source group. Export train/test and Alpaca
 - **Design from a requirement.** Locate the relevant source (2-4), then generate the design (3-5, 3-6).
 - **Question-bank lookup.** Search the current repository and commit (3-7). Return a verified hit immediately, before building the call graph (2-2). On a miss, prepare a matching Astra adapter (5-4), then analyze the source (2) and run local inference (3-8).
 
-| Step&nbsp;ID | Python package or file | Purpose |
-| --- | --- | --- |
-| **1** | `src/data_pipeline/` | **Entry point and task dispatch**<br>Accept inputs and dispatch the requested workflow. Manage run directories and output files. |
-| 1-1 | `src/data_pipeline/generate_dataset.py` | Read the input and dispatch the selected workflow. |
-| 1-2 | `src/data_pipeline/run_output.py` | Create timestamped run directories, handle output paths, and write records and generation reports. |
-| **2** | `src/source_analysis/` | **Repository analysis**<br>Read the pinned commit, build the Java call graph, and locate source evidence. |
-| 2-1 | `src/source_analysis/git_source.py` | Identify the repository and read the bytes of files stored in Git. |
-| 2-2 | `src/source_analysis/discover_flows.py` | Parse Java, index classes and methods, resolve calls, and trace reachable code from business entry points. |
-| 2-3 | `src/source_analysis/source_evidence.py` | Extract source by file and line range from the pinned commit and verify quoted excerpts against Git. |
-| 2-4 | `src/source_analysis/design_source_search.py` | Rank relevant entry points and follow their calls to locate implementation evidence for a requirement or question. |
-| **3** | `src/qa_generation/`<br>`src/model_runtime/`<br>`finetuning/` | **Q&A and design generation**<br>Use rules for batch generation, compose designs from requirements, answer questions from the bank, and use local inference where needed. |
-| 3-1 | `src/qa_generation/automatic_question_generation.py` | Select business flows and design cases from the call graph, deduplicate them, and build records using rules. Automatic batches do not call the local model. |
-| 3-2 | `src/qa_generation/lookup_response.py` | Inspect Java lookup responses for status, media type and body shape to support design rules for optional metadata. |
-| 3-3 | `src/qa_generation/design_rules.py` | Infer design approaches and their scope from the operations and conditions found in source workflows. |
-| 3-4 | `src/qa_generation/compose_automatic_qa.py` | Compose business answers and design proposals in three languages from the same source-backed facts, rules and evidence. |
-| 3-5 | `src/qa_generation/requirement_design.py` | Read the requirement, call 2-4 to locate relevant source, then hand the evidence to 3-6 to build the design. Model calls go through 3-8 to 3-9. |
-| 3-6 | `src/qa_generation/design_plan_content.py` | Generate and validate a shared design plan, then render it in the requested languages with source references. |
-| 3-7 | `src/qa_generation/question_answer.py` | Search the question bank for the current repository and Git commit, and verify the matching answer’s source evidence. On a hit, 1-1 returns the existing answer and skips call-graph construction (2-2). On a miss, 1-1 prepares the adapter via 5-4 and completes source analysis (2) before this step generates an answer via 3-8. |
-| 3-8 | `src/model_runtime/local_model_client.py` | Start 3-9 as a local subprocess and exchange model requests and responses as JSON lines. |
-| 3-9 | `finetuning/local_model_backend.py` | Load the local base model and any supplied Astra adapter, run inference, and return generated text. |
-| **4** | `src/data_pipeline/` | **Dataset delivery**<br>Validate, split, export, recheck and revise datasets. Reuse 1-2 to write run artifacts. |
-| 4-1 | `src/data_pipeline/dataset_validation.py` | Check record schemas, source citation references, and consistency across language versions. |
-| 4-2 | `src/data_pipeline/split_dataset.py` | Keep each source group in one partition. Write train and test JSONL, a split manifest and Alpaca exports. |
-| 4-3 | `src/data_pipeline/release_layout.py` | Resolve historical batch IDs and shared artifacts after a release moves folders. |
-| 4-4 | `src/data_pipeline/verify_release.py` | Provide an independent entry point to recheck records and evidence against the pinned source, and validate a split when present. |
-| 4-5 | `src/data_pipeline/revise_dataset.py` | Provide a separate entry point to apply reviewed corrections, recheck the data, and write a new batch. |
-| **5** | `finetuning/`<br>`src/model_runtime/` | **Optional fine-tuning and evaluation**<br>Train and evaluate model adapters and prepare a matching Astra adapter for local Q&A. |
-| 5-1 | `finetuning/train_and_evaluate.py` | Fine-tune Qwen with LoRA and Astra and coordinate evaluation of the base model and both adapters. |
-| 5-2 | `finetuning/smoke_test.py` | Run a small CUDA training and reload check. Supply shared helpers for data encoding, Astra calibration and adapter export. |
-| 5-3 | `finetuning/evaluation.py` | Generate answers on the test set, run deterministic checks, and export materials for human review. |
-| 5-4 | `src/model_runtime/astra_adapter_manager.py` | Verify the training batch and adapter compatibility. Reuse a matching adapter or call 5-5 if training is needed and the prerequisites are met. |
-| 5-5 | `finetuning/train_question_astra.py` | Train Astra on the matched data for offline Q&A, export the adapter and verify that it reloads. |
+<table>
+  <thead>
+    <tr>
+      <th width="245" scope="col">Step ID</th>
+      <th scope="col">Python package or file</th>
+      <th scope="col">Purpose</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>1 Entry point and task dispatch</strong></td>
+      <td><code>src/data_pipeline/</code></td>
+      <td>Accept inputs and dispatch the requested workflow. Manage run directories and output files.</td>
+    </tr>
+    <tr>
+      <td>1-1</td>
+      <td><code>src/data_pipeline/generate_dataset.py</code></td>
+      <td>Read the input and dispatch the selected workflow.</td>
+    </tr>
+    <tr>
+      <td>1-2</td>
+      <td><code>src/data_pipeline/run_output.py</code></td>
+      <td>Create timestamped run directories, handle output paths, and write records and generation reports.</td>
+    </tr>
+    <tr>
+      <td><strong>2 Repository analysis</strong></td>
+      <td><code>src/source_analysis/</code></td>
+      <td>Read the pinned commit, build the Java call graph, and locate source evidence.</td>
+    </tr>
+    <tr>
+      <td>2-1</td>
+      <td><code>src/source_analysis/git_source.py</code></td>
+      <td>Identify the repository and read the bytes of files stored in Git.</td>
+    </tr>
+    <tr>
+      <td>2-2</td>
+      <td><code>src/source_analysis/discover_flows.py</code></td>
+      <td>Parse Java, index classes and methods, resolve calls, and trace reachable code from business entry points.</td>
+    </tr>
+    <tr>
+      <td>2-3</td>
+      <td><code>src/source_analysis/source_evidence.py</code></td>
+      <td>Extract source by file and line range from the pinned commit and verify quoted excerpts against Git.</td>
+    </tr>
+    <tr>
+      <td>2-4</td>
+      <td><code>src/source_analysis/design_source_search.py</code></td>
+      <td>Rank relevant entry points and follow their calls to locate implementation evidence for a requirement or question.</td>
+    </tr>
+    <tr>
+      <td><strong>3 Q&amp;A and design generation</strong></td>
+      <td><code>src/qa_generation/</code><br><code>src/model_runtime/</code><br><code>finetuning/</code></td>
+      <td>Use rules for batch generation, compose designs from requirements, answer questions from the bank, and use local inference where needed.</td>
+    </tr>
+    <tr>
+      <td>3-1</td>
+      <td><code>src/qa_generation/automatic_question_generation.py</code></td>
+      <td>Select business flows and design cases from the call graph, deduplicate them, and build records using rules. Automatic batches do not call the local model.</td>
+    </tr>
+    <tr>
+      <td>3-2</td>
+      <td><code>src/qa_generation/lookup_response.py</code></td>
+      <td>Inspect Java lookup responses for status, media type and body shape to support design rules for optional metadata.</td>
+    </tr>
+    <tr>
+      <td>3-3</td>
+      <td><code>src/qa_generation/design_rules.py</code></td>
+      <td>Infer design approaches and their scope from the operations and conditions found in source workflows.</td>
+    </tr>
+    <tr>
+      <td>3-4</td>
+      <td><code>src/qa_generation/compose_automatic_qa.py</code></td>
+      <td>Compose business answers and design proposals in three languages from the same source-backed facts, rules and evidence.</td>
+    </tr>
+    <tr>
+      <td>3-5</td>
+      <td><code>src/qa_generation/requirement_design.py</code></td>
+      <td>Read the requirement, call 2-4 to locate relevant source, then hand the evidence to 3-6 to build the design. Model calls go through 3-8 to 3-9.</td>
+    </tr>
+    <tr>
+      <td>3-6</td>
+      <td><code>src/qa_generation/design_plan_content.py</code></td>
+      <td>Generate and validate a shared design plan, then render it in the requested languages with source references.</td>
+    </tr>
+    <tr>
+      <td>3-7</td>
+      <td><code>src/qa_generation/question_answer.py</code></td>
+      <td>Search the question bank for the current repository and Git commit, and verify the matching answer’s source evidence. On a hit, 1-1 returns the existing answer and skips call-graph construction (2-2). On a miss, 1-1 prepares the adapter via 5-4 and completes source analysis (2) before this step generates an answer via 3-8.</td>
+    </tr>
+    <tr>
+      <td>3-8</td>
+      <td><code>src/model_runtime/local_model_client.py</code></td>
+      <td>Start 3-9 as a local subprocess and exchange model requests and responses as JSON lines.</td>
+    </tr>
+    <tr>
+      <td>3-9</td>
+      <td><code>finetuning/local_model_backend.py</code></td>
+      <td>Load the local base model and any supplied Astra adapter, run inference, and return generated text.</td>
+    </tr>
+    <tr>
+      <td><strong>4 Dataset delivery</strong></td>
+      <td><code>src/data_pipeline/</code></td>
+      <td>Validate, split, export, recheck and revise datasets. Reuse 1-2 to write run artifacts.</td>
+    </tr>
+    <tr>
+      <td>4-1</td>
+      <td><code>src/data_pipeline/dataset_validation.py</code></td>
+      <td>Check record schemas, source citation references, and consistency across language versions.</td>
+    </tr>
+    <tr>
+      <td>4-2</td>
+      <td><code>src/data_pipeline/split_dataset.py</code></td>
+      <td>Keep each source group in one partition. Write train and test JSONL, a split manifest and Alpaca exports.</td>
+    </tr>
+    <tr>
+      <td>4-3</td>
+      <td><code>src/data_pipeline/release_layout.py</code></td>
+      <td>Resolve historical batch IDs and shared artifacts after a release moves folders.</td>
+    </tr>
+    <tr>
+      <td>4-4</td>
+      <td><code>src/data_pipeline/verify_release.py</code></td>
+      <td>Provide an independent entry point to recheck records and evidence against the pinned source, and validate a split when present.</td>
+    </tr>
+    <tr>
+      <td>4-5</td>
+      <td><code>src/data_pipeline/revise_dataset.py</code></td>
+      <td>Provide a separate entry point to apply reviewed corrections, recheck the data, and write a new batch.</td>
+    </tr>
+    <tr>
+      <td><strong>5 Optional fine-tuning<br>and evaluation</strong></td>
+      <td><code>finetuning/</code><br><code>src/model_runtime/</code></td>
+      <td>Train and evaluate model adapters and prepare a matching Astra adapter for local Q&amp;A.</td>
+    </tr>
+    <tr>
+      <td>5-1</td>
+      <td><code>finetuning/train_and_evaluate.py</code></td>
+      <td>Fine-tune Qwen with LoRA and Astra and coordinate evaluation of the base model and both adapters.</td>
+    </tr>
+    <tr>
+      <td>5-2</td>
+      <td><code>finetuning/smoke_test.py</code></td>
+      <td>Run a small CUDA training and reload check. Supply shared helpers for data encoding, Astra calibration and adapter export.</td>
+    </tr>
+    <tr>
+      <td>5-3</td>
+      <td><code>finetuning/evaluation.py</code></td>
+      <td>Generate answers on the test set, run deterministic checks, and export materials for human review.</td>
+    </tr>
+    <tr>
+      <td>5-4</td>
+      <td><code>src/model_runtime/astra_adapter_manager.py</code></td>
+      <td>Verify the training batch and adapter compatibility. Reuse a matching adapter or call 5-5 if training is needed and the prerequisites are met.</td>
+    </tr>
+    <tr>
+      <td>5-5</td>
+      <td><code>finetuning/train_question_astra.py</code></td>
+      <td>Train Astra on the matched data for offline Q&amp;A, export the adapter and verify that it reloads.</td>
+    </tr>
+  </tbody>
+</table>
 
 ### Supporting tests
 
@@ -130,14 +259,47 @@ Split by source group. Export train/test and Alpaca
 <a name="formal-delivery"></a>
 ## 7. Delivery artifacts
 
-| Artifact | Where to open it | Purpose |
-| --- | --- | --- |
-| [Formal release](outputs/killbill-formal-release) | [Business JSONL](outputs/killbill-formal-release/business-qa.jsonl)<br>[Design JSONL](outputs/killbill-formal-release/architecture-design.jsonl)<br>[Generation report](outputs/killbill-formal-release/generation-report.json) · [Git verification](outputs/killbill-formal-release/delivery-verification.json) | Training and evaluation batch. 110 business questions and 50 design questions produce 480 records. Git verification checked 579 source excerpts. |
-| Formal train/test split | [Original train](outputs/killbill-formal-release/dataset/train.jsonl)<br>[Original test](outputs/killbill-formal-release/dataset/test.jsonl)<br>[Split manifest](outputs/killbill-formal-release/dataset/split-manifest.json) | 384 train and 96 test records. Source groups are disjoint. |
-| Alpaca compatibility export | [Alpaca train](outputs/killbill-formal-release/dataset/train_alpaca.jsonl)<br>[Alpaca test](outputs/killbill-formal-release/dataset/test_alpaca.jsonl)<br>[LLaMA-Factory registry](outputs/killbill-formal-release/dataset/dataset_info.json) | Compatibility files derived from the original split. Formal training used the original JSONL. |
-| [Item-by-item static revision](outputs/killbill-reviewed-dataset) | [Revision report](outputs/killbill-reviewed-dataset/revision-report.json)<br>[Full static review](outputs/killbill-reviewed-dataset/revision-full-review.jsonl)<br>[Business JSONL](outputs/killbill-reviewed-dataset/business-qa.jsonl) · [Design JSONL](outputs/killbill-reviewed-dataset/architecture-design.jsonl)<br>[Generation report](outputs/killbill-reviewed-dataset/generation-report.json) · [Git verification](outputs/killbill-reviewed-dataset/delivery-verification.json) | Issues in 54 targeted questions were resolved, and 612 Git evidence spans were verified. Tests run after implementing the proposed changes: 0. |
-| [Full regeneration reference](outputs/killbill-regeneration-reference) | [Hash comparison](outputs/killbill-regeneration-reference/evidence-migration.json)<br>[Business JSONL](outputs/killbill-regeneration-reference/business-qa.jsonl) · [Design JSONL](outputs/killbill-regeneration-reference/architecture-design.jsonl)<br>[Generation report](outputs/killbill-regeneration-reference/generation-report.json) · [Git verification](outputs/killbill-regeneration-reference/delivery-verification.json) | 627 Git evidence spans. Two recorded runs matched all four JSONL SHA-256 hashes. |
-| [Spring Petclinic cross-repository check](outputs/spring-petclinic-validation) | [Business JSONL](outputs/spring-petclinic-validation/business-qa.jsonl)<br>[Design JSONL](outputs/spring-petclinic-validation/architecture-design.jsonl)<br>[Generation report](outputs/spring-petclinic-validation/generation-report.json) · [Git verification](outputs/spring-petclinic-validation/delivery-verification.json) | At commit `6b2ad3e46f086bcafdb102314a605e837f582e1e`, the Spring MVC check produced 2 business and 2 design questions, 12 records and 10 verified Git evidence spans. |
+<table>
+  <thead>
+    <tr>
+      <th width="345" scope="col">Artifact</th>
+      <th scope="col">Path</th>
+      <th scope="col">Purpose</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td nowrap><a href="outputs/killbill-formal-release">Formal release</a></td>
+      <td nowrap><a href="outputs/killbill-formal-release/business-qa.jsonl">Business JSONL</a><br><a href="outputs/killbill-formal-release/architecture-design.jsonl">Design JSONL</a><br><a href="outputs/killbill-formal-release/generation-report.json">Generation report</a><br><a href="outputs/killbill-formal-release/delivery-verification.json">Git verification</a></td>
+      <td>Training and evaluation batch. 110 business questions and 50 design questions produce 480 records. Git verification checked 579 source excerpts.</td>
+    </tr>
+    <tr>
+      <td nowrap>Formal train/test split</td>
+      <td nowrap><a href="outputs/killbill-formal-release/dataset/train.jsonl">Original train</a><br><a href="outputs/killbill-formal-release/dataset/test.jsonl">Original test</a><br><a href="outputs/killbill-formal-release/dataset/split-manifest.json">Split manifest</a></td>
+      <td>384 train and 96 test records. Source groups are disjoint.</td>
+    </tr>
+    <tr>
+      <td nowrap>Alpaca compatibility export</td>
+      <td nowrap><a href="outputs/killbill-formal-release/dataset/train_alpaca.jsonl">Alpaca train</a><br><a href="outputs/killbill-formal-release/dataset/test_alpaca.jsonl">Alpaca test</a><br><a href="outputs/killbill-formal-release/dataset/dataset_info.json">LLaMA-Factory registry</a></td>
+      <td>Compatibility files derived from the original split. Formal training used the original JSONL.</td>
+    </tr>
+    <tr>
+      <td nowrap><a href="outputs/killbill-reviewed-dataset">Item-by-item static revision</a></td>
+      <td nowrap><a href="outputs/killbill-reviewed-dataset/revision-report.json">Revision report</a><br><a href="outputs/killbill-reviewed-dataset/revision-full-review.jsonl">Full static review</a><br><a href="outputs/killbill-reviewed-dataset/business-qa.jsonl">Business JSONL</a><br><a href="outputs/killbill-reviewed-dataset/architecture-design.jsonl">Design JSONL</a><br><a href="outputs/killbill-reviewed-dataset/generation-report.json">Generation report</a><br><a href="outputs/killbill-reviewed-dataset/delivery-verification.json">Git verification</a></td>
+      <td>Issues in 54 targeted questions were resolved, and 612 Git evidence spans were verified. Tests run after implementing the proposed changes: 0.</td>
+    </tr>
+    <tr>
+      <td nowrap><a href="outputs/killbill-regeneration-reference">Full regeneration reference</a></td>
+      <td nowrap><a href="outputs/killbill-regeneration-reference/evidence-migration.json">Hash comparison</a><br><a href="outputs/killbill-regeneration-reference/business-qa.jsonl">Business JSONL</a><br><a href="outputs/killbill-regeneration-reference/architecture-design.jsonl">Design JSONL</a><br><a href="outputs/killbill-regeneration-reference/generation-report.json">Generation report</a><br><a href="outputs/killbill-regeneration-reference/delivery-verification.json">Git verification</a></td>
+      <td>627 Git evidence spans. Two recorded runs matched all four JSONL SHA-256 hashes.</td>
+    </tr>
+    <tr>
+      <td nowrap><a href="outputs/spring-petclinic-validation">Spring Petclinic cross-repository check</a></td>
+      <td nowrap><a href="outputs/spring-petclinic-validation/business-qa.jsonl">Business JSONL</a><br><a href="outputs/spring-petclinic-validation/architecture-design.jsonl">Design JSONL</a><br><a href="outputs/spring-petclinic-validation/generation-report.json">Generation report</a><br><a href="outputs/spring-petclinic-validation/delivery-verification.json">Git verification</a></td>
+      <td>At commit <code>6b2ad3e46f086bcafdb102314a605e837f582e1e</code>, the Spring MVC check produced 2 business and 2 design questions, 12 records and 10 verified Git evidence spans.</td>
+    </tr>
+  </tbody>
+</table>
 
 <a name="run-it-yourself"></a>
 ## 8. How to run

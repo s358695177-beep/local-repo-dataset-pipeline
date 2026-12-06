@@ -82,38 +82,167 @@
 - **按需求设计。** 先定位相关源码（2-4），再生成方案（3-5、3-6）。
 - **题库查答。** 按当前仓库和提交查询（3-7）。命中并核验后直接返回，跳过调用图构建（2-2）。未命中时先准备匹配的 Astra 适配器（5-4），再分析源码（2）并做本地推理（3-8）。
 
-| 步&#8288;骤 | Python 包或文件 | 用途 |
-| --- | --- | --- |
-| **1** | `src/data_pipeline/` | **入口与任务分派**<br>接收输入、分派任务，并管理每次运行的目录和输出文件。 |
-| 1-1 | `src/data_pipeline/generate_dataset.py` | 读取输入并分派到选定的流程。 |
-| 1-2 | `src/data_pipeline/run_output.py` | 创建带时间戳的运行目录，处理输出路径，写出记录和生成报告。 |
-| **2** | `src/source_analysis/` | **分析代码仓**<br>读取固定提交，构建 Java 调用图，定位源码证据。 |
-| 2-1 | `src/source_analysis/git_source.py` | 识别仓库，读取 Git 中保存的文件原始字节。 |
-| 2-2 | `src/source_analysis/discover_flows.py` | 解析 Java，索引类和方法，解析调用目标，从业务入口追踪可达代码。 |
-| 2-3 | `src/source_analysis/source_evidence.py` | 按文件和行号从固定提交提取源码，比对引文与 Git 原文。 |
-| 2-4 | `src/source_analysis/design_source_search.py` | 按相关程度查找入口并追踪调用，为需求或问题定位实现证据。 |
-| **3** | `src/qa_generation/`<br>`src/model_runtime/`<br>`finetuning/` | **生成问答与设计方案**<br>按规则批量出题，根据给定需求拟定设计，从题库查答，并在需要时使用本地推理。 |
-| 3-1 | `src/qa_generation/automatic_question_generation.py` | 从调用图筛选业务流程和设计案例，去重后按规则组装记录。自动批量出题无需调用本地模型。 |
-| 3-2 | `src/qa_generation/lookup_response.py` | 识别 Java 查询响应的状态码、媒体类型和响应体结构，为可选元数据设计规则提供依据。 |
-| 3-3 | `src/qa_generation/design_rules.py` | 根据源码流程中的操作和条件推断设计方案的机制和适用范围。 |
-| 3-4 | `src/qa_generation/compose_automatic_qa.py` | 用同一组有源码支持的事实、规则和证据，组装三语业务答案和设计方案。 |
-| 3-5 | `src/qa_generation/requirement_design.py` | 读取需求，调用 2-4 定位相关源码，再把证据交给 3-6 生成设计。需要推理时，通过 3-8 调用 3-9。 |
-| 3-6 | `src/qa_generation/design_plan_content.py` | 生成并校验一份共用的设计方案，再按请求的语言写出方案及源码引用。 |
-| 3-7 | `src/qa_generation/question_answer.py` | 在当前仓库和 Git 提交对应的题库中查答，并核验匹配答案的源码证据。命中时由 1-1 返回已有答案，跳过调用图构建（2-2）。未命中时，1-1 先通过 5-4 准备适配器，再完成源码分析（2），然后由本步骤通过 3-8 生成回答。 |
-| 3-8 | `src/model_runtime/local_model_client.py` | 启动 3-9 本地子进程，按行用 JSON 发送模型请求和接收结果。 |
-| 3-9 | `finetuning/local_model_backend.py` | 加载本地基础模型以及传入的 Astra 适配器，执行推理并返回生成文本。 |
-| **4** | `src/data_pipeline/` | **数据交付**<br>负责数据校验、划分、导出、复验和修订，复用 1-2 写出运行产物。 |
-| 4-1 | `src/data_pipeline/dataset_validation.py` | 校验记录 Schema、源码证据引用和各语言版本之间的一致性。 |
-| 4-2 | `src/data_pipeline/split_dataset.py` | 确保同一来源组只进入一侧，写出训练集和测试集 JSONL、划分清单以及 Alpaca 文件。 |
-| 4-3 | `src/data_pipeline/release_layout.py` | 交付目录移动后，仍能找到历史批次标识和共用文件。 |
-| 4-4 | `src/data_pipeline/verify_release.py` | 提供独立复验入口，用固定源码复核记录和证据，如有划分则一并核对。 |
-| 4-5 | `src/data_pipeline/revise_dataset.py` | 提供独立修订入口，应用人工复核后的修正，重新核对数据并写出新批次。 |
-| **5** | `finetuning/`<br>`src/model_runtime/` | **可选微调与评估**<br>训练和评估模型适配器，并为本地查答准备匹配的 Astra 适配器。 |
-| 5-1 | `finetuning/train_and_evaluate.py` | 用 LoRA 和 Astra 微调 Qwen，并组织基础模型和两个适配器的评估。 |
-| 5-2 | `finetuning/smoke_test.py` | 运行小规模 CUDA 训练和重载检查，并提供数据编码、Astra 校准和适配器导出的共用函数。 |
-| 5-3 | `finetuning/evaluation.py` | 在测试集生成答案，执行确定性检查，并导出供人工评审的材料。 |
-| 5-4 | `src/model_runtime/astra_adapter_manager.py` | 核对训练批次和适配器兼容性。复用匹配的适配器，或在需要训练且前提满足时调用 5-5。 |
-| 5-5 | `finetuning/train_question_astra.py` | 用匹配数据为离线问答训练 Astra，导出适配器并验证可以重载。 |
+<table>
+  <thead>
+    <tr>
+      <th width="245" scope="col">步⁠骤</th>
+      <th scope="col">Python 包或文件</th>
+      <th scope="col">用途</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>1 入口与任务分派</strong></td>
+      <td><code>src/data_pipeline/</code></td>
+      <td>接收输入、分派任务，并管理每次运行的目录和输出文件。</td>
+    </tr>
+    <tr>
+      <td>1-1</td>
+      <td><code>src/data_pipeline/generate_dataset.py</code></td>
+      <td>读取输入并分派到选定的流程。</td>
+    </tr>
+    <tr>
+      <td>1-2</td>
+      <td><code>src/data_pipeline/run_output.py</code></td>
+      <td>创建带时间戳的运行目录，处理输出路径，写出记录和生成报告。</td>
+    </tr>
+    <tr>
+      <td><strong>2 分析代码仓</strong></td>
+      <td><code>src/source_analysis/</code></td>
+      <td>读取固定提交，构建 Java 调用图，定位源码证据。</td>
+    </tr>
+    <tr>
+      <td>2-1</td>
+      <td><code>src/source_analysis/git_source.py</code></td>
+      <td>识别仓库，读取 Git 中保存的文件原始字节。</td>
+    </tr>
+    <tr>
+      <td>2-2</td>
+      <td><code>src/source_analysis/discover_flows.py</code></td>
+      <td>解析 Java，索引类和方法，解析调用目标，从业务入口追踪可达代码。</td>
+    </tr>
+    <tr>
+      <td>2-3</td>
+      <td><code>src/source_analysis/source_evidence.py</code></td>
+      <td>按文件和行号从固定提交提取源码，比对引文与 Git 原文。</td>
+    </tr>
+    <tr>
+      <td>2-4</td>
+      <td><code>src/source_analysis/design_source_search.py</code></td>
+      <td>按相关程度查找入口并追踪调用，为需求或问题定位实现证据。</td>
+    </tr>
+    <tr>
+      <td><strong>3 生成问答与设计方案</strong></td>
+      <td><code>src/qa_generation/</code><br><code>src/model_runtime/</code><br><code>finetuning/</code></td>
+      <td>按规则批量出题，根据给定需求拟定设计，从题库查答，并在需要时使用本地推理。</td>
+    </tr>
+    <tr>
+      <td>3-1</td>
+      <td><code>src/qa_generation/automatic_question_generation.py</code></td>
+      <td>从调用图筛选业务流程和设计案例，去重后按规则组装记录。自动批量出题无需调用本地模型。</td>
+    </tr>
+    <tr>
+      <td>3-2</td>
+      <td><code>src/qa_generation/lookup_response.py</code></td>
+      <td>识别 Java 查询响应的状态码、媒体类型和响应体结构，为可选元数据设计规则提供依据。</td>
+    </tr>
+    <tr>
+      <td>3-3</td>
+      <td><code>src/qa_generation/design_rules.py</code></td>
+      <td>根据源码流程中的操作和条件推断设计方案的机制和适用范围。</td>
+    </tr>
+    <tr>
+      <td>3-4</td>
+      <td><code>src/qa_generation/compose_automatic_qa.py</code></td>
+      <td>用同一组有源码支持的事实、规则和证据，组装三语业务答案和设计方案。</td>
+    </tr>
+    <tr>
+      <td>3-5</td>
+      <td><code>src/qa_generation/requirement_design.py</code></td>
+      <td>读取需求，调用 2-4 定位相关源码，再把证据交给 3-6 生成设计。需要推理时，通过 3-8 调用 3-9。</td>
+    </tr>
+    <tr>
+      <td>3-6</td>
+      <td><code>src/qa_generation/design_plan_content.py</code></td>
+      <td>生成并校验一份共用的设计方案，再按请求的语言写出方案及源码引用。</td>
+    </tr>
+    <tr>
+      <td>3-7</td>
+      <td><code>src/qa_generation/question_answer.py</code></td>
+      <td>在当前仓库和 Git 提交对应的题库中查答，并核验匹配答案的源码证据。命中时由 1-1 返回已有答案，跳过调用图构建（2-2）。未命中时，1-1 先通过 5-4 准备适配器，再完成源码分析（2），然后由本步骤通过 3-8 生成回答。</td>
+    </tr>
+    <tr>
+      <td>3-8</td>
+      <td><code>src/model_runtime/local_model_client.py</code></td>
+      <td>启动 3-9 本地子进程，按行用 JSON 发送模型请求和接收结果。</td>
+    </tr>
+    <tr>
+      <td>3-9</td>
+      <td><code>finetuning/local_model_backend.py</code></td>
+      <td>加载本地基础模型以及传入的 Astra 适配器，执行推理并返回生成文本。</td>
+    </tr>
+    <tr>
+      <td><strong>4 数据交付</strong></td>
+      <td><code>src/data_pipeline/</code></td>
+      <td>负责数据校验、划分、导出、复验和修订，复用 1-2 写出运行产物。</td>
+    </tr>
+    <tr>
+      <td>4-1</td>
+      <td><code>src/data_pipeline/dataset_validation.py</code></td>
+      <td>校验记录 Schema、源码证据引用和各语言版本之间的一致性。</td>
+    </tr>
+    <tr>
+      <td>4-2</td>
+      <td><code>src/data_pipeline/split_dataset.py</code></td>
+      <td>确保同一来源组只进入一侧，写出训练集和测试集 JSONL、划分清单以及 Alpaca 文件。</td>
+    </tr>
+    <tr>
+      <td>4-3</td>
+      <td><code>src/data_pipeline/release_layout.py</code></td>
+      <td>交付目录移动后，仍能找到历史批次标识和共用文件。</td>
+    </tr>
+    <tr>
+      <td>4-4</td>
+      <td><code>src/data_pipeline/verify_release.py</code></td>
+      <td>提供独立复验入口，用固定源码复核记录和证据，如有划分则一并核对。</td>
+    </tr>
+    <tr>
+      <td>4-5</td>
+      <td><code>src/data_pipeline/revise_dataset.py</code></td>
+      <td>提供独立修订入口，应用人工复核后的修正，重新核对数据并写出新批次。</td>
+    </tr>
+    <tr>
+      <td><strong>5 可选微调与评估</strong></td>
+      <td><code>finetuning/</code><br><code>src/model_runtime/</code></td>
+      <td>训练和评估模型适配器，并为本地查答准备匹配的 Astra 适配器。</td>
+    </tr>
+    <tr>
+      <td>5-1</td>
+      <td><code>finetuning/train_and_evaluate.py</code></td>
+      <td>用 LoRA 和 Astra 微调 Qwen，并组织基础模型和两个适配器的评估。</td>
+    </tr>
+    <tr>
+      <td>5-2</td>
+      <td><code>finetuning/smoke_test.py</code></td>
+      <td>运行小规模 CUDA 训练和重载检查，并提供数据编码、Astra 校准和适配器导出的共用函数。</td>
+    </tr>
+    <tr>
+      <td>5-3</td>
+      <td><code>finetuning/evaluation.py</code></td>
+      <td>在测试集生成答案，执行确定性检查，并导出供人工评审的材料。</td>
+    </tr>
+    <tr>
+      <td>5-4</td>
+      <td><code>src/model_runtime/astra_adapter_manager.py</code></td>
+      <td>核对训练批次和适配器兼容性。复用匹配的适配器，或在需要训练且前提满足时调用 5-5。</td>
+    </tr>
+    <tr>
+      <td>5-5</td>
+      <td><code>finetuning/train_question_astra.py</code></td>
+      <td>用匹配数据为离线问答训练 Astra，导出适配器并验证可以重载。</td>
+    </tr>
+  </tbody>
+</table>
 
 ### 配套测试
 
@@ -131,14 +260,47 @@
 <a name="正式交付"></a>
 ## 7. 交付产物
 
-| 产物 | 打开哪里 | 用途 |
-| --- | --- | --- |
-| [正式交付](outputs/killbill-formal-release) | [业务 JSONL](outputs/killbill-formal-release/business-qa.jsonl)<br>[设计 JSONL](outputs/killbill-formal-release/architecture-design.jsonl)<br>[生成报告](outputs/killbill-formal-release/generation-report.json) · [Git 复验](outputs/killbill-formal-release/delivery-verification.json) | 用于正式训练和评测。110 道业务题、50 道设计题，共 480 条记录，复验了 579 处 Git 源码引文。 |
-| 正式训练集与测试集 | [原始训练集](outputs/killbill-formal-release/dataset/train.jsonl)<br>[原始测试集](outputs/killbill-formal-release/dataset/test.jsonl)<br>[划分清单](outputs/killbill-formal-release/dataset/split-manifest.json) | 训练集 384 条，测试集 96 条，来源组互不重叠。 |
-| Alpaca 兼容导出 | [Alpaca 训练集](outputs/killbill-formal-release/dataset/train_alpaca.jsonl)<br>[Alpaca 测试集](outputs/killbill-formal-release/dataset/test_alpaca.jsonl)<br>[LLaMA-Factory 注册配置](outputs/killbill-formal-release/dataset/dataset_info.json) | 从原始划分导出的兼容文件。正式训练使用原始 JSONL。 |
-| [逐题静态修订](outputs/killbill-reviewed-dataset) | [修订报告](outputs/killbill-reviewed-dataset/revision-report.json)<br>[全量静态评审](outputs/killbill-reviewed-dataset/revision-full-review.jsonl)<br>[业务 JSONL](outputs/killbill-reviewed-dataset/business-qa.jsonl) · [设计 JSONL](outputs/killbill-reviewed-dataset/architecture-design.jsonl)<br>[生成报告](outputs/killbill-reviewed-dataset/generation-report.json) · [Git 复验](outputs/killbill-reviewed-dataset/delivery-verification.json) | 54 道定向复查题中的问题已解决，复验 612 处 Git 源码引文。拟议改动实施后的测试实际执行 0 项。 |
-| [全量复跑对照](outputs/killbill-regeneration-reference) | [哈希对比](outputs/killbill-regeneration-reference/evidence-migration.json)<br>[业务 JSONL](outputs/killbill-regeneration-reference/business-qa.jsonl) · [设计 JSONL](outputs/killbill-regeneration-reference/architecture-design.jsonl)<br>[生成报告](outputs/killbill-regeneration-reference/generation-report.json) · [Git 复验](outputs/killbill-regeneration-reference/delivery-verification.json) | 复验 627 处 Git 源码引文。报告记录的两次运行中，四份 JSONL 的 SHA-256 全部一致。 |
-| [Spring Petclinic 跨仓验证](outputs/spring-petclinic-validation) | [业务 JSONL](outputs/spring-petclinic-validation/business-qa.jsonl)<br>[设计 JSONL](outputs/spring-petclinic-validation/architecture-design.jsonl)<br>[生成报告](outputs/spring-petclinic-validation/generation-report.json) · [Git 复验](outputs/spring-petclinic-validation/delivery-verification.json) | 在提交 `6b2ad3e46f086bcafdb102314a605e837f582e1e` 上验证 Spring MVC，生成 2 道业务题和 2 道设计题，共 12 条记录，复验了 10 处 Git 源码引文。 |
+<table>
+  <thead>
+    <tr>
+      <th width="345" scope="col">产物</th>
+      <th scope="col">路径</th>
+      <th scope="col">用途</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td nowrap><a href="outputs/killbill-formal-release">正式交付</a></td>
+      <td nowrap><a href="outputs/killbill-formal-release/business-qa.jsonl">业务 JSONL</a><br><a href="outputs/killbill-formal-release/architecture-design.jsonl">设计 JSONL</a><br><a href="outputs/killbill-formal-release/generation-report.json">生成报告</a><br><a href="outputs/killbill-formal-release/delivery-verification.json">Git 复验</a></td>
+      <td>用于正式训练和评测。110 道业务题、50 道设计题，共 480 条记录，复验了 579 处 Git 源码引文。</td>
+    </tr>
+    <tr>
+      <td nowrap>正式训练集与测试集</td>
+      <td nowrap><a href="outputs/killbill-formal-release/dataset/train.jsonl">原始训练集</a><br><a href="outputs/killbill-formal-release/dataset/test.jsonl">原始测试集</a><br><a href="outputs/killbill-formal-release/dataset/split-manifest.json">划分清单</a></td>
+      <td>训练集 384 条，测试集 96 条，来源组互不重叠。</td>
+    </tr>
+    <tr>
+      <td nowrap>Alpaca 兼容导出</td>
+      <td nowrap><a href="outputs/killbill-formal-release/dataset/train_alpaca.jsonl">Alpaca 训练集</a><br><a href="outputs/killbill-formal-release/dataset/test_alpaca.jsonl">Alpaca 测试集</a><br><a href="outputs/killbill-formal-release/dataset/dataset_info.json">LLaMA-Factory 注册配置</a></td>
+      <td>从原始划分导出的兼容文件。正式训练使用原始 JSONL。</td>
+    </tr>
+    <tr>
+      <td nowrap><a href="outputs/killbill-reviewed-dataset">逐题静态修订</a></td>
+      <td nowrap><a href="outputs/killbill-reviewed-dataset/revision-report.json">修订报告</a><br><a href="outputs/killbill-reviewed-dataset/revision-full-review.jsonl">全量静态评审</a><br><a href="outputs/killbill-reviewed-dataset/business-qa.jsonl">业务 JSONL</a><br><a href="outputs/killbill-reviewed-dataset/architecture-design.jsonl">设计 JSONL</a><br><a href="outputs/killbill-reviewed-dataset/generation-report.json">生成报告</a><br><a href="outputs/killbill-reviewed-dataset/delivery-verification.json">Git 复验</a></td>
+      <td>54 道定向复查题中的问题已解决，复验 612 处 Git 源码引文。拟议改动实施后的测试实际执行 0 项。</td>
+    </tr>
+    <tr>
+      <td nowrap><a href="outputs/killbill-regeneration-reference">全量复跑对照</a></td>
+      <td nowrap><a href="outputs/killbill-regeneration-reference/evidence-migration.json">哈希对比</a><br><a href="outputs/killbill-regeneration-reference/business-qa.jsonl">业务 JSONL</a><br><a href="outputs/killbill-regeneration-reference/architecture-design.jsonl">设计 JSONL</a><br><a href="outputs/killbill-regeneration-reference/generation-report.json">生成报告</a><br><a href="outputs/killbill-regeneration-reference/delivery-verification.json">Git 复验</a></td>
+      <td>复验 627 处 Git 源码引文。报告记录的两次运行中，四份 JSONL 的 SHA-256 全部一致。</td>
+    </tr>
+    <tr>
+      <td nowrap><a href="outputs/spring-petclinic-validation">Spring Petclinic 跨仓验证</a></td>
+      <td nowrap><a href="outputs/spring-petclinic-validation/business-qa.jsonl">业务 JSONL</a><br><a href="outputs/spring-petclinic-validation/architecture-design.jsonl">设计 JSONL</a><br><a href="outputs/spring-petclinic-validation/generation-report.json">生成报告</a><br><a href="outputs/spring-petclinic-validation/delivery-verification.json">Git 复验</a></td>
+      <td>在提交 <code>6b2ad3e46f086bcafdb102314a605e837f582e1e</code> 上验证 Spring MVC，生成 2 道业务题和 2 道设计题，共 12 条记录，复验了 10 处 Git 源码引文。</td>
+    </tr>
+  </tbody>
+</table>
 
 <a name="如何复跑"></a>
 ## 8. 如何运行
