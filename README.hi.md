@@ -263,7 +263,7 @@ Java पार्स करें और क्लास, मेथड व क�
 <table>
   <thead>
     <tr>
-      <th width="345" scope="col">सामग्री</th>
+      <th scope="col">सामग्री</th>
       <th scope="col">पथ</th>
       <th scope="col">किस काम के लिए</th>
     </tr>
@@ -297,7 +297,7 @@ Java पार्स करें और क्लास, मेथड व क�
     <tr>
       <td nowrap><a href="outputs/spring-petclinic-validation">Spring Petclinic पर दूसरी रिपॉज़िटरी की जाँच</a></td>
       <td nowrap><a href="outputs/spring-petclinic-validation/business-qa.jsonl">व्यावसायिक JSONL</a><br><a href="outputs/spring-petclinic-validation/architecture-design.jsonl">डिज़ाइन JSONL</a><br><a href="outputs/spring-petclinic-validation/generation-report.json">डेटा बनाने की रिपोर्ट</a><br><a href="outputs/spring-petclinic-validation/delivery-verification.json">Git सत्यापन</a></td>
-      <td>कमिट <code>6b2ad3e46f086bcafdb102314a605e837f582e1e</code> पर Spring MVC की जाँच में 2 व्यावसायिक और 2 डिज़ाइन प्रश्न बने। कुल 12 रिकॉर्ड हैं और Git से 10 स्रोत अंश सत्यापित हैं।</td>
+      <td>कमिट <code>6b2ad3e<wbr>46f086bcafdb102314a605e837f582e1e</code> पर Spring MVC की जाँच में 2 व्यावसायिक और 2 डिज़ाइन प्रश्न बने। कुल 12 रिकॉर्ड हैं और Git से 10 स्रोत अंश सत्यापित हैं।</td>
     </tr>
   </tbody>
 </table>
