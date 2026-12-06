@@ -22,6 +22,187 @@ flowchart LR
 
 [निर्माण CLI](../src/data_pipeline/generate_dataset.py) · [Git के मूल कोड से प्रमाण](../src/source_analysis/source_evidence.py) · [कॉल ग्राफ़](../src/source_analysis/discover_flows.py) · [स्वचालित प्रश्न](../src/qa_generation/automatic_question_generation.py) · [डिज़ाइन नियम](../src/qa_generation/design_rules.py) · [तीन भाषाओं में लेखन](../src/qa_generation/compose_automatic_qa.py) · [बाहरी आवश्यकता](../src/qa_generation/requirement_design.py) · [स्रोत की खोज](../src/source_analysis/design_source_search.py)
 
+<a name="implementation-and-test-map"></a>
+## कार्यान्वयन के चरण और संबंधित टेस्ट
+
+- **स्वचालित बैच।** नियमों से रिकॉर्ड बनाएँ (3-1), जाँचें (4-1) और लिखें (1-2)। लक्ष्य संख्या पूरी होने पर डेटा बाँटें (4-2)।
+- **आवश्यकता से डिज़ाइन।** पहले संबंधित स्रोत ढूँढ़ें (2-4), फिर डिज़ाइन तैयार करें (3-5, 3-6)।
+- **प्रश्न-संग्रह में खोज।** उसी रिपॉज़िटरी और कमिट में खोजें (3-7)। सत्यापित उत्तर मिलते ही उसे लौटाएँ और कॉल ग्राफ़ (2-2) छोड़ दें। उत्तर न मिले तो पहले मेल खाता Astra अडैप्टर तैयार करें (5-4), फिर स्रोत का विश्लेषण (2) और स्थानीय इन्फ़रेंस (3-8) करें।
+
+<table>
+  <thead>
+    <tr>
+      <th width="245" scope="col">चरण संख्या</th>
+      <th scope="col">Python पैकेज या फ़ाइल</th>
+      <th scope="col">उपयोग</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>1 प्रवेश और काम का बँटवारा</strong></td>
+      <td><code>src/data_pipeline/</code></td>
+      <td>इनपुट लें और चुना गया कार्यप्रवाह चलाएँ। हर रन की निर्देशिका और आउटपुट फ़ाइलें संभालें।</td>
+    </tr>
+    <tr>
+      <td>1-1</td>
+      <td><code>src/data_pipeline/generate_dataset.py</code></td>
+      <td>इनपुट पढ़ें और चुना गया कार्यप्रवाह चलाएँ।</td>
+    </tr>
+    <tr>
+      <td>1-2</td>
+      <td><code>src/data_pipeline/run_output.py</code></td>
+      <td>समय-मुद्रा वाली रन निर्देशिकाएँ बनाएँ, आउटपुट का पथ संभालें और रिकॉर्ड व निर्माण रिपोर्ट लिखें。</td>
+    </tr>
+    <tr>
+      <td><strong>2 रिपॉज़िटरी का विश्लेषण</strong></td>
+      <td><code>src/source_analysis/</code></td>
+      <td>तय कमिट पढ़ें, Java कॉल ग्राफ़ बनाएँ और स्रोत साक्ष्य ढूँढ़ें।</td>
+    </tr>
+    <tr>
+      <td>2-1</td>
+      <td><code>src/source_analysis/git_source.py</code></td>
+      <td>रिपॉज़िटरी की पहचान करें और Git में रखी फ़ाइलों के मूल बाइट पढ़ें।</td>
+    </tr>
+    <tr>
+      <td>2-2</td>
+      <td><code>src/source_analysis/discover_flows.py</code></td>
+      <td>Java पार्स करें, क्लास और मेथड का इंडेक्स बनाएँ, कॉल के लक्ष्य पता करें और व्यावसायिक प्रवेश बिंदुओं से पहुँच सकने वाला कोड खोजें।</td>
+    </tr>
+    <tr>
+      <td>2-3</td>
+      <td><code>src/source_analysis/source_evidence.py</code></td>
+      <td>तय कमिट से फ़ाइल और पंक्ति सीमा के अनुसार स्रोत अंश निकालें और उन्हें Git के मूल अंशों से मिलाएँ।</td>
+    </tr>
+    <tr>
+      <td>2-4</td>
+      <td><code>src/source_analysis/design_source_search.py</code></td>
+      <td>आवश्यकता या प्रश्न से जुड़े प्रवेश बिंदुओं को प्रासंगिकता के क्रम में रखें और कार्यान्वयन का साक्ष्य ढूँढ़ने के लिए उनकी कॉल का अनुसरण करें।</td>
+    </tr>
+    <tr>
+      <td><strong>3 प्रश्नोत्तर और डिज़ाइन तैयार करना</strong></td>
+      <td><code>src/qa_generation/</code><br><code>src/model_runtime/</code><br><code>finetuning/</code></td>
+      <td>नियमों से बैच में प्रश्न बनाएँ, दी गई आवश्यकता से डिज़ाइन तैयार करें, प्रश्न-संग्रह से उत्तर खोजें और ज़रूरत पड़ने पर स्थानीय इन्फ़रेंस चलाएँ।</td>
+    </tr>
+    <tr>
+      <td>3-1</td>
+      <td><code>src/qa_generation/automatic_question_generation.py</code></td>
+      <td>कॉल ग्राफ़ से व्यावसायिक प्रवाह और डिज़ाइन मामले चुनें, दोहराव हटाएँ और नियमों से रिकॉर्ड बनाएँ। स्वचालित बैच के लिए स्थानीय मॉडल की ज़रूरत नहीं है।</td>
+    </tr>
+    <tr>
+      <td>3-2</td>
+      <td><code>src/qa_generation/lookup_response.py</code></td>
+      <td>वैकल्पिक मेटाडेटा के डिज़ाइन नियमों के लिए Java क्वेरी रिस्पॉन्स का स्टेटस कोड, मीडिया प्रकार और बॉडी की संरचना पहचानें।</td>
+    </tr>
+    <tr>
+      <td>3-3</td>
+      <td><code>src/qa_generation/design_rules.py</code></td>
+      <td>स्रोत कोड के प्रवाह में मिली कार्रवाइयों और शर्तों से डिज़ाइन के तरीके और उनका दायरा तय करें।</td>
+    </tr>
+    <tr>
+      <td>3-4</td>
+      <td><code>src/qa_generation/compose_automatic_qa.py</code></td>
+      <td>स्रोत से पुष्ट समान तथ्यों, नियमों और साक्ष्यों से तीन भाषाओं में व्यावसायिक उत्तर और डिज़ाइन प्रस्ताव बनाएँ।</td>
+    </tr>
+    <tr>
+      <td>3-5</td>
+      <td><code>src/qa_generation/requirement_design.py</code></td>
+      <td>आवश्यकता पढ़ें, संबंधित स्रोत ढूँढ़ने के लिए 2-4 का उपयोग करें और डिज़ाइन बनाने के लिए साक्ष्य 3-6 को दें। मॉडल की ज़रूरत होने पर 3-8 के ज़रिए 3-9 चलाएँ।</td>
+    </tr>
+    <tr>
+      <td>3-6</td>
+      <td><code>src/qa_generation/design_plan_content.py</code></td>
+      <td>एक साझा डिज़ाइन योजना बनाएँ और उसकी जाँच करें। फिर माँगी गई भाषाओं में उसे स्रोत संदर्भों के साथ लिखें।</td>
+    </tr>
+    <tr>
+      <td>3-7</td>
+      <td><code>src/qa_generation/question_answer.py</code></td>
+      <td>मौजूदा रिपॉज़िटरी और Git कमिट के प्रश्न-संग्रह में उत्तर खोजें और मिले उत्तर का स्रोत साक्ष्य जाँचें। उत्तर मिलने पर 1-1 वही उत्तर लौटाता है और कॉल ग्राफ़ (2-2) नहीं बनाता। उत्तर न मिलने पर 1-1 पहले 5-4 से अडैप्टर तैयार करता है और स्रोत का विश्लेषण (2) पूरा करता है। उसके बाद 3-8 के ज़रिए उत्तर बनाएँ।</td>
+    </tr>
+    <tr>
+      <td>3-8</td>
+      <td><code>src/model_runtime/local_model_client.py</code></td>
+      <td>3-9 को स्थानीय उपप्रक्रिया के रूप में शुरू करें और मॉडल के अनुरोध व जवाब JSON की अलग-अलग पंक्तियों में भेजें और लें।</td>
+    </tr>
+    <tr>
+      <td>3-9</td>
+      <td><code>finetuning/local_model_backend.py</code></td>
+      <td>स्थानीय आधार मॉडल और दिया गया Astra अडैप्टर लोड करें, इन्फ़रेंस चलाएँ और तैयार टेक्स्ट लौटाएँ।</td>
+    </tr>
+    <tr>
+      <td><strong>4 डेटा की डिलीवरी</strong></td>
+      <td><code>src/data_pipeline/</code></td>
+      <td>डेटासेट की जाँच करें, उसे बाँटें, निर्यात करें, दोबारा जाँचें और संशोधित करें। रन की सामग्री लिखने के लिए 1-2 का उपयोग करें।</td>
+    </tr>
+    <tr>
+      <td>4-1</td>
+      <td><code>src/data_pipeline/dataset_validation.py</code></td>
+      <td>रिकॉर्ड का Schema, स्रोत साक्ष्य के संदर्भ और भाषा संस्करणों के बीच संगति जाँचें।</td>
+    </tr>
+    <tr>
+      <td>4-2</td>
+      <td><code>src/data_pipeline/split_dataset.py</code></td>
+      <td>हर स्रोत समूह को एक ही हिस्से में रखें। प्रशिक्षण और परीक्षण की JSONL फ़ाइलें, विभाजन का मैनिफ़ेस्ट और Alpaca निर्यात लिखें।</td>
+    </tr>
+    <tr>
+      <td>4-3</td>
+      <td><code>src/data_pipeline/release_layout.py</code></td>
+      <td>रिलीज़ का फ़ोल्डर बदलने पर भी पुराने बैच की पहचान और साझा फ़ाइलें ढूँढ़ें।</td>
+    </tr>
+    <tr>
+      <td>4-4</td>
+      <td><code>src/data_pipeline/verify_release.py</code></td>
+      <td>अलग प्रवेश बिंदु से रिकॉर्ड और साक्ष्य तय स्रोत से फिर मिलाएँ। डेटा का विभाजन हो चुका हो तो उसे भी जाँचें।</td>
+    </tr>
+    <tr>
+      <td>4-5</td>
+      <td><code>src/data_pipeline/revise_dataset.py</code></td>
+      <td>अलग प्रवेश बिंदु से समीक्षा में तय सुधार लागू करें, डेटा फिर जाँचें और नया बैच लिखें।</td>
+    </tr>
+    <tr>
+      <td><strong>5 वैकल्पिक फ़ाइन-ट्यूनिंग<br>और मूल्यांकन</strong></td>
+      <td><code>finetuning/</code><br><code>src/model_runtime/</code></td>
+      <td>मॉडल अडैप्टर का प्रशिक्षण और मूल्यांकन करें। स्थानीय प्रश्नोत्तर के लिए मेल खाता Astra अडैप्टर तैयार करें।</td>
+    </tr>
+    <tr>
+      <td>5-1</td>
+      <td><code>finetuning/train_and_evaluate.py</code></td>
+      <td>LoRA और Astra से Qwen को फ़ाइन-ट्यून करें। आधार मॉडल और दोनों अडैप्टर का मूल्यांकन चलाएँ।</td>
+    </tr>
+    <tr>
+      <td>5-2</td>
+      <td><code>finetuning/smoke_test.py</code></td>
+      <td>CUDA पर छोटे प्रशिक्षण और दोबारा लोड करने की जाँच चलाएँ। डेटा एन्कोडिंग, Astra कैलिब्रेशन और अडैप्टर निर्यात के लिए साझा फ़ंक्शन दें।</td>
+    </tr>
+    <tr>
+      <td>5-3</td>
+      <td><code>finetuning/evaluation.py</code></td>
+      <td>परीक्षण सेट पर उत्तर बनाएँ, तय नियमों से जाँचें और मानवीय समीक्षा की सामग्री निर्यात करें।</td>
+    </tr>
+    <tr>
+      <td>5-4</td>
+      <td><code>src/model_runtime/astra_adapter_manager.py</code></td>
+      <td>प्रशिक्षण बैच और अडैप्टर की संगतता जाँचें। मेल खाता अडैप्टर दोबारा इस्तेमाल करें, या प्रशिक्षण की ज़रूरत और उसकी शर्तें पूरी होने पर 5-5 चलाएँ।</td>
+    </tr>
+    <tr>
+      <td>5-5</td>
+      <td><code>finetuning/train_question_astra.py</code></td>
+      <td>ऑफ़लाइन प्रश्नोत्तर के लिए मेल खाते डेटा पर Astra प्रशिक्षित करें, अडैप्टर निर्यात करें और जाँचें कि वह दोबारा लोड होता है।</td>
+    </tr>
+  </tbody>
+</table>
+
+### संबंधित परीक्षण
+
+| संबंधित&nbsp;चरण | Python फ़ाइल | परीक्षण का दायरा |
+| --- | --- | --- |
+| 1-1 | `tests/test_generate_dataset.py` | डेटा निर्माण का प्रवेश बिंदु, जिसमें लिखने और बाँटने से पहले की जाँच शामिल है। |
+| 2-2 | `tests/test_discover_flows.py` | कॉल के लक्ष्य, कॉलबैक और अपुष्ट उम्मीदवारों की पहचान। |
+| 3-1 | `tests/test_automatic_question_generation.py` | व्यावसायिक और डिज़ाइन नियम, दोहराव हटाना और तीनों भाषाओं में साक्ष्य का मेल। |
+| 3-5 | `tests/test_requirement_design.py` | आवश्यकता का इनपुट, स्रोत खोज और डिज़ाइन में तय व्यवहार। |
+| 3-7 | `tests/test_question_answer.py` | प्रश्न-संग्रह में मेल, साक्ष्य की जाँच और उत्तर न मिलने पर अडैप्टर की तैयारी। |
+| 4-1 | `tests/test_dataset_format.py` | रिकॉर्ड का Schema, भाषाओं का कवरेज और संदर्भ की जाँच। |
+| 4-2 | `tests/test_split_dataset.py` | स्रोत समूह के आधार पर विभाजन, फिर चलाने पर वही नतीजा और Alpaca निर्यात। |
+
 <a name="shared-fields"></a>
 ## साझा फ़ील्ड
 
@@ -78,4 +259,4 @@ flowchart LR
 
 Alpaca निर्यात मौजूदा विभाजन और पंक्तियों का क्रम लेता है। `instruction` में मूल `input`, Alpaca के `input` में स्ट्रिंग बनाया गया `evidence` और `output` में पूरा मूल `output` ऑब्जेक्ट स्ट्रिंग के रूप में है। रजिस्ट्री `prompt`, `query` और `response` को इन तीन स्तंभों से जोड़ती है। नया विभाजन निर्यात को भी नया करता है। केवल निर्यात चलाने पर मूल JSONL और विभाजन सूची नहीं बदलते। औपचारिक प्रशिक्षण मूल प्रारूप पर हुआ था।
 
-[पहली बार चलाने और निर्यात के कमांड](../README.hi.md#first-run-setup)
+[पहली बार चलाने के कमांड](../README.hi.md#first-run-setup) · [Alpaca निर्यात का कमांड](../README.hi.md#प्रश्न-संग्रह-में-खोज-और-alpaca-निर्यात)

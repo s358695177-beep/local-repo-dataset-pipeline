@@ -5,7 +5,7 @@
 <a name="从这里开始"></a>
 本项目把本地 Java Git 仓库转成有源码依据的业务问答和架构设计记录，也能根据给定需求拟定设计方案。**2025 Interview Homework D** 的交付使用 Kill Bill，共 160 道题，每道题各有英文、简体中文和印地语记录。
 
-[支持的场景](#core-scenarios) · [交付文件](#formal-delivery) · [快速开始](#first-run-setup)
+[支持的场景](#core-scenarios) · [快速开始](#quick-start) · [交付文件](#formal-delivery) · [详细用法](#detailed-usage) · [微调与评测](#local-model-and-adapter-setup)
 
 ## 1. 目标仓库
 
@@ -41,14 +41,72 @@
 - 设计方案及相关代码片段。
 - 结构化设计追踪，说明现有实现如何影响设计决策，并给出可验证的验收条件。
 
-## 3. 核心设计原则
+<a name="如何复跑"></a>
+<a name="8-如何运行"></a>
+<a name="quick-start"></a>
+<a name="first-run-setup"></a>
+## 3. 快速开始
+
+在本项目根目录打开 **Windows PowerShell**。安装 Git 和带 Windows `py` 启动器的 Python 3.14。将 `C:/repos/killbill` 换成本地 Kill Bill 路径，也可以填可写父目录下尚未创建的路径。克隆、获取提交和安装依赖需要联网。按下列顺序运行 [PowerShell 脚本](scripts/run.ps1)。
+
+<a name="首次运行准备"></a>
+<a name="环境准备"></a>
+### 环境准备和快速验证
+
+**准备流水线。** 检查或从预期的 `origin` 获取 Kill Bill 固定提交，创建或复用 `.flow-venv`，并安装 `requirements-flow.txt` 中的依赖。
+
+```powershell
+.\scripts\run.ps1 setup -Repo 'C:/repos/killbill'
+```
+
+<a name="复验交付并生成小样例"></a>
+<a name="复验正式交付"></a>
+
+**复验正式交付。** 只读校验应确认 160 道题、480 条记录和 579 处 Git 源码引文，训练集和测试集的来源组无交集。
+
+```powershell
+.\scripts\run.ps1 verify -Repo 'C:/repos/killbill'
+```
+
+<a name="生成最小样例"></a>
+
+**生成最小样例。** 预期生成一道业务题和一道设计题，每题三语，共六条记录。在 `Run directory:` 打印的时间戳目录中查看 `business-qa.jsonl`、`architecture-design.jsonl` 和 `generation-report.json`。
+
+```powershell
+.\scripts\run.ps1 sample -Repo 'C:/repos/killbill'
+```
+
+默认在 `outputs/` 下为本次运行创建时间戳目录。
+
+<a name="pipeline-environment"></a>
+### 使用自己的 Java Git 仓库
+
+安装 Git 和带 Windows `py` 启动器的 Python 3.14 后，在项目根目录打开 Windows PowerShell，准备 `.flow-venv` 并安装 `requirements-flow.txt` 中的依赖。`setup -Repo` 专用于固定版本的 Kill Bill。分析其他本地 Java Git 仓库时，直接用下面的 Python CLI。将 `$repo` 换成本地仓库路径。要复现指定版本，把 `HEAD` 换成该仓库中已有的 Git 提交。
+
+```powershell
+$flow = '.\.flow-venv\Scripts\python.exe'
+if (-not (Test-Path -LiteralPath $flow)) { py -3.14 -m venv .flow-venv }
+& $flow -m pip install -r requirements-flow.txt
+$env:PYTHONPATH = Join-Path (Get-Location) 'src'
+$repo = 'C:/repos/my-java-project'
+$commit = 'HEAD'
+& $flow -B -m data_pipeline.generate_dataset --repo $repo --commit $commit --auto-pilot 1 1
+```
+
+`--auto-pilot 1 1` 请求生成一道业务题和一道设计题，每题三语。`Run directory:` 会打印 `outputs/` 下的时间戳目录，打开其中的 `business-qa.jsonl`、`architecture-design.jsonl` 和 `generation-report.json`。分析过程只读源码仓库。
+
+流水线识别 Java 中的 JAX-RS 路由、Spring MVC 路由和事件处理入口。静态分析可能无法解析部分调用，仓库也可能没有足够的合格候选。划分至少需要两个来源组。固定提交的 Spring Petclinic 用 `1 1` 会写出同组的六条记录，随后报告划分错误。对这个版本使用 `2 2` 可补足来源组，完成整个流程。
+
+<a name="3-核心设计原则"></a>
+## 4. 核心设计原则
 
 1. **用调用图定位相关代码。** 用 Tree-sitter 解析完整 Java 文件，识别入口、追踪可解析的调用，并保留无法继续追踪的位置，明确证据能支持到哪里。
 2. **用固定 Git 提交复核引文。** 按仓库相对路径和起止行号读取原文（含首尾两行），校验记录结构与证据引用，再独立运行复验器，把引用内容与 Git 原文比对。
 3. **按来源组划分。** 用 `group_id` 确保共用底层业务操作和证据的题目及其所有语言版本，一起进入训练集或测试集。
 
 <a name="流程总览"></a>
-## 4. 端到端流程
+<a name="4-端到端流程"></a>
+## 5. 端到端流程
 
 ```
 读取本地代码仓指定 Git 提交的 Java 源码
@@ -68,7 +126,8 @@
 （可选）微调小模型，生成并评估测试集答案
 ```
 
-## 5. 文档导览
+<a name="5-文档导览"></a>
+## 6. 文档导览
 
 | 文档 | 用途 |
 | --- | --- |
@@ -76,189 +135,27 @@
 | [JSON Schema](schemas/record.schema.json) | 用于校验两类记录的机器可读规则。 |
 | [Windows 桌面指南](docs/windows-desktop.zh-CN.md) | Tkinter 启动方式、工作区、本地题库查询和可选模型配置。 |
 
-## 6. 流程步骤
+<a name="6-流程步骤"></a>
+## 7. 流程步骤
 
-- **自动批量出题。** 按规则生成（3-1）、校验（4-1）、写出（1-2），达到目标题量后划分数据（4-2）。
-- **按需求设计。** 先定位相关源码（2-4），再生成方案（3-5、3-6）。
-- **题库查答。** 按当前仓库和提交查询（3-7）。命中并核验后直接返回，跳过调用图构建（2-2）。未命中时先准备匹配的 Astra 适配器（5-4），再分析源码（2）并做本地推理（3-8）。
+程序用调用图定位相关 Java 代码，根据证据生成业务问答和设计记录，并校验三语版本。划分训练集和测试集时，相同 `group_id` 的记录留在同一侧。交付复验器把引文与固定 Git 提交的原文比对。
 
-<table>
-  <thead>
-    <tr>
-      <th width="245" scope="col">步⁠骤</th>
-      <th scope="col">Python 包或文件</th>
-      <th scope="col">用途</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><strong>1 入口与任务分派</strong></td>
-      <td><code>src/data_pipeline/</code></td>
-      <td>接收输入、分派任务，并管理每次运行的目录和输出文件。</td>
-    </tr>
-    <tr>
-      <td>1-1</td>
-      <td><code>src/data_pipeline/generate_dataset.py</code></td>
-      <td>读取输入并分派到选定的流程。</td>
-    </tr>
-    <tr>
-      <td>1-2</td>
-      <td><code>src/data_pipeline/run_output.py</code></td>
-      <td>创建带时间戳的运行目录，处理输出路径，写出记录和生成报告。</td>
-    </tr>
-    <tr>
-      <td><strong>2 分析代码仓</strong></td>
-      <td><code>src/source_analysis/</code></td>
-      <td>读取固定提交，构建 Java 调用图，定位源码证据。</td>
-    </tr>
-    <tr>
-      <td>2-1</td>
-      <td><code>src/source_analysis/git_source.py</code></td>
-      <td>识别仓库，读取 Git 中保存的文件原始字节。</td>
-    </tr>
-    <tr>
-      <td>2-2</td>
-      <td><code>src/source_analysis/discover_flows.py</code></td>
-      <td>解析 Java，索引类和方法，解析调用目标，从业务入口追踪可达代码。</td>
-    </tr>
-    <tr>
-      <td>2-3</td>
-      <td><code>src/source_analysis/source_evidence.py</code></td>
-      <td>按文件和行号从固定提交提取源码，比对引文与 Git 原文。</td>
-    </tr>
-    <tr>
-      <td>2-4</td>
-      <td><code>src/source_analysis/design_source_search.py</code></td>
-      <td>按相关程度查找入口并追踪调用，为需求或问题定位实现证据。</td>
-    </tr>
-    <tr>
-      <td><strong>3 生成问答与设计方案</strong></td>
-      <td><code>src/qa_generation/</code><br><code>src/model_runtime/</code><br><code>finetuning/</code></td>
-      <td>按规则批量出题，根据给定需求拟定设计，从题库查答，并在需要时使用本地推理。</td>
-    </tr>
-    <tr>
-      <td>3-1</td>
-      <td><code>src/qa_generation/automatic_question_generation.py</code></td>
-      <td>从调用图筛选业务流程和设计案例，去重后按规则组装记录。自动批量出题无需调用本地模型。</td>
-    </tr>
-    <tr>
-      <td>3-2</td>
-      <td><code>src/qa_generation/lookup_response.py</code></td>
-      <td>识别 Java 查询响应的状态码、媒体类型和响应体结构，为可选元数据设计规则提供依据。</td>
-    </tr>
-    <tr>
-      <td>3-3</td>
-      <td><code>src/qa_generation/design_rules.py</code></td>
-      <td>根据源码流程中的操作和条件推断设计方案的机制和适用范围。</td>
-    </tr>
-    <tr>
-      <td>3-4</td>
-      <td><code>src/qa_generation/compose_automatic_qa.py</code></td>
-      <td>用同一组有源码支持的事实、规则和证据，组装三语业务答案和设计方案。</td>
-    </tr>
-    <tr>
-      <td>3-5</td>
-      <td><code>src/qa_generation/requirement_design.py</code></td>
-      <td>读取需求，调用 2-4 定位相关源码，再把证据交给 3-6 生成设计。需要推理时，通过 3-8 调用 3-9。</td>
-    </tr>
-    <tr>
-      <td>3-6</td>
-      <td><code>src/qa_generation/design_plan_content.py</code></td>
-      <td>生成并校验一份共用的设计方案，再按请求的语言写出方案及源码引用。</td>
-    </tr>
-    <tr>
-      <td>3-7</td>
-      <td><code>src/qa_generation/question_answer.py</code></td>
-      <td>在当前仓库和 Git 提交对应的题库中查答，并核验匹配答案的源码证据。命中时由 1-1 返回已有答案，跳过调用图构建（2-2）。未命中时，1-1 先通过 5-4 准备适配器，再完成源码分析（2），然后由本步骤通过 3-8 生成回答。</td>
-    </tr>
-    <tr>
-      <td>3-8</td>
-      <td><code>src/model_runtime/local_model_client.py</code></td>
-      <td>启动 3-9 本地子进程，按行用 JSON 发送模型请求和接收结果。</td>
-    </tr>
-    <tr>
-      <td>3-9</td>
-      <td><code>finetuning/local_model_backend.py</code></td>
-      <td>加载本地基础模型以及传入的 Astra 适配器，执行推理并返回生成文本。</td>
-    </tr>
-    <tr>
-      <td><strong>4 数据交付</strong></td>
-      <td><code>src/data_pipeline/</code></td>
-      <td>负责数据校验、划分、导出、复验和修订，复用 1-2 写出运行产物。</td>
-    </tr>
-    <tr>
-      <td>4-1</td>
-      <td><code>src/data_pipeline/dataset_validation.py</code></td>
-      <td>校验记录 Schema、源码证据引用和各语言版本之间的一致性。</td>
-    </tr>
-    <tr>
-      <td>4-2</td>
-      <td><code>src/data_pipeline/split_dataset.py</code></td>
-      <td>确保同一来源组只进入一侧，写出训练集和测试集 JSONL、划分清单以及 Alpaca 文件。</td>
-    </tr>
-    <tr>
-      <td>4-3</td>
-      <td><code>src/data_pipeline/release_layout.py</code></td>
-      <td>交付目录移动后，仍能找到历史批次标识和共用文件。</td>
-    </tr>
-    <tr>
-      <td>4-4</td>
-      <td><code>src/data_pipeline/verify_release.py</code></td>
-      <td>提供独立复验入口，用固定源码复核记录和证据，如有划分则一并核对。</td>
-    </tr>
-    <tr>
-      <td>4-5</td>
-      <td><code>src/data_pipeline/revise_dataset.py</code></td>
-      <td>提供独立修订入口，应用人工复核后的修正，重新核对数据并写出新批次。</td>
-    </tr>
-    <tr>
-      <td><strong>5 可选微调与评估</strong></td>
-      <td><code>finetuning/</code><br><code>src/model_runtime/</code></td>
-      <td>训练和评估模型适配器，并为本地查答准备匹配的 Astra 适配器。</td>
-    </tr>
-    <tr>
-      <td>5-1</td>
-      <td><code>finetuning/train_and_evaluate.py</code></td>
-      <td>用 LoRA 和 Astra 微调 Qwen，并组织基础模型和两个适配器的评估。</td>
-    </tr>
-    <tr>
-      <td>5-2</td>
-      <td><code>finetuning/smoke_test.py</code></td>
-      <td>运行小规模 CUDA 训练和重载检查，并提供数据编码、Astra 校准和适配器导出的共用函数。</td>
-    </tr>
-    <tr>
-      <td>5-3</td>
-      <td><code>finetuning/evaluation.py</code></td>
-      <td>在测试集生成答案，执行确定性检查，并导出供人工评审的材料。</td>
-    </tr>
-    <tr>
-      <td>5-4</td>
-      <td><code>src/model_runtime/astra_adapter_manager.py</code></td>
-      <td>核对训练批次和适配器兼容性。复用匹配的适配器，或在需要训练且前提满足时调用 5-5。</td>
-    </tr>
-    <tr>
-      <td>5-5</td>
-      <td><code>finetuning/train_question_astra.py</code></td>
-      <td>用匹配数据为离线问答训练 Astra，导出适配器并验证可以重载。</td>
-    </tr>
-  </tbody>
-</table>
+[实现步骤与测试映射](docs/dataset-format.md#implementation-and-test-map)
 
-### 配套测试
+<a name="配套测试"></a>
+<a name="regression-tests"></a>
+回归测试覆盖命令行入口、调用解析、记录与证据校验、三语内容、来源组划分、Alpaca 导出和桌面流程。准备好[流水线环境](#pipeline-environment)后，在项目根目录打开 Windows PowerShell 并运行。
 
-| 对&#8288;应&#8288;步&#8288;骤 | Python 文件 | 覆盖内容 |
-| --- | --- | --- |
-| 1-1 | `tests/test_generate_dataset.py` | 生成入口，包括先校验再写出和划分。 |
-| 2-2 | `tests/test_discover_flows.py` | 调用目标解析、回调和未确认的候选。 |
-| 3-1 | `tests/test_automatic_question_generation.py` | 业务和设计规则、去重和三语证据对齐。 |
-| 3-5 | `tests/test_requirement_design.py` | 需求输入、源码检索和设计约定。 |
-| 3-7 | `tests/test_question_answer.py` | 题库命中、证据核验和未命中后的适配器准备。 |
-| 4-1 | `tests/test_dataset_format.py` | 记录 Schema、语言覆盖和引用校验。 |
-| 4-2 | `tests/test_split_dataset.py` | 来源组划分、划分可复现性和 Alpaca 导出。 |
+```powershell
+$flow = '.\.flow-venv\Scripts\python.exe'
+$env:PYTHONPATH = Join-Path (Get-Location) 'src'
+& $flow -B -m unittest discover -s tests -v
+```
 
 <a name="formal-delivery"></a>
 <a name="正式交付"></a>
-## 7. 交付产物
+<a name="7-交付产物"></a>
+## 8. 交付产物
 
 <table>
   <thead>
@@ -302,39 +199,10 @@
   </tbody>
 </table>
 
-<a name="如何复跑"></a>
-## 8. 如何运行
+<a name="detailed-usage"></a>
+## 9. 详细用法
 
-在本项目根目录打开 **Windows PowerShell**。先安装 Git 和带 Windows `py` 启动器的 Python 3.14。将 `-Repo` 的示例路径换成本机路径。`setup` 和 `petclinic` 也接受可写父目录下尚未创建的路径。克隆、获取提交和安装依赖时需要联网。先运行 `setup`，其余任务会自行设置解释器和 `PYTHONPATH`，可另开窗口执行。 PowerShell 使用 [scripts/run.ps1](scripts/run.ps1)，Git Bash 通过 [scripts/run.sh](scripts/run.sh) 转发到同一个入口。
-
-<a name="first-run-setup"></a>
-<a name="pipeline-environment"></a>
-<a name="首次运行准备"></a>
-<a name="环境准备"></a>
-### 环境准备和快速验证
-
-**准备流水线。** 检查或从预期的 `origin` 获取 Kill Bill 固定提交，创建或复用 `.flow-venv`，并安装 `requirements-flow.txt` 中的依赖。
-
-```powershell
-.\scripts\run.ps1 setup -Repo 'C:/repos/killbill'
-```
-
-<a name="复验交付并生成小样例"></a>
-<a name="复验正式交付"></a>
-
-**复验正式交付。** 只读校验应确认 160 道题、480 条记录和 579 处 Git 源码引文，训练集和测试集的来源组无交集。
-
-```powershell
-.\scripts\run.ps1 verify -Repo 'C:/repos/killbill'
-```
-
-<a name="生成最小样例"></a>
-
-**生成最小样例。** 预期生成一道业务题和一道设计题，每题三语，共六条记录。在 `Run directory:` 打印的时间戳目录中查看 `business-qa.jsonl`、`architecture-design.jsonl` 和 `generation-report.json`。
-
-```powershell
-.\scripts\run.ps1 sample -Repo 'C:/repos/killbill'
-```
+先完成 [Kill Bill 环境准备](#first-run-setup)，再从项目根目录运行 Windows PowerShell 命令。把示例仓库路径换成本机路径。每项任务会自行设置解释器和 `PYTHONPATH`。`petclinic` 也接受可写父目录下尚未创建的路径。
 
 ### 全量复跑、查答和导出
 
@@ -385,7 +253,7 @@
 .\scripts\run.ps1 petclinic -Repo 'C:/repos/spring-petclinic'
 ```
 
-使用 **Windows Git Bash** 时，从同一项目根目录运行转发脚本。其余八项沿用上面的任务名和参数。
+使用 **Windows Git Bash** 时，从同一项目根目录运行[转发脚本](scripts/run.sh)。其他操作沿用相同的任务名和参数。
 
 ```bash
 bash scripts/run.sh verify -Repo 'C:/repos/killbill'
@@ -393,7 +261,8 @@ bash scripts/run.sh verify -Repo 'C:/repos/killbill'
 
 <a name="local-model-and-adapter-setup"></a>
 <a name="可选本地模型和适配器"></a>
-## 9. 可选微调与评测
+<a name="9-可选微调与评测"></a>
+## 10. 可选微调与评测
 
 正式划分用于在本地对 **Qwen2.5-1.5B-Instruct** 做 LoRA 和 Astra 微调。原版和两种适配器各在完整测试集生成 96 份答案。Codex 抽取 12 道独立题（业务和设计各 6 道）进行三语盲评，每组 36 份答案，共 108 份。样本均分按原版、LoRA、Astra 顺序为 2.50、3.14、3.50，满分 6 分。部分印地语设计答案截断后缺少验收条件。
 
@@ -461,7 +330,8 @@ $trainingRun = Join-Path 'outputs' ('training-' + (Get-Date -Format 'yyyyMMdd-HH
 
 </details>
 
-## 10. Windows 桌面应用
+<a name="10-windows-桌面应用"></a>
+## 11. Windows 桌面应用
 
 桌面应用提供一个图形界面，用来导入代码仓、生成示例问答和查看源码证据。可以添加本地 Git 仓库，也可以通过公开的 GitHub 链接导入仓库。应用固定导入时的 Git 提交。若新项目还没有题库，应用会生成 2 道业务题和 2 道架构设计题，每道题都有简体中文、英文和印地语版本。
 

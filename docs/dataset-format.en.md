@@ -22,6 +22,187 @@ flowchart LR
 
 [Generation CLI](../src/data_pipeline/generate_dataset.py) · [Git excerpt verification](../src/source_analysis/source_evidence.py) · [Call graph](../src/source_analysis/discover_flows.py) · [Automatic generation](../src/qa_generation/automatic_question_generation.py) · [Design rules](../src/qa_generation/design_rules.py) · [Trilingual composition](../src/qa_generation/compose_automatic_qa.py) · [External requirements](../src/qa_generation/requirement_design.py) · [Source search](../src/source_analysis/design_source_search.py)
 
+<a name="implementation-and-test-map"></a>
+## Implementation and test map
+
+- **Automatic batches.** Generate using rules (3-1), validate (4-1), and write results (1-2). Split the data (4-2) once the question targets are met.
+- **Design from a requirement.** Locate the relevant source (2-4), then generate the design (3-5, 3-6).
+- **Question-bank lookup.** Search the current repository and commit (3-7). Return a verified hit immediately, before building the call graph (2-2). On a miss, prepare a matching Astra adapter (5-4), then analyze the source (2) and run local inference (3-8).
+
+<table>
+  <thead>
+    <tr>
+      <th width="245" scope="col">Step ID</th>
+      <th scope="col">Python package or file</th>
+      <th scope="col">Purpose</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>1 Entry point and task dispatch</strong></td>
+      <td><code>src/data_pipeline/</code></td>
+      <td>Accept inputs and dispatch the requested workflow. Manage run directories and output files.</td>
+    </tr>
+    <tr>
+      <td>1-1</td>
+      <td><code>src/data_pipeline/generate_dataset.py</code></td>
+      <td>Read the input and dispatch the selected workflow.</td>
+    </tr>
+    <tr>
+      <td>1-2</td>
+      <td><code>src/data_pipeline/run_output.py</code></td>
+      <td>Create timestamped run directories, handle output paths, and write records and generation reports.</td>
+    </tr>
+    <tr>
+      <td><strong>2 Repository analysis</strong></td>
+      <td><code>src/source_analysis/</code></td>
+      <td>Read the pinned commit, build the Java call graph, and locate source evidence.</td>
+    </tr>
+    <tr>
+      <td>2-1</td>
+      <td><code>src/source_analysis/git_source.py</code></td>
+      <td>Identify the repository and read the bytes of files stored in Git.</td>
+    </tr>
+    <tr>
+      <td>2-2</td>
+      <td><code>src/source_analysis/discover_flows.py</code></td>
+      <td>Parse Java, index classes and methods, resolve calls, and trace reachable code from business entry points.</td>
+    </tr>
+    <tr>
+      <td>2-3</td>
+      <td><code>src/source_analysis/source_evidence.py</code></td>
+      <td>Extract source by file and line range from the pinned commit and verify quoted excerpts against Git.</td>
+    </tr>
+    <tr>
+      <td>2-4</td>
+      <td><code>src/source_analysis/design_source_search.py</code></td>
+      <td>Rank relevant entry points and follow their calls to locate implementation evidence for a requirement or question.</td>
+    </tr>
+    <tr>
+      <td><strong>3 Q&amp;A and design generation</strong></td>
+      <td><code>src/qa_generation/</code><br><code>src/model_runtime/</code><br><code>finetuning/</code></td>
+      <td>Use rules for batch generation, compose designs from requirements, answer questions from the bank, and use local inference where needed.</td>
+    </tr>
+    <tr>
+      <td>3-1</td>
+      <td><code>src/qa_generation/automatic_question_generation.py</code></td>
+      <td>Select business flows and design cases from the call graph, deduplicate them, and build records using rules. Automatic batches do not call the local model.</td>
+    </tr>
+    <tr>
+      <td>3-2</td>
+      <td><code>src/qa_generation/lookup_response.py</code></td>
+      <td>Inspect Java lookup responses for status, media type and body shape to support design rules for optional metadata.</td>
+    </tr>
+    <tr>
+      <td>3-3</td>
+      <td><code>src/qa_generation/design_rules.py</code></td>
+      <td>Infer design approaches and their scope from the operations and conditions found in source workflows.</td>
+    </tr>
+    <tr>
+      <td>3-4</td>
+      <td><code>src/qa_generation/compose_automatic_qa.py</code></td>
+      <td>Compose business answers and design proposals in three languages from the same source-backed facts, rules and evidence.</td>
+    </tr>
+    <tr>
+      <td>3-5</td>
+      <td><code>src/qa_generation/requirement_design.py</code></td>
+      <td>Read the requirement, call 2-4 to locate relevant source, then hand the evidence to 3-6 to build the design. Model calls go through 3-8 to 3-9.</td>
+    </tr>
+    <tr>
+      <td>3-6</td>
+      <td><code>src/qa_generation/design_plan_content.py</code></td>
+      <td>Generate and validate a shared design plan, then render it in the requested languages with source references.</td>
+    </tr>
+    <tr>
+      <td>3-7</td>
+      <td><code>src/qa_generation/question_answer.py</code></td>
+      <td>Search the question bank for the current repository and Git commit, and verify the matching answer’s source evidence. On a hit, 1-1 returns the existing answer and skips call-graph construction (2-2). On a miss, 1-1 prepares the adapter via 5-4 and completes source analysis (2) before this step generates an answer via 3-8.</td>
+    </tr>
+    <tr>
+      <td>3-8</td>
+      <td><code>src/model_runtime/local_model_client.py</code></td>
+      <td>Start 3-9 as a local subprocess and exchange model requests and responses as JSON lines.</td>
+    </tr>
+    <tr>
+      <td>3-9</td>
+      <td><code>finetuning/local_model_backend.py</code></td>
+      <td>Load the local base model and any supplied Astra adapter, run inference, and return generated text.</td>
+    </tr>
+    <tr>
+      <td><strong>4 Dataset delivery</strong></td>
+      <td><code>src/data_pipeline/</code></td>
+      <td>Validate, split, export, recheck and revise datasets. Reuse 1-2 to write run artifacts.</td>
+    </tr>
+    <tr>
+      <td>4-1</td>
+      <td><code>src/data_pipeline/dataset_validation.py</code></td>
+      <td>Check record schemas, source citation references, and consistency across language versions.</td>
+    </tr>
+    <tr>
+      <td>4-2</td>
+      <td><code>src/data_pipeline/split_dataset.py</code></td>
+      <td>Keep each source group in one partition. Write train and test JSONL, a split manifest and Alpaca exports.</td>
+    </tr>
+    <tr>
+      <td>4-3</td>
+      <td><code>src/data_pipeline/release_layout.py</code></td>
+      <td>Resolve historical batch IDs and shared artifacts after a release moves folders.</td>
+    </tr>
+    <tr>
+      <td>4-4</td>
+      <td><code>src/data_pipeline/verify_release.py</code></td>
+      <td>Provide an independent entry point to recheck records and evidence against the pinned source, and validate a split when present.</td>
+    </tr>
+    <tr>
+      <td>4-5</td>
+      <td><code>src/data_pipeline/revise_dataset.py</code></td>
+      <td>Provide a separate entry point to apply reviewed corrections, recheck the data, and write a new batch.</td>
+    </tr>
+    <tr>
+      <td><strong>5 Optional fine-tuning<br>and evaluation</strong></td>
+      <td><code>finetuning/</code><br><code>src/model_runtime/</code></td>
+      <td>Train and evaluate model adapters and prepare a matching Astra adapter for local Q&amp;A.</td>
+    </tr>
+    <tr>
+      <td>5-1</td>
+      <td><code>finetuning/train_and_evaluate.py</code></td>
+      <td>Fine-tune Qwen with LoRA and Astra and coordinate evaluation of the base model and both adapters.</td>
+    </tr>
+    <tr>
+      <td>5-2</td>
+      <td><code>finetuning/smoke_test.py</code></td>
+      <td>Run a small CUDA training and reload check. Supply shared helpers for data encoding, Astra calibration and adapter export.</td>
+    </tr>
+    <tr>
+      <td>5-3</td>
+      <td><code>finetuning/evaluation.py</code></td>
+      <td>Generate answers on the test set, run deterministic checks, and export materials for human review.</td>
+    </tr>
+    <tr>
+      <td>5-4</td>
+      <td><code>src/model_runtime/astra_adapter_manager.py</code></td>
+      <td>Verify the training batch and adapter compatibility. Reuse a matching adapter or call 5-5 if training is needed and the prerequisites are met.</td>
+    </tr>
+    <tr>
+      <td>5-5</td>
+      <td><code>finetuning/train_question_astra.py</code></td>
+      <td>Train Astra on the matched data for offline Q&amp;A, export the adapter and verify that it reloads.</td>
+    </tr>
+  </tbody>
+</table>
+
+### Supporting tests
+
+| Related&nbsp;step | Python file | Coverage |
+| --- | --- | --- |
+| 1-1 | `tests/test_generate_dataset.py` | The generation entry point, including validation before writing and splitting. |
+| 2-2 | `tests/test_discover_flows.py` | Call target resolution, callbacks, and unconfirmed candidates. |
+| 3-1 | `tests/test_automatic_question_generation.py` | Business and design rules, deduplication, and three-language evidence alignment. |
+| 3-5 | `tests/test_requirement_design.py` | Requirement input, source search, and design contracts. |
+| 3-7 | `tests/test_question_answer.py` | Question-bank matches, evidence verification, and the adapter fallback on a miss. |
+| 4-1 | `tests/test_dataset_format.py` | Record schema, language coverage and citation validation. |
+| 4-2 | `tests/test_split_dataset.py` | Source-group partitioning, reproducibility, and Alpaca export. |
+
 <a name="shared-fields"></a>
 ## Shared fields
 
@@ -78,4 +259,4 @@ Combining both tasks, the splitter keeps each `group_id` in one partition. With 
 
 Alpaca uses the existing ordered split. Every `instruction` is the original `input`, every Alpaca `input` is the serialized `evidence`, and every Alpaca `output` is the complete serialized `output` object. The registry maps `prompt`, `query` and `response` to these columns. Re-splitting updates the exports; export-only preserves the source JSONL and manifest. The formal model training used the original format.
 
-[Go to first-run and export commands](../README.md#first-run-setup)
+[First-run commands](../README.md#first-run-setup) · [Alpaca export command](../README.md#question-bank-and-alpaca-export)

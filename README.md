@@ -5,7 +5,7 @@
 <a name="start-here"></a>
 This project turns a local Java Git repository into source-backed business Q&A and architecture design records. It also drafts a design for a supplied requirement. The **2025 Interview Homework D** delivery uses Kill Bill and contains 160 questions in English, Simplified Chinese and Hindi, with one record per language for each question.
 
-[Supported scenarios](#core-scenarios) · [Delivery files](#formal-delivery) · [Quick start](#first-run-setup)
+[Supported scenarios](#core-scenarios) · [Quick start](#quick-start) · [Delivery files](#formal-delivery) · [Detailed usage](#detailed-usage) · [Fine-tuning and evaluation](#local-model-and-adapter-setup)
 
 ## 1. Target repository
 
@@ -41,14 +41,71 @@ This project turns a local Java Git repository into source-backed business Q&A a
 - A design proposal with relevant code excerpts.
 - A structured design trace explaining how the existing implementation informs decisions, plus verifiable acceptance criteria.
 
-## 3. Core design principles
+<a name="run-it-yourself"></a>
+<a name="8-how-to-run"></a>
+<a name="quick-start"></a>
+<a name="first-run-setup"></a>
+## 3. Quick start
+
+Open **Windows PowerShell** at this project’s root. Install Git and Python 3.14 with the Windows `py` launcher. Replace `C:/repos/killbill` with your local Kill Bill path or a new path under an existing writable directory. Cloning, fetching and installing dependencies need network access. Run [the PowerShell script](scripts/run.ps1) in the order below.
+
+<a name="prepare-the-environment"></a>
+### Environment setup and quick checks
+
+**Set up the pipeline.** Check or fetch the pinned Kill Bill commit from the expected `origin`, create or reuse `.flow-venv`, and install `requirements-flow.txt`.
+
+```powershell
+.\scripts\run.ps1 setup -Repo 'C:/repos/killbill'
+```
+
+<a name="verify-the-delivery-and-generate-a-sample"></a>
+<a name="verify-the-formal-delivery"></a>
+
+**Verify the formal release.** The read-only check should find 160 questions, 480 records and 579 Git evidence spans, with no source group shared between train and test.
+
+```powershell
+.\scripts\run.ps1 verify -Repo 'C:/repos/killbill'
+```
+
+<a name="generate-a-minimal-sample"></a>
+
+**Generate a minimal sample.** Expect one business question and one design question, each in three languages, for six records. In the timestamped folder printed after `Run directory:`, open `business-qa.jsonl`, `architecture-design.jsonl` and `generation-report.json`.
+
+```powershell
+.\scripts\run.ps1 sample -Repo 'C:/repos/killbill'
+```
+
+By default, the tool creates a new timestamped directory under `outputs/`.
+
+<a name="pipeline-environment"></a>
+### Use your own Java Git repository
+
+Install Git and Python 3.14 with the Windows `py` launcher. From the project root in Windows PowerShell, prepare `.flow-venv` and install the dependencies in `requirements-flow.txt`. `setup -Repo` is specific to the pinned Kill Bill repository. For another local Java Git repository, use the Python CLI below. Set `$repo` to its local path. Replace `HEAD` with a Git commit available in that repository to reproduce a specific version.
+
+```powershell
+$flow = '.\.flow-venv\Scripts\python.exe'
+if (-not (Test-Path -LiteralPath $flow)) { py -3.14 -m venv .flow-venv }
+& $flow -m pip install -r requirements-flow.txt
+$env:PYTHONPATH = Join-Path (Get-Location) 'src'
+$repo = 'C:/repos/my-java-project'
+$commit = 'HEAD'
+& $flow -B -m data_pipeline.generate_dataset --repo $repo --commit $commit --auto-pilot 1 1
+```
+
+`--auto-pilot 1 1` requests one business question and one design question, each in three languages. Open `business-qa.jsonl`, `architecture-design.jsonl` and `generation-report.json` in the timestamped directory under `outputs/` shown after `Run directory:`. The source checkout is read-only.
+
+The workflow identifies JAX-RS and Spring MVC routes and event handlers in Java. Some calls remain unresolved in static analysis, and a repository may have too few eligible candidates. The split needs at least two source groups. With the pinned Spring Petclinic commit, `1 1` writes six records in one group and reports a split error. `2 2` gives that checkout enough groups to complete the run.
+
+<a name="3-core-design-principles"></a>
+## 4. Core design principles
 
 1. **Use the call graph to locate relevant code.** Parse complete Java files with Tree-sitter. Find entry points, follow resolvable calls and retain unresolved boundaries so the evidence has a clear scope.
 2. **Check citations against the pinned Git commit.** Read the original lines by repository-relative path and inclusive line range. Validate record structure and references, then compare the cited excerpts against Git in a separate run.
 3. **Split by source group.** Use `group_id` to keep questions backed by the same operation and evidence and all their language versions together in either training or test data.
 
 <a name="pipeline-overview"></a>
-## 4. End-to-end workflow
+<a name="4-end-to-end-workflow"></a>
+## 5. End-to-end workflow
 
 ```
 Read local Java at the specified Git commit
@@ -68,7 +125,8 @@ Split by source group. Export train/test and Alpaca
 (Optional) Fine-tune. Generate and score test answers
 ```
 
-## 5. Documentation guide
+<a name="5-documentation-guide"></a>
+## 6. Documentation guide
 
 | Document | What it covers |
 | --- | --- |
@@ -76,188 +134,26 @@ Split by source group. Export train/test and Alpaca
 | [JSON Schema](schemas/record.schema.json) | Machine-readable validation rules for both kinds of record. |
 | [Windows desktop guide](docs/windows-desktop.md) | Tkinter launch, workspaces, local question lookup and optional model setup. |
 
-## 6. Pipeline steps
+<a name="6-pipeline-steps"></a>
+## 7. Pipeline steps
 
-- **Automatic batches.** Generate using rules (3-1), validate (4-1), and write results (1-2). Split the data (4-2) once the question targets are met.
-- **Design from a requirement.** Locate the relevant source (2-4), then generate the design (3-5, 3-6).
-- **Question-bank lookup.** Search the current repository and commit (3-7). Return a verified hit immediately, before building the call graph (2-2). On a miss, prepare a matching Astra adapter (5-4), then analyze the source (2) and run local inference (3-8).
+The call graph locates the relevant Java code. The generator uses that evidence to compose business and design Q&A and validate the three language versions. The splitter keeps records with the same `group_id` on one side of the train/test split. The release verifier compares the citations with the pinned Git commit.
 
-<table>
-  <thead>
-    <tr>
-      <th width="245" scope="col">Step ID</th>
-      <th scope="col">Python package or file</th>
-      <th scope="col">Purpose</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><strong>1 Entry point and task dispatch</strong></td>
-      <td><code>src/data_pipeline/</code></td>
-      <td>Accept inputs and dispatch the requested workflow. Manage run directories and output files.</td>
-    </tr>
-    <tr>
-      <td>1-1</td>
-      <td><code>src/data_pipeline/generate_dataset.py</code></td>
-      <td>Read the input and dispatch the selected workflow.</td>
-    </tr>
-    <tr>
-      <td>1-2</td>
-      <td><code>src/data_pipeline/run_output.py</code></td>
-      <td>Create timestamped run directories, handle output paths, and write records and generation reports.</td>
-    </tr>
-    <tr>
-      <td><strong>2 Repository analysis</strong></td>
-      <td><code>src/source_analysis/</code></td>
-      <td>Read the pinned commit, build the Java call graph, and locate source evidence.</td>
-    </tr>
-    <tr>
-      <td>2-1</td>
-      <td><code>src/source_analysis/git_source.py</code></td>
-      <td>Identify the repository and read the bytes of files stored in Git.</td>
-    </tr>
-    <tr>
-      <td>2-2</td>
-      <td><code>src/source_analysis/discover_flows.py</code></td>
-      <td>Parse Java, index classes and methods, resolve calls, and trace reachable code from business entry points.</td>
-    </tr>
-    <tr>
-      <td>2-3</td>
-      <td><code>src/source_analysis/source_evidence.py</code></td>
-      <td>Extract source by file and line range from the pinned commit and verify quoted excerpts against Git.</td>
-    </tr>
-    <tr>
-      <td>2-4</td>
-      <td><code>src/source_analysis/design_source_search.py</code></td>
-      <td>Rank relevant entry points and follow their calls to locate implementation evidence for a requirement or question.</td>
-    </tr>
-    <tr>
-      <td><strong>3 Q&amp;A and design generation</strong></td>
-      <td><code>src/qa_generation/</code><br><code>src/model_runtime/</code><br><code>finetuning/</code></td>
-      <td>Use rules for batch generation, compose designs from requirements, answer questions from the bank, and use local inference where needed.</td>
-    </tr>
-    <tr>
-      <td>3-1</td>
-      <td><code>src/qa_generation/automatic_question_generation.py</code></td>
-      <td>Select business flows and design cases from the call graph, deduplicate them, and build records using rules. Automatic batches do not call the local model.</td>
-    </tr>
-    <tr>
-      <td>3-2</td>
-      <td><code>src/qa_generation/lookup_response.py</code></td>
-      <td>Inspect Java lookup responses for status, media type and body shape to support design rules for optional metadata.</td>
-    </tr>
-    <tr>
-      <td>3-3</td>
-      <td><code>src/qa_generation/design_rules.py</code></td>
-      <td>Infer design approaches and their scope from the operations and conditions found in source workflows.</td>
-    </tr>
-    <tr>
-      <td>3-4</td>
-      <td><code>src/qa_generation/compose_automatic_qa.py</code></td>
-      <td>Compose business answers and design proposals in three languages from the same source-backed facts, rules and evidence.</td>
-    </tr>
-    <tr>
-      <td>3-5</td>
-      <td><code>src/qa_generation/requirement_design.py</code></td>
-      <td>Read the requirement, call 2-4 to locate relevant source, then hand the evidence to 3-6 to build the design. Model calls go through 3-8 to 3-9.</td>
-    </tr>
-    <tr>
-      <td>3-6</td>
-      <td><code>src/qa_generation/design_plan_content.py</code></td>
-      <td>Generate and validate a shared design plan, then render it in the requested languages with source references.</td>
-    </tr>
-    <tr>
-      <td>3-7</td>
-      <td><code>src/qa_generation/question_answer.py</code></td>
-      <td>Search the question bank for the current repository and Git commit, and verify the matching answer’s source evidence. On a hit, 1-1 returns the existing answer and skips call-graph construction (2-2). On a miss, 1-1 prepares the adapter via 5-4 and completes source analysis (2) before this step generates an answer via 3-8.</td>
-    </tr>
-    <tr>
-      <td>3-8</td>
-      <td><code>src/model_runtime/local_model_client.py</code></td>
-      <td>Start 3-9 as a local subprocess and exchange model requests and responses as JSON lines.</td>
-    </tr>
-    <tr>
-      <td>3-9</td>
-      <td><code>finetuning/local_model_backend.py</code></td>
-      <td>Load the local base model and any supplied Astra adapter, run inference, and return generated text.</td>
-    </tr>
-    <tr>
-      <td><strong>4 Dataset delivery</strong></td>
-      <td><code>src/data_pipeline/</code></td>
-      <td>Validate, split, export, recheck and revise datasets. Reuse 1-2 to write run artifacts.</td>
-    </tr>
-    <tr>
-      <td>4-1</td>
-      <td><code>src/data_pipeline/dataset_validation.py</code></td>
-      <td>Check record schemas, source citation references, and consistency across language versions.</td>
-    </tr>
-    <tr>
-      <td>4-2</td>
-      <td><code>src/data_pipeline/split_dataset.py</code></td>
-      <td>Keep each source group in one partition. Write train and test JSONL, a split manifest and Alpaca exports.</td>
-    </tr>
-    <tr>
-      <td>4-3</td>
-      <td><code>src/data_pipeline/release_layout.py</code></td>
-      <td>Resolve historical batch IDs and shared artifacts after a release moves folders.</td>
-    </tr>
-    <tr>
-      <td>4-4</td>
-      <td><code>src/data_pipeline/verify_release.py</code></td>
-      <td>Provide an independent entry point to recheck records and evidence against the pinned source, and validate a split when present.</td>
-    </tr>
-    <tr>
-      <td>4-5</td>
-      <td><code>src/data_pipeline/revise_dataset.py</code></td>
-      <td>Provide a separate entry point to apply reviewed corrections, recheck the data, and write a new batch.</td>
-    </tr>
-    <tr>
-      <td><strong>5 Optional fine-tuning<br>and evaluation</strong></td>
-      <td><code>finetuning/</code><br><code>src/model_runtime/</code></td>
-      <td>Train and evaluate model adapters and prepare a matching Astra adapter for local Q&amp;A.</td>
-    </tr>
-    <tr>
-      <td>5-1</td>
-      <td><code>finetuning/train_and_evaluate.py</code></td>
-      <td>Fine-tune Qwen with LoRA and Astra and coordinate evaluation of the base model and both adapters.</td>
-    </tr>
-    <tr>
-      <td>5-2</td>
-      <td><code>finetuning/smoke_test.py</code></td>
-      <td>Run a small CUDA training and reload check. Supply shared helpers for data encoding, Astra calibration and adapter export.</td>
-    </tr>
-    <tr>
-      <td>5-3</td>
-      <td><code>finetuning/evaluation.py</code></td>
-      <td>Generate answers on the test set, run deterministic checks, and export materials for human review.</td>
-    </tr>
-    <tr>
-      <td>5-4</td>
-      <td><code>src/model_runtime/astra_adapter_manager.py</code></td>
-      <td>Verify the training batch and adapter compatibility. Reuse a matching adapter or call 5-5 if training is needed and the prerequisites are met.</td>
-    </tr>
-    <tr>
-      <td>5-5</td>
-      <td><code>finetuning/train_question_astra.py</code></td>
-      <td>Train Astra on the matched data for offline Q&amp;A, export the adapter and verify that it reloads.</td>
-    </tr>
-  </tbody>
-</table>
+[Implementation steps and test mapping](docs/dataset-format.en.md#implementation-and-test-map)
 
-### Supporting tests
+<a name="supporting-tests"></a>
+<a name="regression-tests"></a>
+The regression suite covers CLI entry points, call resolution, record and evidence validation, three-language content, grouped splitting, Alpaca export and desktop workflows. Run it from the project root in Windows PowerShell after setting up [the pipeline environment](#pipeline-environment).
 
-| Related&nbsp;step | Python file | Coverage |
-| --- | --- | --- |
-| 1-1 | `tests/test_generate_dataset.py` | The generation entry point, including validation before writing and splitting. |
-| 2-2 | `tests/test_discover_flows.py` | Call target resolution, callbacks, and unconfirmed candidates. |
-| 3-1 | `tests/test_automatic_question_generation.py` | Business and design rules, deduplication, and three-language evidence alignment. |
-| 3-5 | `tests/test_requirement_design.py` | Requirement input, source search, and design contracts. |
-| 3-7 | `tests/test_question_answer.py` | Question-bank matches, evidence verification, and the adapter fallback on a miss. |
-| 4-1 | `tests/test_dataset_format.py` | Record schema, language coverage and citation validation. |
-| 4-2 | `tests/test_split_dataset.py` | Source-group partitioning, reproducibility, and Alpaca export. |
+```powershell
+$flow = '.\.flow-venv\Scripts\python.exe'
+$env:PYTHONPATH = Join-Path (Get-Location) 'src'
+& $flow -B -m unittest discover -s tests -v
+```
 
 <a name="formal-delivery"></a>
-## 7. Delivery artifacts
+<a name="7-delivery-artifacts"></a>
+## 8. Delivery artifacts
 
 <table>
   <thead>
@@ -301,38 +197,10 @@ Split by source group. Export train/test and Alpaca
   </tbody>
 </table>
 
-<a name="run-it-yourself"></a>
-## 8. How to run
+<a name="detailed-usage"></a>
+## 9. Detailed usage
 
-Run these commands from this project’s root in **Windows PowerShell**. Install Git and Python 3.14 with the Windows `py` launcher. Replace the example `-Repo` paths with your local paths. For `setup` and `petclinic`, you can also supply a new path under a writable parent directory. Cloning, fetching and installing dependencies require network access. Run `setup` first. Each task sets its own interpreter and `PYTHONPATH`, so later tasks can run in a fresh shell. PowerShell runs [scripts/run.ps1](scripts/run.ps1). Git Bash forwards to it through [scripts/run.sh](scripts/run.sh).
-
-<a name="first-run-setup"></a>
-<a name="pipeline-environment"></a>
-<a name="prepare-the-environment"></a>
-### Environment setup and quick checks
-
-**Set up the pipeline.** Check or fetch the pinned Kill Bill commit from the expected `origin`, create or reuse `.flow-venv`, and install `requirements-flow.txt`.
-
-```powershell
-.\scripts\run.ps1 setup -Repo 'C:/repos/killbill'
-```
-
-<a name="verify-the-delivery-and-generate-a-sample"></a>
-<a name="verify-the-formal-delivery"></a>
-
-**Verify the formal release.** The read-only check should find 160 questions, 480 records and 579 Git evidence spans, with no source group shared between train and test.
-
-```powershell
-.\scripts\run.ps1 verify -Repo 'C:/repos/killbill'
-```
-
-<a name="generate-a-minimal-sample"></a>
-
-**Generate a minimal sample.** Expect one business question and one design question, each in three languages, for six records. In the timestamped folder printed after `Run directory:`, open `business-qa.jsonl`, `architecture-design.jsonl` and `generation-report.json`.
-
-```powershell
-.\scripts\run.ps1 sample -Repo 'C:/repos/killbill'
-```
+Run [the Kill Bill setup](#first-run-setup) first and use Windows PowerShell at the project root. Replace the example repository paths with yours. Each task sets its own interpreter and `PYTHONPATH`. For `petclinic`, you can also give a new path under a writable parent directory.
 
 ### Full regeneration, question lookup and export
 
@@ -382,7 +250,7 @@ The export preserves the original split and row order. The question, serialized 
 .\scripts\run.ps1 petclinic -Repo 'C:/repos/spring-petclinic'
 ```
 
-In **Windows Git Bash**, run the forwarding script from the same project root. Use the other eight task names and arguments as shown above.
+In **Windows Git Bash**, use [the forwarding script](scripts/run.sh) from the same project root. Use the same task names and arguments for the other operations.
 
 ```bash
 bash scripts/run.sh verify -Repo 'C:/repos/killbill'
@@ -390,7 +258,8 @@ bash scripts/run.sh verify -Repo 'C:/repos/killbill'
 
 <a name="local-model-and-adapter-setup"></a>
 <a name="optional-local-model-and-adapters"></a>
-## 9. Optional fine-tuning and evaluation
+<a name="9-optional-fine-tuning-and-evaluation"></a>
+## 10. Optional fine-tuning and evaluation
 
 The formal split was used for local **Qwen2.5-1.5B-Instruct** fine-tuning with LoRA and Astra. The base model and both adapters produced 96 answers each on the full test set. A Codex blind review sampled 12 distinct questions (6 business, 6 design) in all three languages, for 36 answers per model and 108 in total. On this sample, the means for Base, LoRA and Astra were 2.50, 3.14 and 3.50 out of 6. Some truncated Hindi design answers omitted acceptance conditions.
 
@@ -458,7 +327,8 @@ $trainingRun = Join-Path 'outputs' ('training-' + (Get-Date -Format 'yyyyMMdd-HH
 
 </details>
 
-## 10. Windows desktop app
+<a name="10-windows-desktop-app"></a>
+## 11. Windows desktop app
 
 The desktop app provides a graphical interface for importing repositories, generating example questions and answers, and viewing source evidence. Add a local Git repository or import one from a public GitHub URL. The app pins the current Git commit. For a new project without a question bank, it starts a batch of 2 business questions and 2 architecture design questions, each in Simplified Chinese, English and Hindi.
 
