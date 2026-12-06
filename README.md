@@ -2,33 +2,46 @@
 
 **English** · [简体中文](README.zh-CN.md) · [हिन्दी](README.hi.md)
 
-## Start here
+<a name="start-here"></a>
+This project turns a local Java Git repository into source-backed business Q&A and architecture design records. It also drafts a design for a supplied requirement. The **2025 Interview Homework D** delivery uses Kill Bill and contains 160 questions in English, Simplified Chinese and Hindi, with one record per language for each question.
 
-This submission for **2025 Interview Homework D** turns a local Java Git repository into source-backed business Q&A and design examples. It also accepts a new design requirement. The Kill Bill dataset contains 110 business questions and 50 design questions, with one English, one Simplified Chinese and one Hindi record per question (480 records).
+[Scenarios and examples](#core-scenarios) · [Delivery files](#formal-delivery) · [Quick start](#first-run-setup)
 
-Open the formal delivery and the two examples below. To run the pipeline yourself, follow the Windows PowerShell steps in order. The automatic pipeline needs neither model weights nor an API key.
+## 1. Target repository
 
-[Formal delivery](#formal-delivery) · [Two core scenarios](#core-scenarios) · [Run it yourself](#first-run-setup) · [System design and Schema](docs/dataset-format.en.md)
+[Kill Bill](https://github.com/killbill/killbill) is an open-source Java billing and payments platform. The analysis covers business entry points and traceable Java calls, including payments, invoices, accounts, subscriptions, bundles and product catalog operations. The source is read from the [pinned commit](https://github.com/killbill/killbill/tree/5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9) `5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9` without modifying the checkout.
 
-<a name="formal-delivery"></a>
-## Formal delivery
+<a name="core-scenarios"></a>
+<a name="two-core-scenarios"></a>
+## 2. Supported scenarios
 
-| Material | Where to look | Why it is included |
-|---|---|---|
-| [Formal release](outputs/killbill-formal-release) | [Business JSONL](outputs/killbill-formal-release/business-qa.jsonl) · [Design JSONL](outputs/killbill-formal-release/architecture-design.jsonl) · [Generation report](outputs/killbill-formal-release/generation-report.json) · [Git verification](outputs/killbill-formal-release/delivery-verification.json) | The only batch used to train and evaluate the released LoRA and Astra adapters. 579 Git evidence spans. The original split has 384 train and 96 test records with disjoint source groups. |
-| [Static revision](outputs/killbill-reviewed-dataset) | [Revision report](outputs/killbill-reviewed-dataset/revision-report.json) · [Full static review](outputs/killbill-reviewed-dataset/revision-full-review.jsonl) · [Design JSONL](outputs/killbill-reviewed-dataset/architecture-design.jsonl) | The item-by-item review resolved 54 issues and rechecked 612 spans. For example, a late distinct child invoice must still count toward its parent, while a replay of the same child must be deduplicated. The proposed Java changes were not implemented. Post-implementation tests executed: 0. |
-| [Regeneration reference](outputs/killbill-regeneration-reference) | [Design JSONL](outputs/killbill-regeneration-reference/architecture-design.jsonl) · [Git verification](outputs/killbill-regeneration-reference/delivery-verification.json) · [SHA-256 comparison](outputs/killbill-regeneration-reference/evidence-migration.json) | The current generator reproduced all four reference JSONL hashes on two independent runs. Its 627 Git evidence spans verify directly against the pinned commit. Its optional lookup metadata uses `X-Lookup-Match` for XML and top-level JSON arrays, and `lookupMeta.matchState` for confirmed JSON objects. |
-| [Cross-repository check](outputs/spring-petclinic-validation) | [Business JSONL](outputs/spring-petclinic-validation/business-qa.jsonl) · [Design JSONL](outputs/spring-petclinic-validation/architecture-design.jsonl) · [Generation report](outputs/spring-petclinic-validation/generation-report.json) · [Git verification](outputs/spring-petclinic-validation/delivery-verification.json) | At Spring Petclinic commit `6b2ad3e46f086bcafdb102314a605e837f582e1e`, 2 business and 2 design questions demonstrate Spring MVC support. The delivery contains 12 records and 10 verified Git spans. |
+<a name="business-qa-example"></a>
+### Business Q&A: payment dispatch
 
-[Original train](outputs/killbill-formal-release/dataset/train.jsonl) · [Original test](outputs/killbill-formal-release/dataset/test.jsonl) · [Split manifest](outputs/killbill-formal-release/dataset/split-manifest.json) · [Alpaca train](outputs/killbill-formal-release/dataset/train_alpaca.jsonl) · [Alpaca test](outputs/killbill-formal-release/dataset/test_alpaca.jsonl) · [LLaMA-Factory registry](outputs/killbill-formal-release/dataset/dataset_info.json)
+**Question.** How does `PaymentResource.createComboPayment` handle each transaction type?
 
-On the same formal test set, Base Qwen2.5-1.5B-Instruct, LoRA and Astra each produced 96 answers. A Codex blind review sampled 12 distinct questions in three languages (36 answers per model, 108 in total). Their means were 2.50, 3.14 and 3.50 out of 6. The review identified missing acceptance criteria in truncated Hindi design answers. These scores apply only to the sample. The Alpaca files are a compatibility export from the unchanged formal split.
+**Answer.** `AUTHORIZE` calls `createAuthorizationWithPaymentControl`, `PURCHASE` calls `createPurchaseWithPaymentControl`, and `CREDIT` calls `createCreditWithPaymentControl` on `paymentApi`. An unsupported type returns HTTP 412. For the three supported types, the method builds the payment response after calling the payment API.
 
-[Training and evaluation report](outputs/killbill-formal-release/finetuning/run-report.json) · [Scoring method and results](outputs/killbill-formal-release/finetuning/quality-evaluation.md) · [Blind scores](outputs/killbill-formal-release/finetuning/quality-blind-scores.lock.jsonl) · [Base](outputs/killbill-formal-release/finetuning/base-test-answers.jsonl) · [LoRA](outputs/killbill-formal-release/finetuning/lora-test-answers.jsonl) · [Astra](outputs/killbill-formal-release/finetuning/astra-test-answers.jsonl) · [LoRA adapter](outputs/killbill-formal-release/finetuning/lora-adapter) · [Astra adapter](outputs/killbill-formal-release/finetuning/astra-converted-adapter)
+**Evidence.** Find question `repo.qa.509d700084a978c65b0b` in the business JSONL. Follow `reasoning_trace` to the cited `evidence` and lines 745–764 of `PaymentResource.java`. [Business JSONL](outputs/killbill-formal-release/business-qa.jsonl) · [Pinned source](https://github.com/killbill/killbill/blob/5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9/jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/PaymentResource.java#L745-L764)
 
-Original revision, training and evaluation reports retain their execution paths as historical records. Use the module commands below for new runs.
+<a name="external-requirement-example"></a>
+<a name="architecture-design-invoice-item-dry-run"></a>
+### Architecture design: invoice-item custom-field dry run
 
-## Pipeline overview
+**Requirement.** Add `dryRun=true` to invoice-item custom-field updates so callers can validate without persisting changes.
+
+**Proposal and acceptance.** Run the existing field validation before branching. With valid input and `dryRun=true`, return HTTP 204 without writing. With the flag omitted, retain the existing write and response. Invalid input still follows the existing error path. The local Qwen model generated this proposal. Independent Git verification checked the citations. The acceptance cases describe the proposed behavior and are pending human review. The Java change has yet to be implemented, so post-implementation tests have not run.
+
+**Evidence.** `InvoiceItemResource.java` lines 144–158 show the entry point. `JaxRsResourceBase.java` lines 277–289 show validation, persistence and the current response. The design JSONL links these excerpts to `design_trace`. [Input](outputs/killbill-formal-release/examples/invoice-item-field-dry-run/input.json) · [Design and trace](outputs/killbill-formal-release/examples/invoice-item-field-dry-run/architecture-design.jsonl) · [Structured plan](outputs/killbill-formal-release/examples/invoice-item-field-dry-run/requirement-plan.json) · [Model run report](outputs/killbill-formal-release/examples/invoice-item-field-dry-run/generation-report.json) · [Git verification](outputs/killbill-formal-release/examples/invoice-item-field-dry-run/delivery-verification.json)
+
+## 3. Core design principles
+
+1. **Use the call graph to locate relevant code.** Parse complete Java files with Tree-sitter. Find entry points, follow resolvable calls and retain unresolved boundaries so the evidence has a clear scope.
+2. **Check citations against the pinned Git commit.** Read the original lines by repository-relative path and inclusive line range. Validate record structure and references, then compare the cited excerpts against Git in a separate run.
+3. **Split by source group.** Use `group_id` to keep questions backed by the same operation and evidence and all their language versions together in either training or test data.
+
+<a name="pipeline-overview"></a>
+## 4. End-to-end workflow
 
 ```mermaid
 flowchart TD
@@ -50,32 +63,47 @@ flowchart TD
     proposal --> audit
 ```
 
-Rounded nodes mark inputs and outputs. Rectangles show steps, and the diamond marks the workflow choice.
+Rounded nodes are inputs and outputs. Rectangles are processing steps. The diamond selects the workflow.
 
-<a name="core-scenarios"></a>
-## Two core scenarios
+## 5. Documentation guide
 
-<a name="business-qa-example"></a>
-### Business Q&A: payment dispatch
+| Document | What it covers |
+| --- | --- |
+| [System design and data format](docs/dataset-format.en.md) | Pipeline internals, record fields, business reasoning, design decisions and coverage. |
+| [JSON Schema](schemas/record.schema.json) | Machine-readable validation rules for both kinds of record. |
+| [Windows desktop guide](docs/windows-desktop.md) | Tkinter launch, workspaces, local question lookup and optional model setup. |
 
-In the formal business JSONL, find `repo.qa.509d700084a978c65b0b.en`. Follow `reasoning_trace` and the referenced `evidence` in `PaymentResource.java`. The `AUTHORIZE`, `PURCHASE` and `CREDIT` cases dispatch to their payment API operations. An unsupported transaction type reaches the existing HTTP 412 branch. The response is built after the dispatch.
+## 6. Pipeline steps
 
-[Business JSONL](outputs/killbill-formal-release/business-qa.jsonl) · [Source lines](https://github.com/killbill/killbill/blob/5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9/jaxrs/src/main/java/org/killbill/billing/jaxrs/resources/PaymentResource.java#L745-L764)
+| Step | Script or module entry point | Purpose |
+| --- | --- | --- |
+| 1 | [`python -m source_analysis.discover_flows`](src/source_analysis/discover_flows.py) | Discover Java business entry points and build the call graph. The generator runs this step internally. |
+| 2 | [`python -m data_pipeline.generate_dataset`](src/data_pipeline/generate_dataset.py) `--auto-pilot` | Select business and design questions, compose three language versions and validate the records. Split the dataset once the requested counts are met. The automatic workflow runs without a model or API key. |
+| 3 | [`python -m data_pipeline.generate_dataset`](src/data_pipeline/generate_dataset.py) `--requirement-file` | Find relevant code and use a local model to produce a design and trace. |
+| 4 | [`python -m data_pipeline.generate_dataset`](src/data_pipeline/generate_dataset.py) `--question-file` | Look up an existing answer for the same repository and commit. A miss requires the local model and a matching Astra adapter, which the CLI can train from a matching, verified training split. |
+| 5 | [`python -m data_pipeline.verify_release`](src/data_pipeline/verify_release.py) | Check a bundle or fresh run against the pinned source and validate its split when present. |
+| 6 | [`python -m data_pipeline.split_dataset`](src/data_pipeline/split_dataset.py) | Split an existing dataset or regenerate only the Alpaca exports. |
 
-<a name="external-requirement-example"></a>
-### Architecture design: invoice-item dry run
+<a name="formal-delivery"></a>
+## 7. Delivery artifacts
 
-A real local Qwen run located the invoice-item custom-field handler and shared write helper. The proposal runs the existing field validation before branching. With valid input and `dryRun=true`, it would return HTTP 204 without writing. Omitting the flag would retain the normal write and response. Invalid input would use the existing error path. These are proposed behaviors and acceptance cases. Git checks verify cited code and locations.
+| Artifact | Where to open it | Purpose |
+| --- | --- | --- |
+| [Formal release](outputs/killbill-formal-release) | [Business JSONL](outputs/killbill-formal-release/business-qa.jsonl) · [Design JSONL](outputs/killbill-formal-release/architecture-design.jsonl) · [Generation report](outputs/killbill-formal-release/generation-report.json) · [Git verification](outputs/killbill-formal-release/delivery-verification.json) | Training and evaluation batch. 110 business questions and 50 design questions produce 480 records. Git verification checked 579 source excerpts. |
+| Formal train/test split | [Original train](outputs/killbill-formal-release/dataset/train.jsonl) · [Original test](outputs/killbill-formal-release/dataset/test.jsonl) · [Split manifest](outputs/killbill-formal-release/dataset/split-manifest.json) | 384 train and 96 test records. Source groups are disjoint. |
+| Alpaca compatibility export | [Alpaca train](outputs/killbill-formal-release/dataset/train_alpaca.jsonl) · [Alpaca test](outputs/killbill-formal-release/dataset/test_alpaca.jsonl) · [LLaMA-Factory registry](outputs/killbill-formal-release/dataset/dataset_info.json) | Compatibility files derived from the original split. Formal training used the original JSONL. |
+| [Item-by-item static revision](outputs/killbill-reviewed-dataset) | [Revision report](outputs/killbill-reviewed-dataset/revision-report.json) · [Full static review](outputs/killbill-reviewed-dataset/revision-full-review.jsonl) · [Business JSONL](outputs/killbill-reviewed-dataset/business-qa.jsonl) · [Design JSONL](outputs/killbill-reviewed-dataset/architecture-design.jsonl) · [Generation report](outputs/killbill-reviewed-dataset/generation-report.json) · [Git verification](outputs/killbill-reviewed-dataset/delivery-verification.json) | Issues in 54 targeted questions were resolved, and 612 Git evidence spans were verified. Tests run after implementing the proposed changes: 0. |
+| [Full regeneration reference](outputs/killbill-regeneration-reference) | [Hash comparison](outputs/killbill-regeneration-reference/evidence-migration.json) · [Business JSONL](outputs/killbill-regeneration-reference/business-qa.jsonl) · [Design JSONL](outputs/killbill-regeneration-reference/architecture-design.jsonl) · [Generation report](outputs/killbill-regeneration-reference/generation-report.json) · [Git verification](outputs/killbill-regeneration-reference/delivery-verification.json) | 627 Git evidence spans. Two recorded runs matched all four JSONL SHA-256 hashes. |
+| [Spring Petclinic cross-repository check](outputs/spring-petclinic-validation) | [Business JSONL](outputs/spring-petclinic-validation/business-qa.jsonl) · [Design JSONL](outputs/spring-petclinic-validation/architecture-design.jsonl) · [Generation report](outputs/spring-petclinic-validation/generation-report.json) · [Git verification](outputs/spring-petclinic-validation/delivery-verification.json) | At commit `6b2ad3e46f086bcafdb102314a605e837f582e1e`, the Spring MVC check produced 2 business and 2 design questions, 12 records and 10 verified Git evidence spans. |
 
-[Original request](outputs/killbill-formal-release/examples/invoice-item-field-dry-run/input.json) · [Design with evidence and trace](outputs/killbill-formal-release/examples/invoice-item-field-dry-run/architecture-design.jsonl) · [Structured plan](outputs/killbill-formal-release/examples/invoice-item-field-dry-run/requirement-plan.json) · [Model run report](outputs/killbill-formal-release/examples/invoice-item-field-dry-run/generation-report.json) · [Git verification](outputs/killbill-formal-release/examples/invoice-item-field-dry-run/delivery-verification.json)
-
-## Run it yourself
+<a name="run-it-yourself"></a>
+## 8. How to run
 
 <a name="first-run-setup"></a>
 <a name="pipeline-environment"></a>
-### First-run setup
+### Prepare the environment
 
-Open **Windows PowerShell** at the root of this project. Have Git and Python 3.14 with the Windows `py` launcher installed. Replace `C:/repos/killbill` with your checkout path, or choose a new location under a writable parent. Network access is needed for cloning, fetching or installing dependencies. Keep this session open so later commands have `$repo`, `$commit`, and `$flow`.
+Open **Windows PowerShell** at this project’s root. Install Git and Python 3.14 with the Windows `py` launcher. Set `$repo` to your local Kill Bill checkout or a new path under an existing writable parent directory. Cloning, fetching and installing dependencies require network access. The setup checks that `origin` is `https://github.com/killbill/killbill.git` and that the pinned commit is available. Keep this session open for the following commands.
 
 ```powershell
 git --version
@@ -106,27 +134,31 @@ $env:PYTHONPATH = (Join-Path (Get-Location) 'src')
 if ($LASTEXITCODE -ne 0) { throw 'Pipeline dependencies failed to install' }
 ```
 
-### Verify the delivery and generate a sample
+<a name="verify-the-delivery-and-generate-a-sample"></a>
+### Verify the formal delivery
 
-The read-only verifier checks the bundled formal release. The next command creates 2 questions and 6 records, 3 per file. Check `business-qa.jsonl`, `architecture-design.jsonl` and `generation-report.json` in the new timestamped folder printed after `Run directory:`.
-
-The quick run can be verified and split again using the printed run path. The Petclinic run uses the same module entry point.
+This command is read-only. Expect 160 questions, 480 validated records and 579 Git evidence spans, with the same source group never appearing in both partitions.
 
 ```powershell
 $formal = 'outputs/killbill-formal-release'
 & $flow -B -m data_pipeline.verify_release --repo $repo --run-dir $formal
 if ($LASTEXITCODE -ne 0) { throw 'Formal release verification failed' }
+```
+
+### Generate a minimal sample
+
+This run generates 2 questions and 6 records: one business question, one design question and three language versions of each. Open `business-qa.jsonl`, `architecture-design.jsonl` and `generation-report.json` in the timestamped folder printed after `Run directory:`.
+
+```powershell
 & $flow -B -m data_pipeline.generate_dataset --repo $repo --commit $commit --auto-pilot 1 1
 if ($LASTEXITCODE -ne 0) { throw 'Quick generation failed' }
-$sampleRun = Read-Host 'Paste the new sample path from Run directory:'
-& $flow -B -m data_pipeline.verify_release --repo $repo --run-dir $sampleRun
-& $flow -B -m data_pipeline.split_dataset --run-dir $sampleRun
 ```
 
 <a name="regenerate-the-full-kill-bill-dataset"></a>
-### Regenerate the full Kill Bill dataset
+<details>
+<summary>Full Kill Bill regeneration and hash comparison</summary>
 
-Complete the setup above in this PowerShell session. The full run yields 160 questions and 480 records. Paste the newly printed run path for verification and compare its four JSONL files to the bundled reference. Expect 627 Git spans, 384 training records, 96 test records and four `Match = True` values. The generation report summarizes the discovered modules, entry types and rules.
+Run [the environment setup](#first-run-setup) first. Expect the same question and record counts as the formal batch, including the sizes of the train and test sets. Paste the new run directory when prompted. Compare its four JSONL files with the bundled regeneration reference. With the recorded reference configuration, expect 627 evidence spans and four `Match = True` results.
 
 ```powershell
 $reference = 'outputs/killbill-regeneration-reference'
@@ -146,27 +178,30 @@ foreach ($file in 'business-qa.jsonl','architecture-design.jsonl','dataset/train
 }
 ```
 
-### Question bank and Alpaca export
+</details>
 
-Use the variables from setup and verification above. The subscription question should hit the bundled bank (`question_route=corpus_hit`) in the new `generation-report.json`. The export command validates the existing split and rewrites only the three Alpaca files. The export keeps row order and puts the question in `instruction`, serialized source evidence in `input` and the complete structured answer in `output`. Each language contributes 128 training and 32 test records. In LLaMA-Factory, set `dataset_dir` to the formal `dataset/` directory, then select `killbill_train` and `killbill_test` for training and evaluation. See the format references.
+<a name="question-bank-and-alpaca-export"></a>
+<details>
+<summary>Question-bank lookup and Alpaca export</summary>
 
-[Qwen](https://qwen15.readthedocs.io/en/stable/training/llama_factory.html) · [LLaMA-Factory](https://github.com/hiyouga/LlamaFactory/blob/main/data/README.md)
-
-The export was validated record by record as JSONL and against its registry. LLaMA-Factory was unavailable in the local environment, so framework preprocessing was not exercised.
-
-[Recorded question-bank hit](outputs/killbill-formal-release/examples/uncancel-question/question-answer.jsonl) · [Git verification](outputs/killbill-formal-release/examples/uncancel-question/delivery-verification.json)
+Run [the environment setup](#first-run-setup) first. The question about undoing a subscription cancellation should be answered from the question bank without a model. The new `generation-report.json` should show `question_route` as `corpus_hit`. The next command verifies the bundled example. Export-only validates the existing split and refreshes the two Alpaca JSONL files and `dataset_info.json`. It preserves the original split and row order and stores the question, serialized evidence and serialized structured answer as `instruction`, `input` and `output`.
 
 ```powershell
+$formal = 'outputs/killbill-formal-release'
 & $flow -B -m data_pipeline.generate_dataset --repo $repo --commit $commit --question-file docs/questions/uncancel-paraphrase.json
 & $flow -B -m data_pipeline.verify_release --repo $repo --run-dir (Join-Path $formal 'examples/uncancel-question')
 & $flow -B -m data_pipeline.split_dataset --run-dir $formal --export-alpaca-only
 ```
 
-### Check the other reference batches
+In LLaMA-Factory, point `dataset_dir` to the formal `dataset/` directory and select `killbill_train` and `killbill_test`. Each language contributes 128 train and 32 test records. The JSONL rows and registry were validated locally. The LLaMA-Factory preprocessing step was not run. [Qwen format](https://qwen15.readthedocs.io/en/stable/training/llama_factory.html) · [LLaMA-Factory format](https://github.com/hiyouga/LlamaFactory/blob/main/data/README.md) · [Recorded question-bank hit](outputs/killbill-formal-release/examples/uncancel-question/question-answer.jsonl) · [Git verification](outputs/killbill-formal-release/examples/uncancel-question/delivery-verification.json)
 
-Use the same PowerShell setup. Choose a local Petclinic path with the exact `https://github.com/spring-projects/spring-petclinic.git` origin. The verification commands check the static revision and the bundled cross-repository sample. The three Kill Bill releases share one call graph. The verifier reads the cited lines directly from the pinned Git commit. Keep the four release directories together under `outputs/`.
+</details>
 
-The last command regenerates the Petclinic sample.
+<a name="check-the-other-reference-batches"></a>
+<details>
+<summary>Verification of the static revision and Spring Petclinic</summary>
+
+Run [the environment setup](#first-run-setup) first. Set `$petclinic` to a local checkout with `https://github.com/spring-projects/spring-petclinic.git` as `origin`, or to a new path under an existing writable parent directory. The verifier uses each batch’s pinned commit. Keep the four delivery folders together under `outputs/` so they can resolve shared files. The last command regenerates the Petclinic sample.
 
 ```powershell
 $revision = 'outputs/killbill-reviewed-dataset'
@@ -178,31 +213,51 @@ if (-not (Test-Path -LiteralPath $petclinic)) {
     git clone --no-checkout https://github.com/spring-projects/spring-petclinic.git $petclinic
     if ($LASTEXITCODE -ne 0) { throw 'Spring Petclinic clone failed' }
 }
+$petclinicOrigin = git -C $petclinic config --get remote.origin.url
+if ($LASTEXITCODE -ne 0 -or $petclinicOrigin -cne 'https://github.com/spring-projects/spring-petclinic.git') {
+    throw 'Set $petclinic to the Spring Petclinic checkout with the expected origin'
+}
 git -C $petclinic cat-file -e "$petclinicCommit^{commit}" 2>$null
 if ($LASTEXITCODE -ne 0) {
     git -C $petclinic fetch origin
     if ($LASTEXITCODE -ne 0) { throw 'Spring Petclinic fetch failed' }
+    git -C $petclinic cat-file -e "$petclinicCommit^{commit}"
+    if ($LASTEXITCODE -ne 0) { throw 'Pinned Spring Petclinic commit is missing' }
 }
 & $flow -B -m data_pipeline.verify_release --repo $petclinic --run-dir outputs/spring-petclinic-validation
 & $flow -B -m data_pipeline.generate_dataset --repo $petclinic --commit $petclinicCommit --auto-pilot 2 2
 ```
 
-To reproduce the static revision itself, use the cases file. This writes a new timestamped batch.
+The following command applies the same review cases to the formal batch and writes a separate timestamped revision.
 
 ```powershell
+$formal = 'outputs/killbill-formal-release'
 & $flow -B -m data_pipeline.revise_dataset --repo $repo --run-dir $formal --review-cases docs/data-quality-revision-cases.json
 ```
 
-<a name="local-model-and-adapter-setup"></a>
-### Optional: local model and adapters
+</details>
 
-If you only want to inspect results or run the rule-based pipeline, you can stop here. For a new external requirement or the adapter demo, also install Python 3.12 and use a compatible PyTorch environment. The commands below reproduce the Windows CUDA 12.8 environment. Inference can use CPU with a compatible PyTorch build. Astra training requires a BF16-capable CUDA GPU. Set `$model` to your existing pinned checkpoint if already downloaded.
+<a name="local-model-and-adapter-setup"></a>
+<a name="optional-local-model-and-adapters"></a>
+## 9. Optional fine-tuning and evaluation
+
+The formal split was used for local **Qwen2.5-1.5B-Instruct** fine-tuning with LoRA and Astra. The base model and both adapters produced 96 answers each on the full test set. A Codex blind review sampled 12 distinct questions (6 business, 6 design) in all three languages, for 36 answers per model and 108 in total. On this sample, the means for Base, LoRA and Astra were 2.50, 3.14 and 3.50 out of 6. Some truncated Hindi design answers omitted acceptance conditions.
+
+[Training and evaluation report](outputs/killbill-formal-release/finetuning/run-report.json) · [Blind-review method and results](outputs/killbill-formal-release/finetuning/quality-evaluation.md) · [Blind scores](outputs/killbill-formal-release/finetuning/quality-blind-scores.lock.jsonl) · [Base answers](outputs/killbill-formal-release/finetuning/base-test-answers.jsonl) · [LoRA answers](outputs/killbill-formal-release/finetuning/lora-test-answers.jsonl) · [Astra answers](outputs/killbill-formal-release/finetuning/astra-test-answers.jsonl) · [LoRA adapter](outputs/killbill-formal-release/finetuning/lora-adapter) · [Astra adapter](outputs/killbill-formal-release/finetuning/astra-converted-adapter)
+
+<details>
+<summary>Model setup, local design and inference demo, and training</summary>
+
+Complete [the pipeline setup](#first-run-setup) first. Install Python 3.12 with the Windows `py` launcher for the separate model environment. Installing dependencies or downloading weights requires network access. The commands below use the recorded Windows CUDA 12.8 configuration. Inference can use a compatible CPU PyTorch build. Astra training needs a BF16-capable CUDA GPU. Set `$model` to your existing checkpoint if already downloaded.
 
 ```powershell
 py -3.12 -m venv .train-venv
+if ($LASTEXITCODE -ne 0) { throw 'Could not create .train-venv' }
 $train = '.\.train-venv\Scripts\python.exe'
 & $train -m pip install torch==2.9.1+cu128 --index-url https://download.pytorch.org/whl/cu128
+if ($LASTEXITCODE -ne 0) { throw 'PyTorch installation failed' }
 & $train -m pip install -r requirements-train.txt
+if ($LASTEXITCODE -ne 0) { throw 'Model dependencies failed to install' }
 $model = Join-Path (Split-Path (Get-Location).Path -Parent) 'models/Qwen2.5-1.5B-Instruct'
 if (-not (Test-Path -LiteralPath (Join-Path $model 'model.safetensors'))) {
     .\.train-venv\Scripts\hf.exe download Qwen/Qwen2.5-1.5B-Instruct --revision 989aa7980e4cf806f80c7fef2b1adb7bc71aa306 --local-dir $model --include '*.json' '*.safetensors' 'merges.txt'
@@ -215,15 +270,18 @@ if ((Get-FileHash -Algorithm SHA256 (Join-Path $model 'model.safetensors')).Hash
 $env:REQUIREMENT_MODEL_DIR = $model
 ```
 
-Run the `dryRun` example after both environment setups. Open `architecture-design.jsonl` and `generation-report.json` in the new run directory. The second block checks the released Astra weight hash, then generates one sample with explicit local paths and no training. The supplied adapter can be matched after the batch folder rename on the original model path. If the base model path differs from the one recorded during training, use this explicit-path demo. A question-bank miss in the CLI can start training when a matching adapter is unavailable.
-
-Verify the published requirement example using the same Git checkout.
+Run the bundled `dryRun` input on the local model and open the new design and run report. Paste the new run path to verify its Git citations.
 
 ```powershell
+$formal = 'outputs/killbill-formal-release'
 $inputFile = Join-Path $formal 'examples/invoice-item-field-dry-run/input.json'
 & $flow -B -m data_pipeline.generate_dataset --repo $repo --commit $commit --requirement-file $inputFile
-& $flow -B -m data_pipeline.verify_release --repo $repo --run-dir (Join-Path $formal 'examples/invoice-item-field-dry-run')
+if ($LASTEXITCODE -ne 0) { throw 'Design generation failed. See generation-report.json.' }
+$designRun = Read-Host 'Paste only the path after Run directory:'
+& $flow -B -m data_pipeline.verify_release --repo $repo --run-dir $designRun
 ```
+
+The explicit-path demo checks the bundled Astra weight hash and runs inference. Use it if the base model path differs from the path recorded during training, which affects automatic adapter matching. On a CLI question-bank miss, training starts only if the local model, its Python environment and a matching, verified training split are available and there is no reusable adapter.
 
 ```powershell
 $finetuning = Join-Path $formal 'finetuning'
@@ -236,11 +294,11 @@ if ((Get-FileHash -Algorithm SHA256 (Join-Path $adapter 'adapter_model.safetenso
     & $train -B finetuning/local_model_backend.py $model $adapter
 ```
 
-To reproduce the original LoRA and Astra training later, use the original JSONL and the retained calibration sample list in the smoke report. Write to a new directory so the released weights and evaluation stay intact.
+This command uses the original JSONL and the retained calibration sample list. It writes new weights and evaluation files to a separate directory.
 
 ```powershell
 $trainingRun = Join-Path 'outputs' ('training-' + (Get-Date -Format 'yyyyMMdd-HHmmss-ffffff'))
 & $train -B finetuning/train_and_evaluate.py --model-dir $model --dataset-dir (Join-Path $formal 'dataset') --smoke-report (Join-Path $formal 'finetuning-smoke/smoke-report.json') --output-dir $trainingRun
 ```
 
-For the optional Tkinter app, follow the desktop instructions. Its question-bank lookup is local. The first model download was simulated, and inference with an existing adapter and retry after training were tested on Windows. The release contains Python source. [Desktop instructions](docs/windows-desktop.md)
+</details>
