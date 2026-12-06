@@ -305,145 +305,91 @@ Java पार्स करें और क्लास, मेथड व क�
 <a name="खुद-चलाएँ"></a>
 ## 8. चलाने का तरीका
 
+प्रोजेक्ट की मूल डायरेक्टरी में **Windows PowerShell** खोलें। Git और Windows के `py` लॉन्चर के साथ Python 3.14 इंस्टॉल करें। `-Repo` के उदाहरण पथों की जगह अपनी मशीन के पथ दें। `setup` और `petclinic` के लिए ऐसी नई जगह भी दे सकते हैं जिसकी मूल डायरेक्टरी में लिखने की अनुमति हो। क्लोन करने, कमिट लाने और निर्भरताएँ इंस्टॉल करने के लिए इंटरनेट चाहिए। पहले `setup` चलाएँ। हर कार्य अपना Python इंटरप्रेटर और `PYTHONPATH` ख़ुद सेट करता है, इसलिए बाकी कार्य नई विंडो में भी चला सकते हैं। PowerShell में [scripts/run.ps1](scripts/run.ps1) चलता है। Git Bash में [scripts/run.sh](scripts/run.sh) उसी स्क्रिप्ट को चलाता है।
+
 <a name="first-run-setup"></a>
 <a name="pipeline-environment"></a>
 <a name="पहली-बार-की-तैयारी"></a>
-### परिवेश तैयार करें
+<a name="परिवेश-तैयार-करें"></a>
+### परिवेश की तैयारी और त्वरित जाँच
 
-परियोजना की मूल निर्देशिका में **Windows PowerShell** खोलें। Git और Windows `py` लॉन्चर सहित Python 3.14 रखें। `$repo` में अपना स्थानीय Kill Bill चेकआउट दें, या किसी मौजूदा लिखने योग्य फ़ोल्डर के अंदर नया पथ दें। क्लोन, फ़ेच और निर्भरता स्थापना के लिए नेटवर्क चाहिए। तैयारी वाले कमांड जाँचते हैं कि `origin` का पता `https://github.com/killbill/killbill.git` है और तय कमिट उपलब्ध है। आगे के कमांड इसी सत्र में चलाएँ।
+**पाइपलाइन तैयार करें।** तय Kill Bill कमिट की जाँच करें या उसे अपेक्षित `origin` से लाएँ, `.flow-venv` बनाएँ या मौजूदा परिवेश का इस्तेमाल करें, और `requirements-flow.txt` की निर्भरताएँ इंस्टॉल करें।
 
 ```powershell
-git --version
-py -3.14 -V
-Get-Item -LiteralPath './requirements-flow.txt' -ErrorAction Stop
-$repo = 'C:/repos/killbill'
-$commit = '5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9'
-if (-not (Test-Path -LiteralPath $repo)) {
-    git clone --no-checkout https://github.com/killbill/killbill.git $repo
-    if ($LASTEXITCODE -ne 0) { throw 'Kill Bill clone failed' }
-}
-$sourceOrigin = git -C $repo config --get remote.origin.url
-if ($LASTEXITCODE -ne 0 -or $sourceOrigin -cne 'https://github.com/killbill/killbill.git') {
-    throw 'Set $repo to the Kill Bill checkout with the expected origin'
-}
-git -C $repo cat-file -e "$commit^{commit}" 2>$null
-if ($LASTEXITCODE -ne 0) {
-    git -C $repo fetch origin
-    if ($LASTEXITCODE -ne 0) { throw 'Kill Bill fetch failed' }
-    git -C $repo cat-file -e "$commit^{commit}"
-    if ($LASTEXITCODE -ne 0) { throw 'Pinned Kill Bill commit is missing' }
-}
-py -3.14 -m venv .flow-venv
-if ($LASTEXITCODE -ne 0) { throw 'Could not create .flow-venv' }
-$flow = '.\.flow-venv\Scripts\python.exe'
-$env:PYTHONPATH = (Join-Path (Get-Location) 'src')
-& $flow -m pip install -r requirements-flow.txt
-if ($LASTEXITCODE -ne 0) { throw 'Pipeline dependencies failed to install' }
+.\scripts\run.ps1 setup -Repo 'C:/repos/killbill'
 ```
 
 <a name="वितरण-जाँचें-और-छोटा-नमूना-बनाएँ"></a>
-### औपचारिक रिलीज़ का सत्यापन करें
+<a name="औपचारिक-रिलीज़-का-सत्यापन-करें"></a>
 
-यह कमांड केवल पढ़ता है। अपेक्षित नतीजा है 160 प्रश्न, 480 सत्यापित रिकॉर्ड और Git से सत्यापित 579 स्रोत अंश। कोई स्रोत समूह दोनों विभाजनों में नहीं होना चाहिए।
-
-```powershell
-$formal = 'outputs/killbill-formal-release'
-& $flow -B -m data_pipeline.verify_release --repo $repo --run-dir $formal
-if ($LASTEXITCODE -ne 0) { throw 'Formal release verification failed' }
-```
-
-### छोटा नमूना बनाएँ
-
-इस रन में 2 प्रश्न और 6 रिकॉर्ड बनते हैं। एक प्रश्न व्यवसाय का है, एक डिज़ाइन का, और हर प्रश्न के तीन भाषा संस्करण हैं। टर्मिनल में `Run directory:` के बाद समय-मुद्रा वाले नए फ़ोल्डर का पथ दिखेगा। उसमें `business-qa.jsonl`, `architecture-design.jsonl` और `generation-report.json` खोलें।
+**औपचारिक रिलीज़ की जाँच करें।** फ़ाइलें बदले बिना 160 प्रश्नों, 480 रिकॉर्ड और Git स्रोत के 579 अंशों की पुष्टि होनी चाहिए। ट्रेन और टेस्ट सेट में कोई स्रोत समूह साझा नहीं होना चाहिए।
 
 ```powershell
-& $flow -B -m data_pipeline.generate_dataset --repo $repo --commit $commit --auto-pilot 1 1
-if ($LASTEXITCODE -ne 0) { throw 'Quick generation failed' }
+.\scripts\run.ps1 verify -Repo 'C:/repos/killbill'
 ```
+
+<a name="छोटा-नमूना-बनाएँ"></a>
+
+**छोटा नमूना बनाएँ।** एक व्यावसायिक और एक डिज़ाइन प्रश्न बनना चाहिए, दोनों तीनों भाषाओं में, यानी कुल छह रिकॉर्ड। `Run directory:` के बाद दिखाई गई समय-मुद्रित डायरेक्टरी में `business-qa.jsonl`, `architecture-design.jsonl` और `generation-report.json` देखें।
+
+```powershell
+.\scripts\run.ps1 sample -Repo 'C:/repos/killbill'
+```
+
+### पूरा डेटासेट, प्रश्न की खोज और निर्यात
 
 <a name="regenerate-the-full-kill-bill-dataset"></a>
 <a name="kill-bill-का-पूरा-डेटासेट-फिर-बनाएँ"></a>
-<details>
-<summary>पूरा Kill Bill डेटा फिर बनाएँ और हैश मिलाएँ</summary>
 
-पहले [परिवेश तैयार करें](#first-run-setup)। पूरे रन में प्रश्नों और रिकॉर्ड की संख्या, तथा प्रशिक्षण और परीक्षण सेट का आकार, औपचारिक बैच के बराबर होना चाहिए। पूछे जाने पर नए रन का पथ चिपकाएँ। उसकी चार JSONL फ़ाइलें साथ दिए गए पुनर्जनन संदर्भ से मिलाएँ। रिपोर्ट में दर्ज कॉन्फ़िगरेशन में 627 स्रोत अंश और चार `Match = True` नतीजे अपेक्षित हैं।
+**पूरा Kill Bill डेटासेट फिर बनाएँ।** रिग्रेशन टेस्ट चलाएँ, साथ दिए गए संदर्भ बैच की जाँच करें और 110 व्यावसायिक तथा 50 डिज़ाइन प्रश्न बनाएँ। फिर स्क्रिप्ट नई डायरेक्टरी की जाँच करके चारों JSONL फ़ाइलों के SHA-256 हैश अपने आप मिलाती है। अपेक्षित परिणाम हैं 627 स्रोत अंश, 384 ट्रेन और 96 टेस्ट रिकॉर्ड, और चार `Match = True`।
 
 ```powershell
-$reference = 'outputs/killbill-regeneration-reference'
-& $flow -B -m unittest discover -s tests -v
-if ($LASTEXITCODE -ne 0) { throw 'Python regression failed' }
-& $flow -B -m data_pipeline.verify_release --repo $repo --run-dir $reference
-if ($LASTEXITCODE -ne 0) { throw 'Reference release verification failed' }
-& $flow -B -m data_pipeline.generate_dataset --repo $repo --commit $commit --auto-pilot 110 50
-if ($LASTEXITCODE -ne 0) { throw 'Generation failed. See generation-report.json.' }
-$run = Read-Host 'Paste only the path after Run directory:'
-& $flow -B -m data_pipeline.verify_release --repo $repo --run-dir $run
-if ($LASTEXITCODE -ne 0) { throw 'New run verification failed' }
-foreach ($file in 'business-qa.jsonl','architecture-design.jsonl','dataset/train.jsonl','dataset/test.jsonl') {
-    $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $run $file)).Hash
-    $expected = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $reference $file)).Hash
-    [pscustomobject]@{ File = $file; Match = ($actual -eq $expected); Actual = $actual; Expected = $expected }
-}
+.\scripts\run.ps1 regenerate -Repo 'C:/repos/killbill'
 ```
-
-</details>
 
 <a name="प्रश्न-संग्रह-में-खोज-और-alpaca-निर्यात"></a>
-<details>
-<summary>प्रश्न-संग्रह में खोज और Alpaca निर्यात</summary>
 
-पहले [परिवेश तैयार करें](#first-run-setup)। सदस्यता रद्द करने का अनुरोध वापस लेने वाले प्रश्न का जवाब मॉडल चलाए बिना प्रश्न-संग्रह से मिलना चाहिए। नई `generation-report.json` में `question_route` का मान `corpus_hit` होना चाहिए। अगला कमांड साथ दिए उदाहरण को जाँचता है। केवल निर्यात वाला कमांड मौजूदा विभाजन जाँचता है और दो Alpaca JSONL फ़ाइलें व `dataset_info.json` अपडेट करता है। मूल विभाजन और पंक्तियों का क्रम बना रहता है। प्रश्न `instruction` में जाता है। साक्ष्य और संरचित उत्तर को JSON टेक्स्ट बनाकर क्रमशः `input` और `output` में रखा जाता है।
+**प्रश्न-संग्रह में उत्तर खोजें।** सदस्यता रद्द करने का अनुरोध वापस लेने वाला प्रश्न चलाएँ, नई `generation-report.json` में `question_route = corpus_hit` देखें और साथ दिए उदाहरण की जाँच करें। [दर्ज उत्तर](outputs/killbill-formal-release/examples/uncancel-question/question-answer.jsonl) · [Git सत्यापन](outputs/killbill-formal-release/examples/uncancel-question/delivery-verification.json)
 
 ```powershell
-$formal = 'outputs/killbill-formal-release'
-& $flow -B -m data_pipeline.generate_dataset --repo $repo --commit $commit --question-file docs/questions/uncancel-paraphrase.json
-& $flow -B -m data_pipeline.verify_release --repo $repo --run-dir (Join-Path $formal 'examples/uncancel-question')
-& $flow -B -m data_pipeline.split_dataset --run-dir $formal --export-alpaca-only
+.\scripts\run.ps1 ask-demo -Repo 'C:/repos/killbill'
 ```
 
-LLaMA-Factory में `dataset_dir` के लिए औपचारिक बैच का `dataset/` फ़ोल्डर दें और `killbill_train` तथा `killbill_test` चुनें। हर भाषा में 128 प्रशिक्षण और 32 परीक्षण रिकॉर्ड हैं। JSONL की पंक्तियाँ और रजिस्ट्री स्थानीय रूप से जाँची गईं। LLaMA-Factory का प्रीप्रोसेसिंग चरण नहीं चलाया गया। [Qwen प्रारूप](https://qwen15.readthedocs.io/en/stable/training/llama_factory.html) · [LLaMA-Factory प्रारूप](https://github.com/hiyouga/LlamaFactory/blob/main/data/README.md) · [संग्रह में मिले उत्तर का रन](outputs/killbill-formal-release/examples/uncancel-question/question-answer.jsonl) · [Git सत्यापन](outputs/killbill-formal-release/examples/uncancel-question/delivery-verification.json)
+**Alpaca फ़ाइलें निर्यात करें।** औपचारिक बैच के मौजूदा विभाजन की जाँच करके दोनों Alpaca JSONL फ़ाइलें और `dataset_info.json` अपडेट करें। किसी दूसरे बैच के लिए `-RunDir` में उसका पथ दें।
 
-</details>
+```powershell
+.\scripts\run.ps1 export-alpaca
+```
+
+निर्यात में मूल विभाजन और पंक्तियों का क्रम बना रहता है। प्रश्न `instruction` में, JSON स्ट्रिंग के रूप में स्रोत साक्ष्य `input` में और संरचित उत्तर `output` में जाता है। LLaMA-Factory में `dataset_dir` को औपचारिक बैच की `dataset/` डायरेक्टरी पर सेट करें और `killbill_train` तथा `killbill_test` चुनें। हर भाषा में 128 ट्रेन और 32 टेस्ट रिकॉर्ड हैं। JSONL रिकॉर्ड और पंजीकरण कॉन्फ़िगरेशन की स्थानीय जाँच हो चुकी है। LLaMA-Factory की प्रीप्रोसेसिंग अभी नहीं चलाई गई है। [Qwen फ़ॉर्मेट](https://qwen15.readthedocs.io/en/stable/training/llama_factory.html) · [LLaMA-Factory फ़ॉर्मेट](https://github.com/hiyouga/LlamaFactory/blob/main/data/README.md)
+
+### संशोधन और दूसरी रिपॉज़िटरी की जाँच
 
 <a name="अन्य-संदर्भ-बैच-की-जाँच"></a>
-<details>
-<summary>स्थिर संशोधन और Spring Petclinic का सत्यापन</summary>
 
-पहले [परिवेश तैयार करें](#first-run-setup)। `$petclinic` में ऐसा स्थानीय चेकआउट दें जिसका `origin` `https://github.com/spring-projects/spring-petclinic.git` हो, या किसी मौजूदा लिखने योग्य फ़ोल्डर के अंदर नया पथ दें। सत्यापनकर्ता हर बैच का तय कमिट इस्तेमाल करता है। साझा फ़ाइलें मिल सकें, इसके लिए चारों रिलीज़ फ़ोल्डर `outputs/` में साथ रखें। आखिरी कमांड Petclinic का नमूना फिर बनाता है।
+**समीक्षित संशोधन की जाँच करें।** साथ दिए गए स्थिर संशोधन बैच को तय Git कमिट से अलग से सत्यापित करें।
 
 ```powershell
-$revision = 'outputs/killbill-reviewed-dataset'
-& $flow -B -m data_pipeline.verify_release --repo $repo --run-dir $revision
-
-$petclinic = 'C:/repos/spring-petclinic'
-$petclinicCommit = '6b2ad3e46f086bcafdb102314a605e837f582e1e'
-if (-not (Test-Path -LiteralPath $petclinic)) {
-    git clone --no-checkout https://github.com/spring-projects/spring-petclinic.git $petclinic
-    if ($LASTEXITCODE -ne 0) { throw 'Spring Petclinic clone failed' }
-}
-$petclinicOrigin = git -C $petclinic config --get remote.origin.url
-if ($LASTEXITCODE -ne 0 -or $petclinicOrigin -cne 'https://github.com/spring-projects/spring-petclinic.git') {
-    throw 'Set $petclinic to the Spring Petclinic checkout with the expected origin'
-}
-git -C $petclinic cat-file -e "$petclinicCommit^{commit}" 2>$null
-if ($LASTEXITCODE -ne 0) {
-    git -C $petclinic fetch origin
-    if ($LASTEXITCODE -ne 0) { throw 'Spring Petclinic fetch failed' }
-    git -C $petclinic cat-file -e "$petclinicCommit^{commit}"
-    if ($LASTEXITCODE -ne 0) { throw 'Pinned Spring Petclinic commit is missing' }
-}
-& $flow -B -m data_pipeline.verify_release --repo $petclinic --run-dir outputs/spring-petclinic-validation
-& $flow -B -m data_pipeline.generate_dataset --repo $petclinic --commit $petclinicCommit --auto-pilot 2 2
+.\scripts\run.ps1 verify-reviewed -Repo 'C:/repos/killbill'
 ```
 
-नीचे का कमांड औपचारिक बैच पर वही समीक्षा मामले लागू करता है और संशोधन अलग समय-मुद्रा वाले फ़ोल्डर में लिखता है।
+**समीक्षित संशोधन फिर बनाएँ।** `docs/data-quality-revision-cases.json` के समीक्षा मामलों को औपचारिक बैच पर लागू करें और परिणाम नई समय-मुद्रित डायरेक्टरी में लिखें।
 
 ```powershell
-$formal = 'outputs/killbill-formal-release'
-& $flow -B -m data_pipeline.revise_dataset --repo $repo --run-dir $formal --review-cases docs/data-quality-revision-cases.json
+.\scripts\run.ps1 revise -Repo 'C:/repos/killbill'
 ```
 
-</details>
+**Petclinic नमूना जाँचें और फिर बनाएँ।** तय Spring Petclinic कमिट की जाँच करें या उसे अपेक्षित `origin` से लाएँ, साथ दिए गए 4 प्रश्नों, 12 रिकॉर्ड और 10 स्रोत अंशों की पुष्टि करें, फिर दो व्यावसायिक और दो डिज़ाइन प्रश्न तीनों भाषाओं में बनाएँ।
+
+```powershell
+.\scripts\run.ps1 petclinic -Repo 'C:/repos/spring-petclinic'
+```
+
+**Windows Git Bash** में उसी प्रोजेक्ट की मूल डायरेक्टरी से यह स्क्रिप्ट चलाएँ। बाकी आठ कामों के लिए ऊपर दिए गए कार्य नाम और आर्ग्युमेंट उसी तरह इस्तेमाल करें।
+
+```bash
+bash scripts/run.sh verify -Repo 'C:/repos/killbill'
+```
 
 <a name="local-model-and-adapter-setup"></a>
 <a name="वैकल्पिक-स्थानीय-मॉडल-और-अडैप्टर"></a>
@@ -456,9 +402,10 @@ $formal = 'outputs/killbill-formal-release'
 <details>
 <summary>मॉडल की तैयारी, स्थानीय डिज़ाइन और इन्फ़रेंस का प्रदर्शन, और प्रशिक्षण</summary>
 
-पहले [पाइपलाइन का परिवेश तैयार करें](#first-run-setup)। मॉडल के अलग परिवेश के लिए Windows के `py` लॉन्चर सहित Python 3.12 लगाएँ। निर्भरताएँ लगाने या मॉडल वज़न डाउनलोड करने के लिए नेटवर्क चाहिए। नीचे के कमांड में पहले इस्तेमाल हुआ Windows CUDA 12.8 कॉन्फ़िगरेशन है। इन्फ़रेंस के लिए PyTorch का संगत CPU बिल्ड भी इस्तेमाल कर सकते हैं। Astra प्रशिक्षण के लिए BF16 वाला CUDA GPU चाहिए। चेकपॉइंट पहले से डाउनलोड है, तो `$model` में उसका पथ दें।
+पहले [पाइपलाइन की तैयारी](#first-run-setup) एक बार पूरी करें। प्रोजेक्ट की मूल डायरेक्टरी में Windows PowerShell खोलकर नीचे के कमांड ब्लॉक क्रम से चलाएँ। वे अपने वेरिएबल ख़ुद सेट करते हैं, इसलिए सेटअप वाली विंडो खुली रखना ज़रूरी नहीं है। मॉडल के अलग परिवेश के लिए Windows के `py` लॉन्चर सहित Python 3.12 लगाएँ। निर्भरताएँ लगाने या मॉडल वज़न डाउनलोड करने के लिए नेटवर्क चाहिए। नीचे के कमांड में पहले इस्तेमाल हुआ Windows CUDA 12.8 कॉन्फ़िगरेशन है। इन्फ़रेंस के लिए PyTorch का संगत CPU बिल्ड भी इस्तेमाल कर सकते हैं। Astra प्रशिक्षण के लिए BF16 वाला CUDA GPU चाहिए। चेकपॉइंट पहले से डाउनलोड है, तो `$model` में उसका पथ दें।
 
 ```powershell
+$formal = 'outputs/killbill-formal-release'
 py -3.12 -m venv .train-venv
 if ($LASTEXITCODE -ne 0) { throw 'Could not create .train-venv' }
 $train = '.\.train-venv\Scripts\python.exe'
@@ -478,10 +425,13 @@ if ((Get-FileHash -Algorithm SHA256 (Join-Path $model 'model.safetensors')).Hash
 $env:REQUIREMENT_MODEL_DIR = $model
 ```
 
-साथ दिया `dryRun` इनपुट स्थानीय मॉडल पर चलाएँ और नया डिज़ाइन व रन की रिपोर्ट खोलें। पूछे जाने पर नए रन का पथ चिपकाएँ, ताकि उसके स्रोत उद्धरण Git से मिलाए जा सकें।
+`$repo` को सेटअप में इस्तेमाल किए गए Kill Bill पथ पर सेट करें। साथ दिया `dryRun` इनपुट स्थानीय मॉडल पर चलाएँ और नया डिज़ाइन व रन की रिपोर्ट खोलें। पूछे जाने पर नए रन का पथ चिपकाएँ, ताकि उसके स्रोत उद्धरण Git से मिलाए जा सकें।
 
 ```powershell
-$formal = 'outputs/killbill-formal-release'
+$flow = '.\.flow-venv\Scripts\python.exe'
+$repo = 'C:/repos/killbill'
+$commit = '5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9'
+$env:PYTHONPATH = (Join-Path (Get-Location) 'src')
 $inputFile = Join-Path $formal 'examples/invoice-item-field-dry-run/input.json'
 & $flow -B -m data_pipeline.generate_dataset --repo $repo --commit $commit --requirement-file $inputFile
 if ($LASTEXITCODE -ne 0) { throw 'Design generation failed. See generation-report.json.' }

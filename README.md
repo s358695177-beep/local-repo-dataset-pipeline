@@ -304,143 +304,89 @@ Split by source group. Export train/test and Alpaca
 <a name="run-it-yourself"></a>
 ## 8. How to run
 
+Run these commands from this project’s root in **Windows PowerShell**. Install Git and Python 3.14 with the Windows `py` launcher. Replace the example `-Repo` paths with your local paths. For `setup` and `petclinic`, you can also supply a new path under a writable parent directory. Cloning, fetching and installing dependencies require network access. Run `setup` first. Each task sets its own interpreter and `PYTHONPATH`, so later tasks can run in a fresh shell. PowerShell runs [scripts/run.ps1](scripts/run.ps1). Git Bash forwards to it through [scripts/run.sh](scripts/run.sh).
+
 <a name="first-run-setup"></a>
 <a name="pipeline-environment"></a>
-### Prepare the environment
+<a name="prepare-the-environment"></a>
+### Environment setup and quick checks
 
-Open **Windows PowerShell** at this project’s root. Install Git and Python 3.14 with the Windows `py` launcher. Set `$repo` to your local Kill Bill checkout or a new path under an existing writable parent directory. Cloning, fetching and installing dependencies require network access. The setup checks that `origin` is `https://github.com/killbill/killbill.git` and that the pinned commit is available. Keep this session open for the following commands.
+**Set up the pipeline.** Check or fetch the pinned Kill Bill commit from the expected `origin`, create or reuse `.flow-venv`, and install `requirements-flow.txt`.
 
 ```powershell
-git --version
-py -3.14 -V
-Get-Item -LiteralPath './requirements-flow.txt' -ErrorAction Stop
-$repo = 'C:/repos/killbill'
-$commit = '5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9'
-if (-not (Test-Path -LiteralPath $repo)) {
-    git clone --no-checkout https://github.com/killbill/killbill.git $repo
-    if ($LASTEXITCODE -ne 0) { throw 'Kill Bill clone failed' }
-}
-$sourceOrigin = git -C $repo config --get remote.origin.url
-if ($LASTEXITCODE -ne 0 -or $sourceOrigin -cne 'https://github.com/killbill/killbill.git') {
-    throw 'Set $repo to the Kill Bill checkout with the expected origin'
-}
-git -C $repo cat-file -e "$commit^{commit}" 2>$null
-if ($LASTEXITCODE -ne 0) {
-    git -C $repo fetch origin
-    if ($LASTEXITCODE -ne 0) { throw 'Kill Bill fetch failed' }
-    git -C $repo cat-file -e "$commit^{commit}"
-    if ($LASTEXITCODE -ne 0) { throw 'Pinned Kill Bill commit is missing' }
-}
-py -3.14 -m venv .flow-venv
-if ($LASTEXITCODE -ne 0) { throw 'Could not create .flow-venv' }
-$flow = '.\.flow-venv\Scripts\python.exe'
-$env:PYTHONPATH = (Join-Path (Get-Location) 'src')
-& $flow -m pip install -r requirements-flow.txt
-if ($LASTEXITCODE -ne 0) { throw 'Pipeline dependencies failed to install' }
+.\scripts\run.ps1 setup -Repo 'C:/repos/killbill'
 ```
 
 <a name="verify-the-delivery-and-generate-a-sample"></a>
-### Verify the formal delivery
+<a name="verify-the-formal-delivery"></a>
 
-This command is read-only. Expect 160 questions, 480 validated records and 579 Git evidence spans, with the same source group never appearing in both partitions.
-
-```powershell
-$formal = 'outputs/killbill-formal-release'
-& $flow -B -m data_pipeline.verify_release --repo $repo --run-dir $formal
-if ($LASTEXITCODE -ne 0) { throw 'Formal release verification failed' }
-```
-
-### Generate a minimal sample
-
-This run generates 2 questions and 6 records: one business question, one design question and three language versions of each. Open `business-qa.jsonl`, `architecture-design.jsonl` and `generation-report.json` in the timestamped folder printed after `Run directory:`.
+**Verify the formal release.** The read-only check should find 160 questions, 480 records and 579 Git evidence spans, with no source group shared between train and test.
 
 ```powershell
-& $flow -B -m data_pipeline.generate_dataset --repo $repo --commit $commit --auto-pilot 1 1
-if ($LASTEXITCODE -ne 0) { throw 'Quick generation failed' }
+.\scripts\run.ps1 verify -Repo 'C:/repos/killbill'
 ```
+
+<a name="generate-a-minimal-sample"></a>
+
+**Generate a minimal sample.** Expect one business question and one design question, each in three languages, for six records. In the timestamped folder printed after `Run directory:`, open `business-qa.jsonl`, `architecture-design.jsonl` and `generation-report.json`.
+
+```powershell
+.\scripts\run.ps1 sample -Repo 'C:/repos/killbill'
+```
+
+### Full regeneration, question lookup and export
 
 <a name="regenerate-the-full-kill-bill-dataset"></a>
-<details>
-<summary>Full Kill Bill regeneration and hash comparison</summary>
 
-Run [the environment setup](#first-run-setup) first. Expect the same question and record counts as the formal batch, including the sizes of the train and test sets. Paste the new run directory when prompted. Compare its four JSONL files with the bundled regeneration reference. With the recorded reference configuration, expect 627 evidence spans and four `Match = True` results.
+**Regenerate the full Kill Bill dataset.** Run the regression tests, verify the bundled reference, generate 110 business and 50 design questions, then verify the new folder and compare the four JSONL SHA-256 hashes automatically. Expect 627 evidence spans, 384 train and 96 test records, and four `Match = True` results.
 
 ```powershell
-$reference = 'outputs/killbill-regeneration-reference'
-& $flow -B -m unittest discover -s tests -v
-if ($LASTEXITCODE -ne 0) { throw 'Python regression failed' }
-& $flow -B -m data_pipeline.verify_release --repo $repo --run-dir $reference
-if ($LASTEXITCODE -ne 0) { throw 'Reference release verification failed' }
-& $flow -B -m data_pipeline.generate_dataset --repo $repo --commit $commit --auto-pilot 110 50
-if ($LASTEXITCODE -ne 0) { throw 'Generation failed. See generation-report.json.' }
-$run = Read-Host 'Paste only the path after Run directory:'
-& $flow -B -m data_pipeline.verify_release --repo $repo --run-dir $run
-if ($LASTEXITCODE -ne 0) { throw 'New run verification failed' }
-foreach ($file in 'business-qa.jsonl','architecture-design.jsonl','dataset/train.jsonl','dataset/test.jsonl') {
-    $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $run $file)).Hash
-    $expected = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $reference $file)).Hash
-    [pscustomobject]@{ File = $file; Match = ($actual -eq $expected); Actual = $actual; Expected = $expected }
-}
+.\scripts\run.ps1 regenerate -Repo 'C:/repos/killbill'
 ```
-
-</details>
 
 <a name="question-bank-and-alpaca-export"></a>
-<details>
-<summary>Question-bank lookup and Alpaca export</summary>
 
-Run [the environment setup](#first-run-setup) first. The question about undoing a subscription cancellation should be answered from the question bank without a model. The new `generation-report.json` should show `question_route` as `corpus_hit`. The next command verifies the bundled example. Export-only validates the existing split and refreshes the two Alpaca JSONL files and `dataset_info.json`. It preserves the original split and row order and stores the question, serialized evidence and serialized structured answer as `instruction`, `input` and `output`.
+**Try a question-bank lookup.** Ask how to undo a subscription cancellation, check `question_route = corpus_hit` in the new `generation-report.json`, and verify the bundled example. [Recorded answer](outputs/killbill-formal-release/examples/uncancel-question/question-answer.jsonl) · [Git verification](outputs/killbill-formal-release/examples/uncancel-question/delivery-verification.json)
 
 ```powershell
-$formal = 'outputs/killbill-formal-release'
-& $flow -B -m data_pipeline.generate_dataset --repo $repo --commit $commit --question-file docs/questions/uncancel-paraphrase.json
-& $flow -B -m data_pipeline.verify_release --repo $repo --run-dir (Join-Path $formal 'examples/uncancel-question')
-& $flow -B -m data_pipeline.split_dataset --run-dir $formal --export-alpaca-only
+.\scripts\run.ps1 ask-demo -Repo 'C:/repos/killbill'
 ```
 
-In LLaMA-Factory, point `dataset_dir` to the formal `dataset/` directory and select `killbill_train` and `killbill_test`. Each language contributes 128 train and 32 test records. The JSONL rows and registry were validated locally. The LLaMA-Factory preprocessing step was not run. [Qwen format](https://qwen15.readthedocs.io/en/stable/training/llama_factory.html) · [LLaMA-Factory format](https://github.com/hiyouga/LlamaFactory/blob/main/data/README.md) · [Recorded question-bank hit](outputs/killbill-formal-release/examples/uncancel-question/question-answer.jsonl) · [Git verification](outputs/killbill-formal-release/examples/uncancel-question/delivery-verification.json)
+**Export Alpaca files.** Validate the existing split and refresh the two Alpaca JSONL files and `dataset_info.json` for the formal batch. To export a different batch, add `-RunDir` with its path.
 
-</details>
+```powershell
+.\scripts\run.ps1 export-alpaca
+```
+
+The export preserves the original split and row order. The question, serialized source evidence and serialized structured answer become `instruction`, `input` and `output`. In LLaMA-Factory, set `dataset_dir` to the formal `dataset/` directory and select `killbill_train` and `killbill_test`. Each language has 128 train and 32 test records. The JSONL rows and registry were validated locally. LLaMA-Factory preprocessing remains untested. [Qwen format](https://qwen15.readthedocs.io/en/stable/training/llama_factory.html) · [LLaMA-Factory format](https://github.com/hiyouga/LlamaFactory/blob/main/data/README.md)
+
+### Review and cross-repository validation
 
 <a name="check-the-other-reference-batches"></a>
-<details>
-<summary>Verification of the static revision and Spring Petclinic</summary>
 
-Run [the environment setup](#first-run-setup) first. Set `$petclinic` to a local checkout with `https://github.com/spring-projects/spring-petclinic.git` as `origin`, or to a new path under an existing writable parent directory. The verifier uses each batch’s pinned commit. Keep the four delivery folders together under `outputs/` so they can resolve shared files. The last command regenerates the Petclinic sample.
+**Verify the reviewed revision.** Independently verify the bundled static revision against its pinned Git commit.
 
 ```powershell
-$revision = 'outputs/killbill-reviewed-dataset'
-& $flow -B -m data_pipeline.verify_release --repo $repo --run-dir $revision
-
-$petclinic = 'C:/repos/spring-petclinic'
-$petclinicCommit = '6b2ad3e46f086bcafdb102314a605e837f582e1e'
-if (-not (Test-Path -LiteralPath $petclinic)) {
-    git clone --no-checkout https://github.com/spring-projects/spring-petclinic.git $petclinic
-    if ($LASTEXITCODE -ne 0) { throw 'Spring Petclinic clone failed' }
-}
-$petclinicOrigin = git -C $petclinic config --get remote.origin.url
-if ($LASTEXITCODE -ne 0 -or $petclinicOrigin -cne 'https://github.com/spring-projects/spring-petclinic.git') {
-    throw 'Set $petclinic to the Spring Petclinic checkout with the expected origin'
-}
-git -C $petclinic cat-file -e "$petclinicCommit^{commit}" 2>$null
-if ($LASTEXITCODE -ne 0) {
-    git -C $petclinic fetch origin
-    if ($LASTEXITCODE -ne 0) { throw 'Spring Petclinic fetch failed' }
-    git -C $petclinic cat-file -e "$petclinicCommit^{commit}"
-    if ($LASTEXITCODE -ne 0) { throw 'Pinned Spring Petclinic commit is missing' }
-}
-& $flow -B -m data_pipeline.verify_release --repo $petclinic --run-dir outputs/spring-petclinic-validation
-& $flow -B -m data_pipeline.generate_dataset --repo $petclinic --commit $petclinicCommit --auto-pilot 2 2
+.\scripts\run.ps1 verify-reviewed -Repo 'C:/repos/killbill'
 ```
 
-The following command applies the same review cases to the formal batch and writes a separate timestamped revision.
+**Recreate the reviewed revision.** Apply `docs/data-quality-revision-cases.json` to the formal release and write a new timestamped revision.
 
 ```powershell
-$formal = 'outputs/killbill-formal-release'
-& $flow -B -m data_pipeline.revise_dataset --repo $repo --run-dir $formal --review-cases docs/data-quality-revision-cases.json
+.\scripts\run.ps1 revise -Repo 'C:/repos/killbill'
 ```
 
-</details>
+**Verify and run the Petclinic sample.** Check or fetch the pinned Spring Petclinic commit from the expected `origin`, verify the bundled 4 questions, 12 records and 10 evidence spans, then generate two business and two design questions in three languages.
+
+```powershell
+.\scripts\run.ps1 petclinic -Repo 'C:/repos/spring-petclinic'
+```
+
+In **Windows Git Bash**, run the forwarding script from the same project root. Use the other eight task names and arguments as shown above.
+
+```bash
+bash scripts/run.sh verify -Repo 'C:/repos/killbill'
+```
 
 <a name="local-model-and-adapter-setup"></a>
 <a name="optional-local-model-and-adapters"></a>
@@ -453,9 +399,10 @@ The formal split was used for local **Qwen2.5-1.5B-Instruct** fine-tuning with L
 <details>
 <summary>Model setup, local design and inference demo, and training</summary>
 
-Complete [the pipeline setup](#first-run-setup) first. Install Python 3.12 with the Windows `py` launcher for the separate model environment. Installing dependencies or downloading weights requires network access. The commands below use the recorded Windows CUDA 12.8 configuration. Inference can use a compatible CPU PyTorch build. Astra training needs a BF16-capable CUDA GPU. Set `$model` to your existing checkpoint if already downloaded.
+Run [the pipeline setup](#first-run-setup) once. From the project root in Windows PowerShell, follow the blocks below in order. They set their own variables and can run in a different session from setup. Install Python 3.12 with the Windows `py` launcher for the separate model environment. Installing dependencies or downloading weights requires network access. The commands below use the recorded Windows CUDA 12.8 configuration. Inference can use a compatible CPU PyTorch build. Astra training needs a BF16-capable CUDA GPU. Set `$model` to your existing checkpoint if already downloaded.
 
 ```powershell
+$formal = 'outputs/killbill-formal-release'
 py -3.12 -m venv .train-venv
 if ($LASTEXITCODE -ne 0) { throw 'Could not create .train-venv' }
 $train = '.\.train-venv\Scripts\python.exe'
@@ -475,10 +422,13 @@ if ((Get-FileHash -Algorithm SHA256 (Join-Path $model 'model.safetensors')).Hash
 $env:REQUIREMENT_MODEL_DIR = $model
 ```
 
-Run the bundled `dryRun` input on the local model and open the new design and run report. Paste the new run path to verify its Git citations.
+Set `$repo` to the Kill Bill path used during setup. Run the bundled `dryRun` input on the local model and open the new design and run report. Paste the new run path to verify its Git citations.
 
 ```powershell
-$formal = 'outputs/killbill-formal-release'
+$flow = '.\.flow-venv\Scripts\python.exe'
+$repo = 'C:/repos/killbill'
+$commit = '5c549cbfbb0a961cca8c63b2a6c35fcc974cb2e9'
+$env:PYTHONPATH = (Join-Path (Get-Location) 'src')
 $inputFile = Join-Path $formal 'examples/invoice-item-field-dry-run/input.json'
 & $flow -B -m data_pipeline.generate_dataset --repo $repo --commit $commit --requirement-file $inputFile
 if ($LASTEXITCODE -ne 0) { throw 'Design generation failed. See generation-report.json.' }

@@ -12,6 +12,10 @@
 !/schemas/
 !/tests/
 !/finetuning/
+!/scripts/
+/scripts/*
+!/scripts/run.ps1
+!/scripts/run.sh
 !/outputs/
 /outputs/*
 !/outputs/killbill-formal-release/
