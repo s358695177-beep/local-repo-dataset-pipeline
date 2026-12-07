@@ -1,0 +1,3 @@
+# Keep the upstream Git blob bytes on checkout.
+killbill/LICENSE -text -filter -ident
+spring-petclinic/LICENSE.txt -text -filter -ident

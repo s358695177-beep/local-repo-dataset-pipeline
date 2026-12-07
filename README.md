@@ -197,6 +197,8 @@ $env:PYTHONPATH = Join-Path (Get-Location) 'src'
   </tbody>
 </table>
 
+[Upstream source licenses and provenance](docs/third-party/README.md) for the code excerpts cited in these outputs.
+
 <a name="detailed-usage"></a>
 ## 9. Detailed usage
 

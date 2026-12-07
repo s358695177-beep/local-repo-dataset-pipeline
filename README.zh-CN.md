@@ -199,6 +199,8 @@ $env:PYTHONPATH = Join-Path (Get-Location) 'src'
   </tbody>
 </table>
 
+这些产物所引源码的许可和固定提交见[上游源码许可与出处](docs/third-party/README.md)。
+
 <a name="detailed-usage"></a>
 ## 9. 详细用法
 

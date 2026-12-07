@@ -199,6 +199,8 @@ $env:PYTHONPATH = Join-Path (Get-Location) 'src'
   </tbody>
 </table>
 
+इन आउटपुट में उद्धृत कोड अंशों के लिए [अपस्ट्रीम स्रोत कोड के लाइसेंस और स्रोत](docs/third-party/README.md) देखें।
+
 <a name="detailed-usage"></a>
 ## 9. विस्तृत इस्तेमाल
 
